@@ -6,10 +6,14 @@ output: html_document
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_knit$set(root.dir = "G:/My Drive")
 library(pacman)
 p_load("tidyverse", "WDI")
 rm(list=ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
 ```
 
 

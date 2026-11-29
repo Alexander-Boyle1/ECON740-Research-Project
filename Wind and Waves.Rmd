@@ -9,8 +9,6 @@ output: html_document
 
 # BLOCK 1: Load packages
 
-knitr::opts_knit$set(root.dir = "G:/My Drive")
-
 library(pacman)
 
 p_load(
@@ -23,6 +21,11 @@ p_load(
 
 rm(list = ls())
 
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
+
 ```
 
 
@@ -31,7 +34,7 @@ rm(list = ls())
 # BLOCK 2: Import daily wave data
 
 daily <- fread(
-  "C:/Users/alexb/Downloads/daily_significant_wave_height.csv"
+  file.path(raw_dir, "daily_significant_wave_height.csv")
 )
 
 daily[
@@ -68,7 +71,7 @@ if ("Country" %in% names(daily)) {
 } else {
   
   coords <- fread(
-    "C:/Users/alexb/Downloads/swh_coordinates.csv"
+    file.path(raw_dir, "swh_coordinates.csv")
   )
   
   daily <- merge(
@@ -305,7 +308,7 @@ waves_cy <- swh_long %>%
 outcome_file <- "total_marine"
 
 fishing <- read.csv(
-  paste0("Final Data/fish_", outcome_file, ".csv"),
+  file.path(final_dir, paste0("fish_", outcome_file, ".csv")),
   check.names = FALSE
 )
 
@@ -335,7 +338,7 @@ keep_countries <- fishing$Country
 
 # Fishing countries with no weather coordinates (dropped by the filter above)
 setdiff(read.csv(
-  paste0("Final Data/fish_", outcome_file, ".csv"),
+  file.path(final_dir, paste0("fish_", outcome_file, ".csv")),
   check.names = FALSE
 )$Country, unique(coords$Country))
 
@@ -378,12 +381,12 @@ url <- paste0(
 
 download.file(
   url,
-  "ibtracs_NA.csv",
+  file.path(raw_dir, "ibtracs_NA.csv"),
   mode = "wb"
 )
 
 tc <- fread(
-  "ibtracs_NA.csv",
+  file.path(raw_dir, "ibtracs_NA.csv"),
   select = c(
     "ISO_TIME",
     "LAT",
@@ -581,7 +584,7 @@ fish_long <- fish_long %>%
 # BLOCK 18: Import daily wind data
 
 wind <- fread(
-  "C:/Users/alexb/Downloads/daily_wind_data.csv"
+  file.path(raw_dir, "daily_wind_data.csv")
 )
 
 wind[
@@ -643,7 +646,7 @@ fish_long <- fish_long %>%
 # BLOCK 21: Import and merge SST data
 
 sst <- fread(
-  "C:/Users/alexb/Downloads/sst_country_year.csv"
+  file.path(raw_dir, "sst_country_year.csv")
 )
 
 sst[
@@ -671,8 +674,8 @@ fish_long <- fish_long %>%
 
 ```{r}
 
-saveRDS(fish_long, "Final Data/fish_long_base.rds")
-saveRDS(coords, "Final Data/coords.rds")
+saveRDS(fish_long, file.path(final_dir, "fish_long_base.rds"))
+saveRDS(coords, file.path(final_dir, "coords.rds"))
 ```
 
 
