@@ -1,5 +1,5 @@
 ---
-title: "Marine Degree Days"
+title: "04 Models: marine heat stress and direct hurricane hits"
 author: "Alexander Boyle"
 date: "`r Sys.Date()`"
 output: html_document
