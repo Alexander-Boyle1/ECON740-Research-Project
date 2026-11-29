@@ -1,0 +1,32 @@
+---
+title: "Cleaning"
+author: "Alexander Boyle"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = "G:/My Drive")
+library(pacman)
+p_load("tidyverse")
+rm(list=ls())
+```
+
+
+```{r Importing}
+swh = read.csv("Final Data/Significant Wave Final.csv", check.names = FALSE, row.names = 1)
+fishing = read.csv("Final Data/Fishing Production Final.csv", check.names = FALSE, row.names = 1)
+
+```
+
+
+```{r Cleaning}
+
+```
+
+
+```{r Saving}
+write.csv(waves, file = "Significant Wave Height Final Data.csv", row.names = FALSE)
+write.csv(fishing, file = "Fishing Production Final Data.csv", row.names = FALSE)
+```
+

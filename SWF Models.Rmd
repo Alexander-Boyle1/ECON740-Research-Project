@@ -1,0 +1,50 @@
+---
+title: "Wave Data on Fish Production"
+author: "Alexander Boyle"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = "G:/My Drive")
+getwd()
+library(pacman)
+p_load(tidyverse, fixest)
+rm(list=ls())
+```
+
+```{r Data Import}
+swh = read.csv("Final Data/Significant Wave Hieght Final Data.csv", check.names = FALSE)
+fishing = read.csv("Final Data/Fishing Production Final Data.csv", check.names = FALSE)
+
+```
+
+```{r}
+
+waves_cy <- swh_long %>%
+  group_by(Country, year) %>%
+  summarise(diff = mean(diff, na.rm = TRUE),
+            share_anom = mean(anomalous, na.rm = TRUE),
+            .groups = "drop")
+
+fish_long <- fishing %>%
+  pivot_longer(`2010`:`2022`, names_to = "year", values_to = "catch") %>%
+  mutate(year = as.integer(year)) %>%
+  left_join(waves_cy, by = c("Country", "year"))
+
+
+```
+
+```{r}
+feols(log(catch) ~ diff | Country + year, data = fish_long, cluster = ~Country)
+
+fish_long <- fish_long %>% mutate(diff_z = diff / sd(diff, na.rm = TRUE))
+feols(log(catch) ~ diff_z | Country + year, data = fish_long, cluster = ~Country)
+```
+
+
+```{r}
+
+```
+
+

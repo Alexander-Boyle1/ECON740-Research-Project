@@ -1,0 +1,566 @@
+---
+title: "Marine Degree Days"
+author: "Alexander Boyle"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+
+# BLOCK 1: Load packages, data, and run settings
+
+knitr::opts_knit$set(root.dir = "G:/My Drive")
+
+library(pacman)
+
+p_load(
+  tidyverse,
+  data.table,
+  fixest
+)
+
+rm(list = ls())
+
+base <- readRDS("Final Data/fish_long_base.rds")
+coords <- readRDS("Final Data/coords.rds")
+
+# Outcomes: files named Final Data/fish_<outcome>.csv
+outcomes <- c("total_marine", "nearshore", "offshore_pelagic")
+
+# Country samples: countries dropped in each
+samples <- list(
+  main = character(0),
+  no_breaks = c(
+    "Belize",
+    "Saint Kitts and Nevis",
+    "Saint Vincent and the Grenadines"
+  )
+)
+
+# Bootstrap only terms with clustered p below this cutoff
+do_boot <- TRUE
+boot_cut <- 0.10
+boot_B <- 1999
+
+```
+
+```{r Importing Monthly SST}
+
+# BLOCK 2: Import monthly cell-level SST
+
+sst_m <- fread("C:/Users/alexb/Downloads/sst_monthly_cells.csv")
+
+sst_m[
+  ,
+  date := as.IDate(date)
+]
+
+sst_m[
+  ,
+  `:=`(
+    year = year(date),
+    month = month(date)
+  )
+]
+
+# Ocean cells with SST by country
+sst_m[
+  ,
+  .(n_cells = uniqueN(paste(latitude, longitude))),
+  by = Country
+][order(n_cells)]
+
+```
+
+```{r Constructing Heat Stress}
+
+# BLOCK 3: Degree-months above historical maximum monthly mean
+
+clim <- sst_m[
+  year >= 1981 & year <= 2009,
+  .(clim = mean(sst, na.rm = TRUE)),
+  by = .(latitude, longitude, month)
+]
+
+mmm <- clim[
+  ,
+  .(mmm = max(clim, na.rm = TRUE)),
+  by = .(latitude, longitude)
+]
+
+sst_m <- merge(
+  sst_m,
+  mmm,
+  by = c("latitude", "longitude"),
+  all.x = TRUE
+)
+
+sst_m[
+  ,
+  hot := sst - mmm
+]
+
+heat_cy <- sst_m[
+  ,
+  .(
+    dm0 = sum(pmax(hot, 0), na.rm = TRUE),
+    dm1 = sum(pmax(hot - 1, 0), na.rm = TRUE)
+  ),
+  by = .(Country, latitude, longitude, year)
+][
+  ,
+  .(
+    dm0 = mean(dm0),
+    dm1 = mean(dm1)
+  ),
+  by = .(Country, year)
+]
+
+summary(heat_cy)
+
+```
+
+```{r Importing Hurricane Data}
+
+# BLOCK 4: Import hurricane tracks
+
+tc <- fread(
+  "ibtracs_NA.csv",
+  select = c("ISO_TIME", "LAT", "LON", "USA_WIND")
+)[-1]
+
+tc[
+  ,
+  `:=`(
+    LAT = as.numeric(LAT),
+    LON = as.numeric(LON),
+    wind = suppressWarnings(as.numeric(USA_WIND)),
+    date = as.IDate(ISO_TIME)
+  )
+]
+
+tc <- tc[
+  !is.na(wind) &
+    year(date) >= 1980 &
+    year(date) <= 2023 &
+    LAT %between% c(0, 45) &
+    LON %between% c(-100, -40)
+]
+
+```
+
+```{r Constructing Direct Hit Exposure}
+
+# BLOCK 5: Direct-hit exposure (hurricane force within 150 km)
+
+hav <- function(lat1, lon1, lat2, lon2) {
+  r <- pi / 180
+  a <- sin((lat2 - lat1) * r / 2)^2 +
+    cos(lat1 * r) * cos(lat2 * r) * sin((lon2 - lon1) * r / 2)^2
+  12742 * asin(sqrt(a))
+}
+
+res_hit <- rbindlist(
+  lapply(
+    seq_len(nrow(coords)),
+    function(i) {
+      
+      d <- hav(
+        coords$latitude[i],
+        coords$longitude[i],
+        tc$LAT,
+        tc$LON
+      )
+      
+      near <- tc[d <= 150 & wind >= 64]
+      
+      if (!nrow(near)) {
+        return(NULL)
+      }
+      
+      near[
+        ,
+        .(
+          hit64 = uniqueN(date),
+          hit96 = uniqueN(date[wind >= 96])
+        ),
+        by = .(year = year(date))
+      ][
+        ,
+        Country := coords$Country[i]
+      ]
+    }
+  ),
+  fill = TRUE
+)
+
+n_coords <- coords %>%
+  group_by(Country) %>%
+  summarise(n_coords = n(), .groups = "drop")
+
+hit_cy <- res_hit %>%
+  group_by(Country, year) %>%
+  summarise(
+    hit64 = sum(hit64, na.rm = TRUE),
+    hit96 = sum(hit96, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  left_join(n_coords, by = "Country") %>%
+  mutate(
+    hit64 = hit64 / n_coords,
+    hit96 = hit96 / n_coords
+  ) %>%
+  select(-n_coords)
+
+```
+
+```{r Merging Exposure Variables}
+
+# BLOCK 6: Merge new exposure variables onto the weather panel
+
+base_w <- base %>%
+  select(-any_of(c("catch", "Unit"))) %>%
+  left_join(heat_cy, by = c("Country", "year")) %>%
+  left_join(hit_cy, by = c("Country", "year")) %>%
+  mutate(
+    hit64 = replace_na(hit64, 0),
+    hit96 = replace_na(hit96, 0)
+  )
+
+# Countries with no heat data
+base_w %>%
+  filter(is.na(dm1)) %>%
+  distinct(Country)
+
+```
+
+```{r Bootstrap Function}
+
+# BLOCK 7: Wild cluster bootstrap (restricted, Webb weights)
+
+wcb <- function(xvars, test, data, B = 1999, seed = 67420) {
+  
+  set.seed(seed)
+  
+  d <- as.data.frame(
+    data[complete.cases(data[, c("catch", "Country", "year", xvars)]), ]
+  )
+  d$y <- log(d$catch)
+  
+  rhs_full <- paste(xvars, collapse = " + ")
+  rest <- setdiff(xvars, test)
+  rhs_rest <- if (length(rest)) paste(rest, collapse = " + ") else "1"
+  
+  f_full <- as.formula(paste("y ~", rhs_full, "| Country + year"))
+  f_rest <- as.formula(paste("y ~", rhs_rest, "| Country + year"))
+  f_star <- as.formula(paste("ystar ~", rhs_full, "| Country + year"))
+  
+  m_full <- feols(f_full, data = d, cluster = ~Country, fixef.rm = "none")
+  t_obs <- coef(m_full)[test] / se(m_full)[test]
+  
+  m_rest <- feols(f_rest, data = d, fixef.rm = "none")
+  fit_r <- fitted(m_rest)
+  res_r <- resid(m_rest)
+  
+  g <- match(d$Country, unique(d$Country))
+  G <- max(g)
+  webb <- c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5))
+  
+  t_boot <- replicate(B, {
+    w <- sample(webb, G, replace = TRUE)[g]
+    d$ystar <- fit_r + w * res_r
+    m <- feols(f_star, data = d, cluster = ~Country,
+               fixef.rm = "none", notes = FALSE, warn = FALSE)
+    coef(m)[test] / se(m)[test]
+  })
+  
+  c(
+    coef = unname(coef(m_full)[test]),
+    t = unname(t_obs),
+    p_boot = mean(abs(t_boot) >= abs(t_obs))
+  )
+}
+
+```
+
+```{r Run Function}
+
+# BLOCK 8: Run all models for one outcome and one country sample
+
+load_catch <- function(o) {
+  read.csv(
+    paste0("Final Data/fish_", o, ".csv"),
+    check.names = FALSE
+  ) %>%
+    pivot_longer(
+      cols = `2010`:`2023`,
+      names_to = "year",
+      values_to = "catch"
+    ) %>%
+    mutate(year = as.integer(year)) %>%
+    select(Country, year, catch)
+}
+
+specs <- list(
+  c3 = c("diff_z", "anom_z", "storm_z", "wind_z"),
+  h3 = c("dm1_z", "dm1_z_l1"),
+  d1 = c("hit64_z", "hit64_z_l1"),
+  f1 = c("dm1_z", "dm1_z_l1", "hit64_z", "hit64_z_l1", "diff_z", "wind_z")
+)
+
+# MODEL KEY (all: log(catch), Country + year FE, SE clustered by Country)
+# c3  Waves, anomalous days, storms, max wind (original baseline)
+# h3  Heat stress (dm1) + one-year lag
+# d1  Direct hurricane hits (64kt+ within 150km) + one-year lag
+# f1  Heat + direct hits + waves + wind
+
+run_spec <- function(o, s) {
+  
+  cc <- load_catch(o)
+  
+  d <- base_w %>%
+    filter(
+      Country %in% cc$Country,
+      !Country %in% samples[[s]]
+    ) %>%
+    left_join(cc, by = c("Country", "year")) %>%
+    mutate(
+      diff_z = as.numeric(scale(diff)),
+      anom_z = as.numeric(scale(n_anom_days)),
+      storm_z = as.numeric(scale(storm_days)),
+      wind_z = as.numeric(scale(max_wind)),
+      dm1_z = as.numeric(scale(dm1)),
+      hit64_z = as.numeric(scale(hit64))
+    ) %>%
+    arrange(Country, year) %>%
+    group_by(Country) %>%
+    mutate(
+      dm1_z_l1 = lag(dm1_z),
+      hit64_z_l1 = lag(hit64_z)
+    ) %>%
+    ungroup()
+  
+  fr <- d %>%
+    filter(!is.na(catch), catch > 0)
+  
+  rbindlist(
+    lapply(
+      names(specs),
+      function(m) {
+        
+        x <- specs[[m]]
+        
+        fit <- feols(
+          as.formula(
+            paste("log(catch) ~", paste(x, collapse = " + "), "| Country + year")
+          ),
+          data = fr,
+          cluster = ~Country
+        )
+        
+        ct <- data.table(
+          term = names(coef(fit)),
+          coef = unname(coef(fit)),
+          se = unname(se(fit)),
+          p = unname(pvalue(fit)),
+          p_boot = NA_real_
+        )
+        
+        if (do_boot) {
+          for (i in which(ct$p < boot_cut)) {
+            ct$p_boot[i] <- unname(
+              wcb(x, ct$term[i], fr, B = boot_B)["p_boot"]
+            )
+          }
+        }
+        
+        ct[
+          ,
+          `:=`(
+            outcome = o,
+            sample = s,
+            model = m,
+            n_obs = nobs(fit),
+            n_countries = n_distinct(fr$Country)
+          )
+        ]
+      }
+    )
+  )
+}
+
+```
+
+```{r Run All}
+
+# BLOCK 9: Run every outcome x sample combination
+
+results <- rbindlist(
+  lapply(
+    outcomes,
+    function(o) {
+      rbindlist(
+        lapply(
+          names(samples),
+          function(s) run_spec(o, s)
+        )
+      )
+    }
+  )
+)
+
+fwrite(results, "Final Data/results_all_runs.csv")
+
+```
+
+```{r View Results}
+
+# BLOCK 10: Key coefficients across all runs
+
+key_terms <- c(
+  "diff_z", "storm_z",
+  "dm1_z", "dm1_z_l1",
+  "hit64_z", "hit64_z_l1"
+)
+
+results[
+  term %in% key_terms,
+  .(
+    outcome, sample, model, term,
+    coef = round(coef, 4),
+    se = round(se, 4),
+    p = round(p, 3),
+    p_boot = round(p_boot, 3),
+    n_obs, n_countries
+  )
+][order(term, outcome, sample, model)]
+
+# Number of coefficients tested (report this when discussing any single result)
+nrow(results)
+
+```
+
+```{r}
+
+# BLOCK 11: Robustness for lagged heat stress (nearshore, main sample)
+
+cc <- load_catch("nearshore")
+
+fr_ns <- base_w %>%
+  filter(
+    Country %in% cc$Country,
+    !Country %in% samples[["main"]]
+  ) %>%
+  left_join(cc, by = c("Country", "year")) %>%
+  mutate(
+    dm1_z = as.numeric(scale(dm1)),
+    diff_z = as.numeric(scale(diff)),
+    wind_z = as.numeric(scale(max_wind)),
+    hit64_z = as.numeric(scale(hit64))
+  ) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(
+    dm1_z_l1 = lag(dm1_z),
+    dm1_z_f1 = lead(dm1_z),
+    hit64_z_l1 = lag(hit64_z)
+  ) %>%
+  ungroup() %>%
+  filter(!is.na(catch), catch > 0)
+
+# 1. Placebo: next year's heat should NOT predict this year's catch
+placebo <- feols(
+  log(catch) ~ dm1_z + dm1_z_l1 + dm1_z_f1 | Country + year,
+  data = fr_ns,
+  cluster = ~Country
+)
+
+etable(placebo)
+
+# 2. Effect in raw units (degree-months above threshold)
+sd_dm1 <- sd(fr_ns$dm1, na.rm = TRUE)
+sd_dm1
+coef(placebo)["dm1_z_l1"] / sd_dm1
+
+# 3. Leave one country out
+loo_c <- rbindlist(lapply(unique(fr_ns$Country), function(cn) {
+  m <- feols(
+    log(catch) ~ dm1_z + dm1_z_l1 | Country + year,
+    data = fr_ns[fr_ns$Country != cn, ],
+    cluster = ~Country
+  )
+  data.table(dropped = cn, coef = coef(m)["dm1_z_l1"], p = pvalue(m)["dm1_z_l1"])
+}))
+
+loo_c[order(coef)]
+range(loo_c$coef)
+
+# 4. Leave one year out
+loo_y <- rbindlist(lapply(unique(fr_ns$year), function(yr) {
+  m <- feols(
+    log(catch) ~ dm1_z + dm1_z_l1 | Country + year,
+    data = fr_ns[fr_ns$year != yr, ],
+    cluster = ~Country
+  )
+  data.table(dropped = yr, coef = coef(m)["dm1_z_l1"], p = pvalue(m)["dm1_z_l1"])
+}))
+
+loo_y[order(coef)]
+range(loo_y$coef)
+```
+```{r}
+# BLOCK 12: Heat variable diagnostics and continuous heat model
+
+# Which country-years have any dm1 stress?
+fr_ns %>%
+  filter(dm1 > 0) %>%
+  select(Country, year, dm1) %>%
+  arrange(desc(dm1)) %>%
+  print(n = 40)
+
+fr_ns %>%
+  summarise(n_nonzero = sum(dm1 > 0), share_nonzero = mean(dm1 > 0))
+
+# dm0 (continuous) with lag
+fr_ns <- fr_ns %>%
+  mutate(dm0_z = as.numeric(scale(dm0))) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(dm0_z_l1 = lag(dm0_z)) %>%
+  ungroup()
+
+m_dm0 <- feols(
+  log(catch) ~ dm0_z + dm0_z_l1 | Country + year,
+  data = fr_ns,
+  cluster = ~Country
+)
+
+etable(m_dm0)
+
+x_dm0 <- c("dm0_z", "dm0_z_l1")
+sapply(x_dm0, function(p) wcb(x_dm0, p, fr_ns))
+```
+```{r}
+# BLOCK 13: Sum of heat effects, repeated-value check on 2023 catch
+
+# 1. Cumulative effect (dm0 now + lagged), with its own standard error
+fr_ns <- fr_ns %>%
+  mutate(dm0_diff = dm0_z_l1 - dm0_z)
+
+m_cum <- feols(
+  log(catch) ~ dm0_z + dm0_diff | Country + year,
+  data = fr_ns,
+  cluster = ~Country
+)
+
+etable(m_cum)   # coefficient on dm0_z = sum of current + lagged effects
+
+# 2. Bootstrap for dm0 (the output you didn't paste)
+x_dm0 <- c("dm0_z", "dm0_z_l1")
+sapply(x_dm0, function(p) wcb(x_dm0, p, fr_ns))
+
+# 3. Is 2023 catch just copied from 2022?
+nr <- read.csv("Final Data/fish_nearshore.csv", check.names = FALSE)
+mean(nr$`2023` == nr$`2022`, na.rm = TRUE)
+```
+

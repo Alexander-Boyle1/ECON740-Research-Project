@@ -1,0 +1,927 @@
+---
+title: "Wind and Waves"
+author: "Alexander Boyle"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+
+# BLOCK 1: Load packages
+
+knitr::opts_knit$set(root.dir = "G:/My Drive")
+
+library(pacman)
+
+p_load(
+  tidyverse,
+  data.table,
+  lubridate,
+  fixest,
+  fwildclusterboot
+)
+
+rm(list = ls())
+
+```
+
+
+```{r Importing Daily Wave Data}
+
+# BLOCK 2: Import daily wave data
+
+daily <- fread(
+  "C:/Users/alexb/Downloads/daily_significant_wave_height.csv"
+)
+
+daily[
+  ,
+  date := as.IDate(date)
+]
+
+daily[
+  ,
+  `:=`(
+    year = year(date),
+    month = month(date)
+  )
+]
+
+```
+
+```{r Constructing Coordinates}
+
+# BLOCK 3: Construct country coordinates
+
+if ("Country" %in% names(daily)) {
+  
+  coords <- daily[
+    ,
+    .(
+      Country,
+      latitude,
+      longitude
+    )
+  ] %>%
+    distinct()
+  
+} else {
+  
+  coords <- fread(
+    "C:/Users/alexb/Downloads/swh_coordinates.csv"
+  )
+  
+  daily <- merge(
+    daily,
+    coords,
+    by = c(
+      "latitude",
+      "longitude"
+    ),
+    all.x = TRUE
+  )
+}
+
+```
+
+```{r Checking Daily Wave Data}
+
+# BLOCK 4: Check daily wave data
+
+daily[
+  ,
+  .N,
+  by = .(
+    latitude,
+    longitude,
+    date
+  )
+][N > 1]
+
+uniqueN(
+  daily[, .(latitude, longitude)]
+)
+
+uniqueN(daily$date)
+
+nrow(daily)
+
+sum(is.na(daily$swh))
+
+daily[
+  ,
+  .N,
+  by = year
+][order(year)]
+
+```
+
+```{r Constructing Annual Wave Averages}
+
+# BLOCK 5: Calculate annual wave averages from daily data
+
+daily_annual <- daily[
+  ,
+  .(
+    swh = if (
+      all(is.na(swh))
+    ) {
+      NA_real_
+    } else {
+      mean(
+        swh,
+        na.rm = TRUE
+      )
+    }
+  ),
+  by = .(
+    Country,
+    latitude,
+    longitude,
+    year
+  )
+]
+
+```
+
+```{r Constructing Historical Wave Baseline}
+
+# BLOCK 6: Construct historical wave baseline
+
+swh_base <- daily_annual[
+  year >= 1981 &
+    year <= 2009,
+  .(
+    base_mean = mean(
+      swh,
+      na.rm = TRUE
+    ),
+    base_sd = sd(
+      swh,
+      na.rm = TRUE
+    )
+  ),
+  by = .(
+    Country,
+    latitude,
+    longitude
+  )
+]
+
+```
+
+```{r Constructing Annual Wave Anomalies}
+
+# BLOCK 7: Construct annual wave anomalies
+
+swh_long <- daily_annual[
+  year >= 2010 &
+    year <= 2023
+] %>%
+  left_join(
+    swh_base,
+    by = c(
+      "Country",
+      "latitude",
+      "longitude"
+    )
+  ) %>%
+  mutate(
+    diff = swh - base_mean,
+    anomalous = as.integer(
+      abs(diff) > base_sd
+    )
+  )
+
+```
+
+```{r Constructing Daily Wave Thresholds}
+
+# BLOCK 8: Construct historical monthly wave thresholds
+
+thr <- daily[
+  year >= 1981 &
+    year <= 2009,
+  .(
+    thr = quantile(
+      swh,
+      probs = 0.95,
+      na.rm = TRUE
+    )
+  ),
+  by = .(
+    latitude,
+    longitude,
+    month
+  )
+]
+
+```
+
+```{r Counting Anomalous Wave Days}
+
+# BLOCK 9: Count anomalous wave days
+
+anom_coord <- merge(
+  daily[
+    year >= 2010 &
+      year <= 2023
+  ],
+  thr,
+  by = c(
+    "latitude",
+    "longitude",
+    "month"
+  ),
+  all.x = TRUE
+)
+
+anom_coord <- anom_coord[
+  ,
+  .(
+    n_anom_days = sum(
+      swh > thr,
+      na.rm = TRUE
+    )
+  ),
+  by = .(
+    Country,
+    latitude,
+    longitude,
+    year
+  )
+]
+
+anom_cy <- anom_coord[
+  ,
+  .(
+    n_anom_days = mean(
+      n_anom_days,
+      na.rm = TRUE
+    )
+  ),
+  by = .(
+    Country,
+    year
+  )
+]
+
+```
+
+```{r Constructing Country-Year Wave Data}
+
+# BLOCK 10: Construct country-year wave data
+
+waves_cy <- swh_long %>%
+  group_by(
+    Country,
+    year
+  ) %>%
+  summarise(
+    diff = mean(
+      diff,
+      na.rm = TRUE
+    ),
+    share_anom = mean(
+      anomalous,
+      na.rm = TRUE
+    ),
+    .groups = "drop"
+  ) %>%
+  left_join(
+    anom_cy,
+    by = c(
+      "Country",
+      "year"
+    )
+  )
+
+```
+
+```{r Importing Fishing Data}
+# BLOCK 11: Import fishing data and set country sample
+
+# Choose outcome: "nearshore", "total_marine", or "offshore_pelagic"
+outcome_file <- "total_marine"
+
+fishing <- read.csv(
+  paste0("Final Data/fish_", outcome_file, ".csv"),
+  check.names = FALSE
+)
+
+# Countries with broken or unusable series
+drop_main <- c(
+  "Suriname",
+  "Sint Maarten (Dutch part)",
+  "United States Virgin Islands"
+)
+
+# Reporting-break countries in total catch (pelagic/herring series)
+drop_breaks <- c(
+  "Belize",
+  "Saint Kitts and Nevis",
+  "Saint Vincent and the Grenadines"
+)
+
+drop_countries <- c(drop_main, drop_breaks)
+
+fishing <- fishing %>%
+  filter(
+    !Country %in% drop_countries,
+    Country %in% unique(coords$Country)
+  )
+
+keep_countries <- fishing$Country
+
+# Fishing countries with no weather coordinates (dropped by the filter above)
+setdiff(read.csv(
+  paste0("Final Data/fish_", outcome_file, ".csv"),
+  check.names = FALSE
+)$Country, unique(coords$Country))
+
+coords <- coords %>%
+  filter(Country %in% keep_countries)
+```
+
+```{r Merging Fishing and Wave Data}
+
+# BLOCK 12: Merge fishing and wave data
+
+fish_long <- fishing %>%
+  pivot_longer(
+    cols = `2010`:`2023`,
+    names_to = "year",
+    values_to = "catch"
+  ) %>%
+  mutate(
+    year = as.integer(year)
+  ) %>%
+  left_join(
+    waves_cy,
+    by = c(
+      "Country",
+      "year"
+    )
+  )
+
+```
+
+```{r Importing Hurricane Data}
+
+# BLOCK 13: Import hurricane data
+
+url <- paste0(
+  "https://www.ncei.noaa.gov/data/",
+  "international-best-track-archive-for-climate-stewardship-ibtracs/",
+  "v04r01/access/csv/ibtracs.NA.list.v04r01.csv"
+)
+
+download.file(
+  url,
+  "ibtracs_NA.csv",
+  mode = "wb"
+)
+
+tc <- fread(
+  "ibtracs_NA.csv",
+  select = c(
+    "ISO_TIME",
+    "LAT",
+    "LON",
+    "USA_WIND"
+  )
+)[-1]
+
+tc[
+  ,
+  `:=`(
+    LAT = as.numeric(LAT),
+    LON = as.numeric(LON),
+    wind = suppressWarnings(
+      as.numeric(USA_WIND)
+    ),
+    date = as.IDate(ISO_TIME)
+  )
+]
+
+tc <- tc[
+  !is.na(wind) &
+    year(date) >= 1980 &
+    year(date) <= 2023 &
+    LAT %between% c(0, 45) &
+    LON %between% c(-100, -40)
+]
+
+```
+
+```{r Calculating Distance}
+
+# BLOCK 14: Calculate distance between coordinates and hurricanes
+
+hav <- function(
+  lat1,
+  lon1,
+  lat2,
+  lon2
+) {
+  
+  r <- pi / 180
+  
+  a <- sin(
+    (lat2 - lat1) * r / 2
+  )^2 +
+    cos(lat1 * r) *
+    cos(lat2 * r) *
+    sin(
+      (lon2 - lon1) * r / 2
+    )^2
+  
+  12742 * asin(
+    sqrt(a)
+  )
+}
+
+```
+
+```{r Constructing Hurricane Exposure}
+
+# BLOCK 15: Construct hurricane exposure data
+
+res <- rbindlist(
+  lapply(
+    seq_len(nrow(coords)),
+    function(i) {
+      
+      d <- hav(
+        coords$latitude[i],
+        coords$longitude[i],
+        tc$LAT,
+        tc$LON
+      )
+      
+      hit <- tc[
+        d <= 300 &
+          wind >= 34
+      ]
+      
+      if (!nrow(hit)) {
+        return(NULL)
+      }
+      
+      hit[
+        ,
+        .(
+          storm_days = uniqueN(date),
+          max_wind = max(
+            wind,
+            na.rm = TRUE
+          )
+        ),
+        by = .(
+          year = year(date)
+        )
+      ][
+        ,
+        Country := coords$Country[i]
+      ]
+    }
+  ),
+  fill = TRUE
+)
+
+```
+
+```{r Aggregating Hurricane Data}
+
+# BLOCK 16: Aggregate hurricane data by country and year
+
+n_coords <- coords %>%
+  group_by(Country) %>%
+  summarise(
+    n_coords = n(),
+    .groups = "drop"
+  )
+
+if (is.null(res) || nrow(res) == 0) {
+  
+  hurr_cy <- data.frame(
+    Country = character(),
+    year = integer(),
+    storm_days = numeric(),
+    max_wind = numeric()
+  )
+  
+} else {
+  
+  hurr_cy <- res %>%
+    group_by(
+      Country,
+      year
+    ) %>%
+    summarise(
+      storm_days = sum(
+        storm_days,
+        na.rm = TRUE
+      ),
+      max_wind = max(
+        max_wind,
+        na.rm = TRUE
+      ),
+      .groups = "drop"
+    ) %>%
+    left_join(
+      n_coords,
+      by = "Country"
+    ) %>%
+    mutate(
+      storm_days = storm_days / n_coords
+    ) %>%
+    select(
+      -n_coords
+    )
+}
+
+```
+
+```{r Merging Hurricane Data}
+
+# BLOCK 17: Merge hurricane data with fishing data
+
+fish_long <- fish_long %>%
+  left_join(
+    hurr_cy,
+    by = c(
+      "Country",
+      "year"
+    )
+  ) %>%
+  mutate(
+    storm_days = replace_na(
+      storm_days,
+      0
+    ),
+    max_wind = replace_na(
+      max_wind,
+      0
+    ),
+    share_anom = replace_na(
+      share_anom,
+      0
+    ),
+    n_anom_days = replace_na(
+      n_anom_days,
+      0
+    )
+  )
+
+```
+
+```{r Importing ERA5 Wind Data}
+
+# BLOCK 18: Import daily wind data
+
+wind <- fread(
+  "C:/Users/alexb/Downloads/daily_wind_data.csv"
+)
+
+wind[
+  ,
+  date := as.IDate(date)
+]
+
+wind[
+  ,
+  year := year(date)
+]
+
+```
+
+```{r Aggregating Wind Data}
+
+# BLOCK 19: Aggregate wind data by country and year
+
+wind_cy <- wind %>%
+  group_by(
+    Country,
+    year
+  ) %>%
+  summarise(
+    u10 = mean(
+      u10,
+      na.rm = TRUE
+    ),
+    v10 = mean(
+      v10,
+      na.rm = TRUE
+    ),
+    wind_speed = mean(
+      wind_speed,
+      na.rm = TRUE
+    ),
+    .groups = "drop"
+  )
+
+```
+
+```{r Merging Wind Data}
+
+# BLOCK 20: Merge wind data with fishing data
+
+fish_long <- fish_long %>%
+  left_join(
+    wind_cy,
+    by = c(
+      "Country",
+      "year"
+    )
+  )
+
+```
+
+```{r Importing SST Data}
+
+# BLOCK 21: Import and merge SST data
+
+sst <- fread(
+  "C:/Users/alexb/Downloads/sst_country_year.csv"
+)
+
+sst[
+  ,
+  year := as.integer(year)
+]
+
+fish_long <- fish_long %>%
+  left_join(
+    sst %>%
+      select(
+        Country,
+        year,
+        sst_anom
+      ),
+    by = c(
+      "Country",
+      "year"
+    )
+  )
+
+```
+
+
+
+```{r}
+
+saveRDS(fish_long, "Final Data/fish_long_base.rds")
+saveRDS(coords, "Final Data/coords.rds")
+```
+
+
+```{r Checking SST Merge}
+
+# BLOCK 22: Check whether SST merged correctly
+
+names(fish_long)
+
+sum(
+  is.na(fish_long$sst_anom)
+)
+
+fish_long %>%
+  select(
+    Country,
+    year,
+    sst_anom
+  ) %>%
+  head()
+
+```
+
+```{r Standardizing Variables}
+
+# BLOCK 23: Standardize explanatory variables
+
+fish_long <- fish_long %>%
+  mutate(
+    diff_z = as.numeric(
+      scale(diff)
+    ),
+    anom_z = as.numeric(
+      scale(n_anom_days)
+    ),
+    storm_z = as.numeric(
+      scale(storm_days)
+    ),
+    wind_z = as.numeric(
+      scale(max_wind)
+    ),
+    u10_z = as.numeric(
+      scale(u10)
+    ),
+    v10_z = as.numeric(
+      scale(v10)
+    ),
+    wind_speed_z = as.numeric(
+      scale(wind_speed)
+    ),
+    sst_anom_z = as.numeric(
+      scale(sst_anom)
+    )
+  )
+
+```
+
+
+```{r}
+# BLOCK 23b: Construct one-year lags
+
+fish_long <- fish_long %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(
+    diff_z_l1  = lag(diff_z),
+    anom_z_l1  = lag(anom_z),
+    storm_z_l1 = lag(storm_z),
+    wind_z_l1  = lag(wind_z)
+  ) %>%
+  ungroup()
+```
+
+
+```{r Removing Invalid Fishing Observations}
+
+# BLOCK 24: Remove zero or missing fishing-production observations
+
+fish_reg <- fish_long %>%
+  filter(
+    !is.na(catch),
+    catch > 0
+  )
+
+```
+
+
+```{r Estimating Regression Models}
+
+# BLOCK 25: Estimate regression models
+
+
+# MODEL KEY (all: log(catch), Country + year FE, SE clustered by Country)
+#
+# c1        Waves only: annual wave anomaly (diff_z)
+# c2        c1 + hurricane exposure (storm_z) + hurricane max wind (wind_z)
+# c3        c2 + anomalous wave days (anom_z)             <- baseline
+# c4        c3 + ERA5 wind components (u10_z, v10_z)
+# c4_speed  c3 + ERA5 mean wind speed (wind_speed_z)
+# c5        c3 + SST anomaly (sst_anom_z)
+# c6        c3 + one-year lags of all four shocks         (contemporaneous + lagged)
+# c7        Lags only (diff, anom, storm, wind at t-1)    (lagged only)
+
+
+
+c1 <- feols(
+  log(catch) ~ diff_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+c2 <- feols(
+  log(catch) ~ diff_z + storm_z + wind_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+c3 <- feols(
+  log(catch) ~ diff_z + anom_z + storm_z + wind_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+c4 <- feols(
+  log(catch) ~ diff_z + anom_z + storm_z + wind_z +
+    u10_z + v10_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+
+# Wind speed intensity
+c4_speed <- feols(
+  log(catch) ~ diff_z + anom_z + storm_z +
+    wind_z + wind_speed_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+c5 <- feols(
+  log(catch) ~ diff_z + anom_z + storm_z +
+    wind_z + sst_anom_z |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+
+c6 <- feols(
+  log(catch) ~ diff_z + anom_z + storm_z + wind_z +
+    diff_z_l1 + anom_z_l1 + storm_z_l1 + wind_z_l1 |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+c7 <- feols(
+  log(catch) ~ diff_z_l1 + anom_z_l1 + storm_z_l1 + wind_z_l1 |
+    Country + year,
+  data = fish_reg,
+  cluster = ~Country
+)
+
+
+etable(
+  c1, c2, c3,
+  headers = c("Waves", "+ Hurricanes", "+ Anom days")
+)
+
+etable(
+  c4, c4_speed, c5,
+  headers = c("+ u10/v10", "+ Wind speed", "+ SST")
+)
+
+etable(
+  c6, c7,
+  headers = c("Contemp + Lag", "Lag only")
+)
+
+```
+
+```{r}
+# BLOCK 26: Wild cluster bootstrap (restricted, Webb weights)
+
+wcb <- function(xvars, test, data, B = 2999, seed = 67420) {
+  
+  set.seed(seed)
+  
+  d <- as.data.frame(
+    data[complete.cases(data[, c("catch", "Country", "year", xvars)]), ]
+  )
+  d$y <- log(d$catch)
+  
+  rhs_full <- paste(xvars, collapse = " + ")
+  rest     <- setdiff(xvars, test)
+  rhs_rest <- if (length(rest)) paste(rest, collapse = " + ") else "1"
+  
+  f_full <- as.formula(paste("y ~", rhs_full, "| Country + year"))
+  f_rest <- as.formula(paste("y ~", rhs_rest, "| Country + year"))
+  f_star <- as.formula(paste("ystar ~", rhs_full, "| Country + year"))
+  
+  m_full <- feols(f_full, data = d, cluster = ~Country, fixef.rm = "none")
+  t_obs  <- coef(m_full)[test] / se(m_full)[test]
+  
+  m_rest <- feols(f_rest, data = d, fixef.rm = "none")
+  fit_r  <- fitted(m_rest)
+  res_r  <- resid(m_rest)
+  
+  g     <- match(d$Country, unique(d$Country))
+  G     <- max(g)
+  webb  <- c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5))
+  
+  t_boot <- replicate(B, {
+    w <- sample(webb, G, replace = TRUE)[g]
+    d$ystar <- fit_r + w * res_r
+    m <- feols(f_star, data = d, cluster = ~Country,
+               fixef.rm = "none", notes = FALSE, warn = FALSE)
+    coef(m)[test] / se(m)[test]
+  })
+  
+  c(
+    coef   = unname(coef(m_full)[test]),
+    t      = unname(t_obs),
+    p_boot = mean(abs(t_boot) >= abs(t_obs))
+  )
+}
+
+x3 <- c("diff_z", "anom_z", "storm_z", "wind_z")
+x6 <- c(x3, "diff_z_l1", "anom_z_l1", "storm_z_l1", "wind_z_l1")
+
+# c3
+wcb(x3, "diff_z",  fish_reg)
+wcb(x3, "storm_z", fish_reg)
+
+# c6
+sapply(
+  c("diff_z", "storm_z", "diff_z_l1", "storm_z_l1"),
+  function(p) wcb(x6, p, fish_reg)
+)
+```
+
+```{r Sanity Tests}
+n_distinct(fish_reg$Country)    # expect 23
+nrow(fish_reg)                  # roughly 300-320
+table(fish_reg$Country)         # nobody should have very few years
+sum(is.na(fish_long$diff))      # should be 0 for the sample
+```

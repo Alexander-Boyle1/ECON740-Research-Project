@@ -1,0 +1,24 @@
+---
+title: "Controls"
+author: "Alexander Boyle"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_knit$set(root.dir = "G:/My Drive")
+library(pacman)
+p_load("tidyverse", "WDI")
+rm(list=ls())
+```
+
+
+```{r}
+library(WDI)
+
+wb <- WDI(country = "all", year = c(2010, 2023),
+          indicator = c(gdp_pc = "NY.GDP.PCAP.KD",
+                        tourism = "ST.INT.ARVL",
+                        pop = "SP.POP.TOTL"))
+```
+
