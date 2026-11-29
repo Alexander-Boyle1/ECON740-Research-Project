@@ -1,0 +1,21 @@
+# RStudio / R session files
+.Rproj.user/
+.Rhistory
+.RData
+.RDataTmp*
+.Ruserdata
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Knitted output
+*.html
+*_cache/
+*_files/
+
+# Data lives on Google Drive, not in GitHub
+*.csv
+*.rds
+*.nc
+*.grib
+*.idx
