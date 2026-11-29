@@ -123,6 +123,21 @@ summary(heat_cy)
 
 ```
 
+```{r Importing Marine Heatwaves}
+
+# BLOCK 3b: Marine heatwaves from daily NOAA OISST (01_weather_pipeline.ipynb, cell 9 "Marine heatwaves")
+# Heatwave = 5+ days in a row above the 90th percentile for that calendar day
+# (1982-2011 baseline, Hobday et al. 2016). Averaged over a country's grid points.
+#   mhw_days     days per year in a heatwave
+#   mhw_events   heatwaves starting that year
+#   mhw_cum_int  sum over heatwave days of degrees above normal (deg C x days)
+
+mhw_cy <- fread(file.path(raw_dir, "mhw_country_year.csv"))
+
+summary(mhw_cy)
+
+```
+
 ```{r Importing Hurricane Data}
 
 # BLOCK 4: Import hurricane tracks
@@ -225,6 +240,7 @@ base_w <- base %>%
   select(-any_of(c("catch", "Unit"))) %>%
   left_join(heat_cy, by = c("Country", "year")) %>%
   left_join(hit_cy, by = c("Country", "year")) %>%
+  left_join(mhw_cy, by = c("Country", "year")) %>%
   mutate(
     hit64 = replace_na(hit64, 0),
     hit96 = replace_na(hit96, 0)
@@ -308,7 +324,9 @@ specs <- list(
   c3 = c("diff_z", "anom_z", "storm_z", "wind_z"),
   h3 = c("dm1_z", "dm1_z_l1"),
   d1 = c("hit64_z", "hit64_z_l1"),
-  f1 = c("dm1_z", "dm1_z_l1", "hit64_z", "hit64_z_l1", "diff_z", "wind_z")
+  f1 = c("dm1_z", "dm1_z_l1", "hit64_z", "hit64_z_l1", "diff_z", "wind_z"),
+  m1 = c("mhw_z", "mhw_z_l1"),
+  f2 = c("mhw_z", "mhw_z_l1", "hit64_z", "hit64_z_l1", "diff_z", "wind_z")
 )
 
 # MODEL KEY (all: log(catch), Country + year FE, SE clustered by Country)
@@ -316,6 +334,8 @@ specs <- list(
 # h3  Heat stress (dm1) + one-year lag
 # d1  Direct hurricane hits (64kt+ within 150km) + one-year lag
 # f1  Heat + direct hits + waves + wind
+# m1  Marine heatwave days (daily OISST) + one-year lag
+# f2  f1 with marine heatwave days in place of degree-months
 
 run_spec <- function(o, s) {
   
@@ -333,13 +353,15 @@ run_spec <- function(o, s) {
       storm_z = as.numeric(scale(storm_days)),
       wind_z = as.numeric(scale(max_wind)),
       dm1_z = as.numeric(scale(dm1)),
-      hit64_z = as.numeric(scale(hit64))
+      hit64_z = as.numeric(scale(hit64)),
+      mhw_z = as.numeric(scale(mhw_days))
     ) %>%
     arrange(Country, year) %>%
     group_by(Country) %>%
     mutate(
       dm1_z_l1 = lag(dm1_z),
-      hit64_z_l1 = lag(hit64_z)
+      hit64_z_l1 = lag(hit64_z),
+      mhw_z_l1 = lag(mhw_z)
     ) %>%
     ungroup()
   
@@ -423,7 +445,8 @@ fwrite(results, file.path(final_dir, "results_all_runs.csv"))
 key_terms <- c(
   "diff_z", "storm_z",
   "dm1_z", "dm1_z_l1",
-  "hit64_z", "hit64_z_l1"
+  "hit64_z", "hit64_z_l1",
+  "mhw_z", "mhw_z_l1"
 )
 
 results[
