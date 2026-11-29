@@ -9,8 +9,6 @@ output: html_document
 
 # BLOCK 1: Load packages, data, and run settings
 
-knitr::opts_knit$set(root.dir = "G:/My Drive")
-
 library(pacman)
 
 p_load(
@@ -21,8 +19,13 @@ p_load(
 
 rm(list = ls())
 
-base <- readRDS("Final Data/fish_long_base.rds")
-coords <- readRDS("Final Data/coords.rds")
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
+
+base <- readRDS(file.path(final_dir, "fish_long_base.rds"))
+coords <- readRDS(file.path(final_dir, "coords.rds"))
 
 # Outcomes: files named Final Data/fish_<outcome>.csv
 outcomes <- c("total_marine", "nearshore", "offshore_pelagic")
@@ -48,7 +51,7 @@ boot_B <- 1999
 
 # BLOCK 2: Import monthly cell-level SST
 
-sst_m <- fread("C:/Users/alexb/Downloads/sst_monthly_cells.csv")
+sst_m <- fread(file.path(raw_dir, "sst_monthly_cells.csv"))
 
 sst_m[
   ,
@@ -125,7 +128,7 @@ summary(heat_cy)
 # BLOCK 4: Import hurricane tracks
 
 tc <- fread(
-  "ibtracs_NA.csv",
+  file.path(raw_dir, "ibtracs_NA.csv"),
   select = c("ISO_TIME", "LAT", "LON", "USA_WIND")
 )[-1]
 
@@ -289,7 +292,7 @@ wcb <- function(xvars, test, data, B = 1999, seed = 67420) {
 
 load_catch <- function(o) {
   read.csv(
-    paste0("Final Data/fish_", o, ".csv"),
+    file.path(final_dir, paste0("fish_", o, ".csv")),
     check.names = FALSE
   ) %>%
     pivot_longer(
@@ -409,7 +412,7 @@ results <- rbindlist(
   )
 )
 
-fwrite(results, "Final Data/results_all_runs.csv")
+fwrite(results, file.path(final_dir, "results_all_runs.csv"))
 
 ```
 
@@ -560,7 +563,7 @@ x_dm0 <- c("dm0_z", "dm0_z_l1")
 sapply(x_dm0, function(p) wcb(x_dm0, p, fr_ns))
 
 # 3. Is 2023 catch just copied from 2022?
-nr <- read.csv("Final Data/fish_nearshore.csv", check.names = FALSE)
+nr <- read.csv(file.path(final_dir, "fish_nearshore.csv"), check.names = FALSE)
 mean(nr$`2023` == nr$`2022`, na.rm = TRUE)
 ```
 

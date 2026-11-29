@@ -6,16 +6,20 @@ output: html_document
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_knit$set(root.dir = "G:/My Drive")
 getwd()
 library(pacman)
 p_load(tidyverse, fixest)
 rm(list=ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
 ```
 
 ```{r Data Import}
-swh = read.csv("Final Data/Significant Wave Hieght Final Data.csv", check.names = FALSE)
-fishing = read.csv("Final Data/Fishing Production Final Data.csv", check.names = FALSE)
+swh = read.csv(file.path(final_dir, "Significant Wave Hieght Final Data.csv"), check.names = FALSE)
+fishing = read.csv(file.path(final_dir, "Fishing Production Final Data.csv"), check.names = FALSE)
 
 ```
 
