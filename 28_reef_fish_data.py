@@ -151,8 +151,8 @@ print(s.groupby("source").agg(surveys=("year", "size"), years=("year", lambda y:
 
 #%% CELL 5: heat for survey sites outside the near-coast grid (Florida, Hawaii and a few others)
 # The grid in 17 covers 130 tropical countries; the United States mainland is not one. For the
-# remaining sites we take the same OISST v2.1 daily SST from NOAA ERDDAP for the four 0.25-degree
-# cells around each 0.5-degree point and apply the same heatwave definition (17 cell 4).
+# remaining sites we take the same OISST v2.1 daily SST for the four 0.25-degree cells around
+# each 0.5-degree point and apply the same heatwave definition (17 cell 4).
 def leap_doy(dates):
     doy = dates.dayofyear.values.copy(); doy[(~dates.is_leap_year) & (dates.month > 2)] += 1; return doy
 
@@ -178,37 +178,44 @@ def mhw_mask(above, min_days=5, max_gap=2):
 far = s[s.km > 50].copy()
 far["clat"] = np.floor(far.latitude * 2) / 2 + 0.25; far["clon"] = np.floor(far.longitude * 2) / 2 + 0.25
 cells = far[["clat", "clon"]].drop_duplicates().reset_index(drop=True); cells["pt"] = 1_000_000 + cells.index
-cells["tile"] = (np.floor(cells.clat / 2)).astype(int).astype(str) + "_" + (np.floor(cells.clon / 2)).astype(int).astype(str)
-# one request per 2-degree tile and year (long single requests time out on this server)
-from concurrent.futures import ThreadPoolExecutor
-jobs = []
-for t, c in cells.groupby("tile"):
-    box = (c.clat.min() - 0.125, c.clat.max() + 0.125, c.clon.min() - 0.125, c.clon.max() + 0.125)
-    for y in range(1982, 2026):
-        url = ("https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg_LonPM180.csv?"
-               f"sst%5B({y}-01-01):1:({y}-12-31)%5D%5B(0.0)%5D%5B({box[0]}):1:({box[1]})%5D%5B({box[2]}):1:({box[3]})%5D")
-        f = FISH_DIR / f"oisst_tile{t}_{y}.csv"
-        if not f.exists(): jobs.append((url, f))
-with ThreadPoolExecutor(4) as ex:
-    list(ex.map(lambda a: get(*a), jobs))
+# Same source as 17 cell 3: NOAA PSL yearly global OISST files; keep the four 0.25-degree cells
+# around each 0.5-degree point, then delete the global file.
+import xarray as xr
+URL = "https://downloads.psl.noaa.gov/Datasets/noaa.oisst.v2.highres/sst.day.mean.{y}.nc"
+for y in range(1982, 2026):
+    out = FISH_DIR / f"extra_sst_{y}.npy"
+    if out.exists(): continue
+    f = FISH_DIR / f"global_{y}.nc"
+    if not f.exists(): get(URL.format(y=y), f)
+    with xr.open_dataset(f) as ds:
+        lats, lons = ds.lat.values, ds.lon.values
+        dates = pd.to_datetime(ds.time.values).normalize()
+        acc = np.zeros((len(dates), len(cells))); cnt = np.zeros_like(acc)
+        for dla in (-0.125, 0.125):
+            for dlo in (-0.125, 0.125):
+                ii = np.abs(lats[None, :] - (cells.clat.values + dla)[:, None]).argmin(1)
+                jj = np.abs(lons[None, :] - ((cells.clon.values + dlo) % 360)[:, None]).argmin(1)
+                v = ds["sst"].isel(lat=xr.DataArray(ii, dims="c"), lon=xr.DataArray(jj, dims="c")).values
+                ok = ~np.isnan(v); acc += np.where(ok, v, 0); cnt += ok
+    with np.errstate(invalid="ignore"):
+        np.save(out, (acc / cnt).astype("float32"))
+    np.save(FISH_DIR / f"extra_dates_{y}.npy", dates.values.astype("datetime64[D]"))
+    f.unlink()
+    print(y, "done", flush=True)
+allv = np.concatenate([np.load(FISH_DIR / f"extra_sst_{y}.npy") for y in range(1982, 2026)])
+alld = pd.DatetimeIndex(np.concatenate([np.load(FISH_DIR / f"extra_dates_{y}.npy") for y in range(1982, 2026)]))
 rows = []
-for t, c in cells.groupby("tile"):
-    x = pd.concat([pd.read_csv(FISH_DIR / f"oisst_tile{t}_{y}.csv", skiprows=[1]) for y in range(1982, 2026)])
-    x["sst"] = pd.to_numeric(x.sst, errors="coerce"); x["day"] = x.time.str[:10]
-    for cc in c.itertuples():
-        near = x[(x.latitude - cc.clat).abs().le(0.13) & (x.longitude - cc.clon).abs().le(0.13)]   # the four 0.25-degree cells
-        v = near.groupby("day").sst.mean()
-        if v.notna().sum() < 1000: continue
-        dates = pd.DatetimeIndex(pd.to_datetime(v.index)); vals = v.values; doy = leap_doy(dates)
-        base = dates.year <= 2011
-        th, cl = np.full(366, np.nan), np.full(366, np.nan)
-        for dd in range(1, 367):
-            dist = np.minimum(np.abs(doy - dd), 366 - np.abs(doy - dd)); w = vals[base & (dist <= 5)]
-            th[dd - 1] = np.nanpercentile(w, 90); cl[dd - 1] = np.nanmean(w)
-        th = circular_smooth(th)
-        m = mhw_mask(vals > th[doy - 1])
-        for y in np.unique(dates.year):
-            rows.append((cc.pt, y, int(m[dates.year == y].sum())))
+for k, cc in enumerate(cells.itertuples()):
+    vals = allv[:, k].astype("float64")
+    if np.isfinite(vals).sum() < 1000: continue
+    dates = alld; doy = leap_doy(dates); base = dates.year <= 2011
+    th = np.full(366, np.nan)
+    for dd in range(1, 367):
+        dist = np.minimum(np.abs(doy - dd), 366 - np.abs(doy - dd)); th[dd - 1] = np.nanpercentile(vals[base & (dist <= 5)], 90)
+    th = circular_smooth(th)
+    m = mhw_mask(vals > th[doy - 1])
+    for y in np.unique(dates.year):
+        rows.append((cc.pt, y, int(m[dates.year == y].sum())))
 extra = pd.DataFrame(rows, columns=["pt", "year", "mhw_days"])
 extra.to_csv(RAW_DIR / "mhw_reef_extra_cells.csv", index=False)
 far = far.reset_index(names="idx").merge(cells, on=["clat", "clon"], how="left")
