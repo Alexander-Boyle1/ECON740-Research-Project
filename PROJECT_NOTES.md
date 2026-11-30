@@ -211,3 +211,31 @@ Effect of last year's heatwave size, relative to a mild year (0–30 days):
 - **Question:** after a heatwave cuts local catch, do island economies import more fish (consumption smoothing), and who can't (food security)?
 - **Data:** FAO FishStat trade (fish imports by country, quantity and value), same server as the catch data. Optionally UN Comtrade or BACI for trading partners, and FAO Food Balance Sheets for fish supply per person.
 - **Design:** same model, imports as the outcome, plus heterogeneity by pre-period trade openness or tourism dependence.
+
+---
+
+## 11. Stage 2 results: imports, exports, fish supply (30 Nov 2026)
+
+Scripts: `10_trade_data.py`, `11_trade_models.Rmd`. Heat in raw units (per 30 heatwave days). Samples: Caribbean (22 countries in trade data, 16 in fish supply), Caribbean + tier 1 (38 / 30), all (46–47).
+
+**Imports: no detectable response.**
+- Food-fish imports (tonnes, value, fresh/frozen, staples): lag effects between −4% and +3% per 30 days, none significant, in every sample and check.
+- This does **not** show that islands don't substitute: median Caribbean nearshore catch is about half of food-import tonnage, so fully replacing a 4% catch drop would raise imports by only ~2%, inside the confidence interval. The direct link (imports on heat-driven catch) is too weak to estimate (first-stage F = 1–3).
+
+**Exports: fall after heat, but the evidence is weak.**
+- Total food-fish export value: lag −8% to −10% per 30 days (bootstrap p = 0.06 Caribbean, 0.029 Caribbean + tier 1, 0.042 all); after 120+ day heatwaves −30% to −38%.
+- But it **fails the placebo**: next year's heat also "predicts" lower exports (lead −0.19, p = 0.039 Caribbean; −0.12, p = 0.046 pooled). It also disappears with country trends and weakens when FAO-estimated values are dropped. That points to slow co-movement (exports declining where heat rises), not a clean shock effect.
+- **Nearshore-species exports (lobster, conch, crab, reef fish) show no effect**, so the decline is not the reef channel from stage 1.
+- **Tuna/pelagic exports**, Caribbean + tier 1: lag −16% (p = 0.021), −78% after 120+ day heatwaves (p = 0.025); the placebo passes (lead p = 0.20) but country trends remove it. Plausibly heat displacing tuna, a different (offshore) mechanism. Suggestive only.
+- Composition: Caribbean exports are lobster 37%, shrimp 20%, unidentified fish 22% (Bahamas 89% lobster, Cuba 74%, Jamaica 63%); tier 1 exports are ~92% tuna.
+
+**Fish supply per person (Food Balance Sheets): no decline.**
+- kg per person: slightly *positive* (+1.6% same year, p = 0.013), but the placebo lead is also positive and country trends remove it, so this is co-trending (fish supply rising over time), not an effect of heat.
+- Live-weight production, imports and exports in the Food Balance Sheets show no heat effect.
+
+**Reading of stage 2:** at the national level, heatwave-driven losses in nearshore catch are too small relative to total fish supply (dominated by imports) to show up in imports, exports or fish available per person. The cost of heat is likely concentrated on **fishers and coastal communities** (income, jobs) rather than on national food supply. National trade data can't see that.
+
+**Next / open:**
+- MPA heterogeneity (does more or better protection shrink the catch shock?).
+- Fisher-level outcomes: FAO fisheries employment (`FI_Employment` on the FAO server), prices.
+- Exports: species-level checks for tuna (where it's caught vs. where it's exported).
