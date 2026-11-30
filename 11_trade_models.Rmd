@@ -17,6 +17,8 @@ output: html_document
 #                      nearshore (lobster, conch, crab, reef fish), tuna/pelagic, shrimp
 #   Fish supply (block 5): FAOSTAT Food Balance Sheets, kg per person per year,
 #                      protein g per person per day, production / imports / exports (live weight)
+#   Total diet (block 6): kcal and protein per person, animal protein, meat, fish share
+#                      of animal protein: does national food security move at all?
 # Samples: Caribbean; Caribbean + SIDS tier 1; all three groups.
 
 library(pacman)
@@ -167,5 +169,33 @@ supply <- rbindlist(lapply(names(samples)[1:2], function(s) rbindlist(lapply(
   function(y) checks(y, s, extra_fe = "^fbs_method")))))
 fwrite(supply, file.path(final_dir, "results_fish_supply.csv"))
 supply
+
+```
+
+```{r Total Diet}
+
+# BLOCK 6: Total diet / food security (Food Balance Sheets, all foods).
+# If heat cut fish supply and people substituted, meat would rise and total kcal/protein
+# would stay flat. Logs except fish_share_animal_protein (level).
+
+diet <- fread(file.path(final_dir, "food_total_panel.csv"))
+dp <- panel %>% select(grp, Country, year, region, id, m30, m30_l1, m30_f1, bin) %>%
+  inner_join(diet, by = c("Country", "year"))
+diet_res <- rbindlist(lapply(names(samples), function(s) rbindlist(lapply(
+  c("total_kcal", "total_protein", "animal_protein", "meat_protein", "meat_kgcap", "fish_protein", "fish_share_animal_protein"),
+  function(y) {
+    d <- dp %>% filter(grp %in% samples[[s]], year >= 1983, year <= 2023, !is.na(m30_l1), !is.na(.data[[y]]), .data[[y]] > 0) %>%
+      mutate(ly = if (y == "fish_share_animal_protein") .data[[y]] else log(.data[[y]]))
+    fe <- paste("id^fbs_method +", year_fe(s))
+    f1 <- fit(d, "m30 + m30_l1", fe)
+    f2 <- fit(d, "m30 + m30_l1", paste("id^fbs_method[year] +", year_fe(s)))
+    f3 <- fit(d, "m30 + m30_l1 + m30_f1", fe)
+    f4 <- fit(d, "m30 + i(bin, ref = '0-30')", fe)
+    data.table(sample = s, outcome = y, heat_now = cf(f1, "m30"), heat_lag = cf(f1, "m30_l1"),
+               lag_with_trends = cf(f2, "m30_l1"), placebo_lead = cf(f3, "m30_f1"), bin_120 = cf(f4, "bin::120+"),
+               n = nobs(f1), countries = n_distinct(d$id))
+  }))))
+fwrite(diet_res, file.path(final_dir, "results_total_diet.csv"))
+diet_res
 
 ```

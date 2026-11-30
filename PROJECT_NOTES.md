@@ -287,3 +287,13 @@ Scripts: `14_policy_data.py`, `15_policy_models.Rmd`, `data/parrotfish_policy.cs
 
 ### Overall reading for the paper
 No policy measure robustly shrinks the heatwave effect, which is unsurprising with ~20 Caribbean countries. But three patterns all point the same way and are worth reporting as suggestive evidence with clear caveats: herbivore protection (parrotfish bans), adaptation through offshore FAD fisheries, and exit to tourism. Policy discussion can bring in what we couldn't test: parametric insurance (COAST: Grenada, Saint Lucia since 2019; Anguilla, Barbados, Saint Vincent, Turks and Caicos later) and shock-responsive social protection.
+
+---
+
+## 14. Total food security (30 Nov 2026)
+
+Block 6 of `11_trade_models.Rmd` (data: `10_trade_data.py` cell 3, FAOSTAT Food Balance Sheets, all foods).
+
+- **No effect of heatwaves on national diets**, estimated tightly: total kcal per person −0.1% per 30 heatwave days (p = 0.58, Caribbean; −0.2%, p ≈ 0.10, pooled), total protein ≈ 0, meat ≈ 0, fish protein ≈ 0 to +2% (n.s.), fish share of animal protein unchanged. Same with country trends and the placebo; 120+ day heatwaves: kcal −1% (p = 0.08, pooled), n.s. elsewhere.
+- **Why this isn't "substitution":** substitution would mean fish falls and something else rises. Here fish supply itself doesn't fall. The nearshore shock is too small relative to national fish supply, which is mostly imported (fish ≈ 13.5% of Caribbean animal protein, ~7 g per person per day). A 4% drop in local nearshore catch is roughly a 1% drop in fish supply and ~0.1% of animal protein, below what national data can detect.
+- **So what:** national food security in import-dependent islands is insulated from marine heat shocks ("local shock, national insulation", as in the market-integration literature). The cost is concentrated on **fishing households and communities** (income, jobs, exit to tourism) and possibly on **diet quality** (fresh local fish vs imported processed fish), neither of which national aggregates can see.

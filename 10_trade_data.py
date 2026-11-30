@@ -149,3 +149,26 @@ for grp, countries in groups.items():
 fb = fb[fb.grp.notna()]
 fb.to_csv(FINAL_DIR / "fish_supply_panel.csv", index=False)
 print("fish supply panel", fb.shape, fb.groupby("grp").Country.nunique().to_dict())
+
+
+#%% CELL 3: FAOSTAT Food Balance Sheets, total diet (food security beyond fish)
+# kcal per person per day, protein g per person per day, kg per person per year for the
+# grand total, animal and vegetal products, meat, fish (aquatic animals), milk and eggs.
+DIET_ITEMS = {2901: "total", 2941: "animal", 2903: "vegetal", 2943: "meat", 2960: "fish", 2948: "milk", 2949: "eggs"}
+DIET_ELEMENTS = {664: "kcal", 674: "protein", 645: "kgcap"}
+parts = []
+for method, folder, fname in [("historic", old_dir, "FoodBalanceSheetsHistoric_E_All_Data_(Normalized).csv"),
+                              ("new", new_dir, "FoodBalanceSheets_E_All_Data_(Normalized).csv")]:
+    d = pd.read_csv(folder / fname, encoding="latin-1", low_memory=False,
+                    usecols=["Area Code (M49)", "Item Code", "Element Code", "Year", "Value"])
+    d = d[d["Item Code"].isin(DIET_ITEMS) & d["Element Code"].isin(DIET_ELEMENTS)]
+    d["m49"] = d["Area Code (M49)"].astype(str).str.strip("'").str.zfill(3)
+    d = d.merge(co.rename(columns={"UN_Code": "m49"})[["m49", "Country"]], on="m49")
+    d = d[(d.Year <= 2009) if method == "historic" else (d.Year >= 2010)]
+    d["var"] = d["Item Code"].map(DIET_ITEMS) + "_" + d["Element Code"].map(DIET_ELEMENTS)
+    parts.append(d.assign(fbs_method=method))
+diet = (pd.concat(parts).pivot_table(index=["Country", "Year", "fbs_method"], columns="var", values="Value")
+          .reset_index().rename(columns={"Year": "year"}))
+diet["fish_share_animal_protein"] = diet.fish_protein / diet.animal_protein
+diet.to_csv(FINAL_DIR / "food_total_panel.csv", index=False)
+print("food total panel", diet.shape)
