@@ -1,0 +1,71 @@
+---
+title: "Short run vs long run: annual shocks, 5-year averages and long differences"
+output: html_document
+---
+
+```{r Long Differences}
+
+# Run 05_extensions_data.py first. Following Burke and Emerick (2016, AEJ: Policy):
+# compare the effect of a hot year (annual panel, this year + last year, per 30
+# heatwave days) with the effect of slow warming (5-year-average panel; long
+# differences = change in mean log catch between an early and a late period on the
+# change in mean heatwave days). Long-run effect smaller than short run = adaptation;
+# similar = none; larger = damage compounds (or long-run confounding).
+# Last block: long difference controlling for each country's EARLIER catch change, and a
+# placebo (does earlier catch change predict later warming?).
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+carib <- unique(readRDS(file.path(fin,"coords.rds"))$Country); groups <- c("carib","sids_tier1","sids_tier2")
+indian <- c("Maldives","Mauritius","Seychelles","Comoros","Reunion","Mayotte")
+mhw <- rbindlist(list(fread(file=file.path(raw,"mhw_country_year.csv"))[Country %in% carib][, grp:="carib"],
+  fread(file=file.path(raw,"mhw_country_year_sids_tier1.csv"))[, grp:="sids_tier1"], fread(file=file.path(raw,"mhw_country_year_sids_tier2.csv"))[, grp:="sids_tier2"]))
+lc <- function(o) rbindlist(lapply(groups, function(g) as.data.table(read.csv(file.path(fin,paste0("fish_",o,"_",g,"_1980_2023.csv")),check.names=FALSE))[, grp:=g])) %>%
+  pivot_longer(-c(Country,Unit,grp), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok)
+reg <- function(d) d %>% mutate(region=ifelse(grp=="carib"|Country %in% c("Cabo Verde","Sao Tome and Principe"),"Atlantic",ifelse(Country %in% indian,"Indian","Pacific")), id=paste(grp,Country))
+fmt <- function(b,se,p) sprintf("%6.3f (se %.3f, p=%.3f)", b, se, p)
+res <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_marine")) for (sn in c("Caribbean","All")) {
+  g <- if (sn=="Caribbean") "carib" else groups
+  d <- lc(o) %>% filter(grp %in% g, catch>0) %>% semi_join(usable(o), by=c("grp","Country")) %>% inner_join(mhw %>% select(grp,Country,year,mhw_days), by=c("grp","Country","year")) %>% reg()
+  yfe <- if (length(g)>1) "region^year" else "year"
+  # short run: annual panel, cumulative effect now + lag (per 30 days)
+  da <- d %>% arrange(id,year) %>% group_by(id) %>% mutate(m=mhw_days/30, ml=lag(mhw_days)/30) %>% ungroup() %>% filter(year>=1983, !is.na(ml))
+  fa <- feols(as.formula(paste("log(catch) ~ m + ml | id +", yfe)), da, cluster=~id)
+  V <- vcov(fa)[c("m","ml"),c("m","ml")]; bsr <- sum(coef(fa)[c("m","ml")]); ssr <- sqrt(sum(V)); psr <- 2*pt(-abs(bsr/ssr), fixest::degrees_freedom(fa,"t"))
+  # 5-year averages panel (medium run)
+  d5 <- d %>% filter(year>=1984, year<=2023) %>% mutate(per=floor((year-1984)/5)) %>% group_by(id,region,per) %>% summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=4)
+  f5 <- feols(as.formula(paste("lc ~ m | id +", if (length(g)>1) "region^per" else "per")), d5, cluster=~id)
+  res[[length(res)+1]] <- data.table(outcome=o, sample=sn, horizon="short run (annual, now+lag)", estimate=fmt(bsr,ssr,psr), countries=n_distinct(da$id))
+  res[[length(res)+1]] <- data.table(outcome=o, sample=sn, horizon="medium (5-yr averages)", estimate=fmt(coef(f5)["m"], se(f5)["m"], pvalue(f5)["m"]), countries=n_distinct(d5$id))
+  # long differences: late minus early period averages
+  for (pp in list(list(e=1985:1999, l=2009:2023, lab="long diff 1985-99 -> 2009-23"), list(e=1995:2004, l=2014:2023, lab="long diff 1995-04 -> 2014-23"), list(e=1990:2004, l=2009:2023, lab="long diff 1990-04 -> 2009-23"))) {
+    ld <- d %>% mutate(p=ifelse(year %in% pp$e,"e",ifelse(year %in% pp$l,"l",NA))) %>% filter(!is.na(p)) %>% group_by(id,region,p) %>%
+      summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=ceiling(0.7*length(pp$e))) %>%
+      pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e)
+    fl <- if (length(g)>1) feols(dlc ~ dm | region, ld, vcov="hetero") else feols(dlc ~ dm, ld, vcov="hetero")
+    res[[length(res)+1]] <- data.table(outcome=o, sample=sn, horizon=pp$lab, estimate=fmt(coef(fl)["dm"], se(fl)["dm"], pvalue(fl)["dm"]), countries=nrow(ld))
+  }
+}
+r <- rbindlist(res); fwrite(r, file.path(fin, "results_long_differences.csv")); print(r, nrows=100)
+cat("\n=== Long difference 1995-04 -> 2014-23, controlling for each country's earlier catch change (1985-94 -> 1995-04) ===\n")
+for (o in c("nearshore","nearshore_finfish")) for (sn in c("Caribbean","All")) {
+  g <- if (sn=="Caribbean") "carib" else groups
+  d <- lc(o) %>% filter(grp %in% g, catch>0) %>% semi_join(usable(o), by=c("grp","Country")) %>% inner_join(mhw %>% select(grp,Country,year,mhw_days), by=c("grp","Country","year")) %>% reg()
+  ld <- d %>% mutate(p=case_when(year %in% 1985:1994~"a", year %in% 1995:2004~"e", year %in% 2014:2023~"l")) %>% filter(!is.na(p)) %>%
+    group_by(id,region,p) %>% summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=7) %>%
+    pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_a), !is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e, pre=lc_e-lc_a, dm_pre=m_e-m_a)
+  f0 <- if (length(g)>1) feols(dlc ~ dm | region, ld, vcov="hetero") else feols(dlc ~ dm, ld, vcov="hetero")
+  f1 <- if (length(g)>1) feols(dlc ~ dm + pre | region, ld, vcov="hetero") else feols(dlc ~ dm + pre, ld, vcov="hetero")
+  f2 <- if (length(g)>1) feols(pre ~ dm | region, ld, vcov="hetero") else feols(pre ~ dm, ld, vcov="hetero")
+  cat(sprintf("%-18s %-10s n=%d | same sample: %s | + earlier catch change: %s | placebo (earlier change on later warming): %s | mean warming = %.1f units of 30 days\n",
+    o, sn, nrow(ld), fmt(coef(f0)["dm"],se(f0)["dm"],pvalue(f0)["dm"]), fmt(coef(f1)["dm"],se(f1)["dm"],pvalue(f1)["dm"]), fmt(coef(f2)["dm"],se(f2)["dm"],pvalue(f2)["dm"]), mean(ld$dm)))
+}
+
+```

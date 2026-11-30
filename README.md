@@ -34,6 +34,7 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 13 | `13_mpa_models.Rmd` | step 5, 8 and 12 outputs | `Final Data/results_mpa.csv` |
 | 14 | `14_policy_data.py` (Python) | FAO capture (from 05), FAO employment (downloaded), `data/parrotfish_policy.csv` | Raw Data: `diversification_2000_2009.csv`, `fishers_panel.csv`, `parrotfish_policy.csv` |
 | 15 | `15_policy_models.Rmd` | steps 5, 8, 12, 14 | `Final Data/results_diversification.csv` + printed results |
+| 16 | `16_long_differences.Rmd` | step 5 outputs | `Final Data/results_long_differences.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.

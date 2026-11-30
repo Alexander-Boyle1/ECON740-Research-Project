@@ -297,3 +297,21 @@ Block 6 of `11_trade_models.Rmd` (data: `10_trade_data.py` cell 3, FAOSTAT Food 
 - **No effect of heatwaves on national diets**, estimated tightly: total kcal per person −0.1% per 30 heatwave days (p = 0.58, Caribbean; −0.2%, p ≈ 0.10, pooled), total protein ≈ 0, meat ≈ 0, fish protein ≈ 0 to +2% (n.s.), fish share of animal protein unchanged. Same with country trends and the placebo; 120+ day heatwaves: kcal −1% (p = 0.08, pooled), n.s. elsewhere.
 - **Why this isn't "substitution":** substitution would mean fish falls and something else rises. Here fish supply itself doesn't fall. The nearshore shock is too small relative to national fish supply, which is mostly imported (fish ≈ 13.5% of Caribbean animal protein, ~7 g per person per day). A 4% drop in local nearshore catch is roughly a 1% drop in fish supply and ~0.1% of animal protein, below what national data can detect.
 - **So what:** national food security in import-dependent islands is insulated from marine heat shocks ("local shock, national insulation", as in the market-integration literature). The cost is concentrated on **fishing households and communities** (income, jobs, exit to tourism) and possibly on **diet quality** (fresh local fish vs imported processed fish), neither of which national aggregates can see.
+
+---
+
+## 15. Short run vs long run (Burke–Emerick long differences) (30 Nov 2026)
+
+Script: `16_long_differences.Rmd`. Per 30 heatwave days, nearshore catch:
+
+| Horizon | Caribbean | All (41) |
+|---|---|---|
+| Short run (annual, now + lag) | −0.081 (p = 0.007) | −0.089 (p = 0.12) |
+| 5-year averages | −0.134 (p = 0.008) | −0.189 (p = 0.08) |
+| Long difference 1995–04 → 2014–23 | −0.327 (p = 0.065) | −0.463 (p = 0.016) |
+| Long difference 1985–99 → 2009–23 | −0.542 (p = 0.10) | −0.769 (p = 0.15) |
+
+- **No adaptation: the damage grows with the horizon** (long-run effect 4–9× the short-run one). Reef finfish shows the same pattern (fewer countries); shellfish is noisy; total catch shows nothing at any horizon.
+- **Check against the trend confound:** earlier catch change (1985–94 → 1995–2004) does not predict later warming (nearshore placebo −0.13 to −0.17, p = 0.43–0.56), and controlling for it leaves the long difference unchanged (−0.51, p = 0.023 all; −0.33, p = 0.08 Caribbean). For reef finfish the placebo is not clean (−0.55, p = 0.11, 16 countries).
+- **Reading:** this reframes the earlier "country trends remove the effect" result. The slow, cross-country component of warming is associated with *larger* nearshore losses, not smaller, and it isn't explained by pre-existing declines. That is consistent with cumulative reef degradation (each heatwave leaves lasting damage) rather than with adaptation. Caveat: long differences rely on cross-country variation in warming, so unobserved country trends that coincide with warming after 2004 can't be ruled out.
+- **Magnitude caution:** average warming between periods is ~2.7–3 units of 30 days (80–90 more heatwave days a year), so the implied long-run nearshore declines are large. Read these as relative differences between faster- and slower-warming countries, not as forecasts.
