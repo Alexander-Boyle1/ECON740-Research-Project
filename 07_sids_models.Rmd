@@ -1,0 +1,80 @@
+---
+title: "Marine heatwaves and catch: small island states and pooled samples"
+output: html_document
+---
+
+```{r SIDS and Pooled Models}
+
+# Run 02_build_panel.Rmd and 05_extensions_data.py first.
+# Same models as the long panel in 06 (m1 = heatwave days now + last year;
+# h2 = m1 + hurricane/cyclone hits now + last year), 1983-2023, for:
+#   Caribbean only, SIDS tier 1, SIDS tier 1+2, Caribbean + tier 1, all three groups.
+# Fixed effects: country, and year by ocean region (Caribbean/Atlantic, Pacific,
+# Indian) in pooled samples, so each region gets its own year shocks.
+# Only countries whose catch series passes the usability rule (no zero years,
+# at most 9 of 13 repeated values, 20+ t/yr over 2010-2023) are used.
+# Checks: country trends, placebo (next year's heat), 2010-2023 only, and bins of
+# last year's heatwave days.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+carib_ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+indian <- c("Maldives","Mauritius","Seychelles","Comoros","Reunion","Mayotte")
+atl_af <- c("Cabo Verde","Sao Tome and Principe")
+region_of <- function(c, grp) ifelse(grp=="carib","Caribbean", ifelse(c %in% indian,"Indian", ifelse(c %in% atl_af,"Caribbean","Pacific")))
+# Cabo Verde / Sao Tome share the Atlantic year effects with the Caribbean
+groups <- c("carib","sids_tier1","sids_tier2")
+mhw <- rbindlist(list(fread(file=file.path(raw,"mhw_country_year.csv"))[, grp:="carib"],
+                      fread(file=file.path(raw,"mhw_country_year_sids_tier1.csv"))[, grp:="sids_tier1"],
+                      fread(file=file.path(raw,"mhw_country_year_sids_tier2.csv"))[, grp:="sids_tier2"]))
+mhw <- mhw[grp!="carib" | Country %in% carib_ctry]
+hits <- rbindlist(lapply(groups, function(g) fread(file=file.path(raw,paste0("hits_",g,".csv")))[, grp:=g]))
+w <- mhw %>% left_join(hits, by=c("Country","year","grp")) %>% mutate(hit64=coalesce(hit64,0), region=region_of(Country,grp)) %>%
+  arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+  mutate(mhw_l1=lag(mhw_days), mhw_f1=lead(mhw_days), hit_l1=lag(hit64)) %>% ungroup()
+load_catch <- function(o) rbindlist(lapply(groups, function(g)
+  as.data.table(read.csv(file.path(fin,paste0("fish_",o,"_",g,"_1980_2023.csv")),check.names=FALSE))[, grp:=g])) %>%
+  pivot_longer(-c(Country,Unit,grp), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) load_catch(o) %>% filter(year>=2010) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+  summarise(ok = sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok)
+samples <- list("Caribbean only"="carib", "SIDS tier 1"="sids_tier1", "SIDS tier 1+2"=c("sids_tier1","sids_tier2"),
+                "Caribbean + tier 1"=c("carib","sids_tier1"), "All (Caribbean + tier 1+2)"=groups)
+run <- function(o, grps, spec="m1", yrs=c(1983,2023), trend=FALSE, placebo=FALSE, usable_only=TRUE, bins=FALSE) {
+  d <- load_catch(o) %>% filter(grp %in% grps) %>% inner_join(w, by=c("Country","year","grp")) %>%
+    filter(year>=yrs[1], year<=yrs[2], catch>0, !is.na(mhw_l1))
+  if (usable_only) d <- d %>% semi_join(usable(o), by=c("grp","Country"))
+  m <- mean(d$mhw_days); s <- sd(d$mhw_days); z <- function(v) (v-m)/s
+  d <- d %>% mutate(id=paste(grp,Country), mhw_z=z(mhw_days), mhw_z_l1=z(mhw_l1), mhw_z_f1=z(mhw_f1),
+                    hit64_z=as.numeric(scale(hit64)), hit64_z_l1=(hit_l1-mean(hit64))/sd(hit64), t=year-2000,
+                    bin=cut(mhw_l1, c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+")), now_30=mhw_days/30)
+  yfe <- if (length(unique(d$region))>1) "region^year" else "year"
+  if (bins) { f <- feols(as.formula(paste("log(catch) ~ now_30 + i(bin, ref='0-30') | id +", yfe)), d, cluster=~id)
+    ct <- coeftable(f); return(data.table(term=rownames(ct), coef=ct[,1], p=ct[,4], n=nobs(f), countries=n_distinct(d$id))) }
+  x <- c("mhw_z","mhw_z_l1"); if (spec=="h2") x <- c(x,"hit64_z","hit64_z_l1"); if (placebo) x <- c(x,"mhw_z_f1")
+  fe <- paste(if (trend) "id[t]" else "id", "+", yfe)
+  f <- feols(as.formula(paste("log(catch) ~", paste(x, collapse="+"), "|", fe)), d, cluster=~id, notes=FALSE)
+  ct <- coeftable(f); g <- function(v,k) if (v %in% rownames(ct)) ct[v,k] else NA_real_
+  data.table(b_now=g("mhw_z",1), p_now=g("mhw_z",4), b_lag=g("mhw_z_l1",1), p_lag=g("mhw_z_l1",4),
+             b_lead=g("mhw_z_f1",1), p_lead=g("mhw_z_f1",4), b_hit=g("hit64_z",1), p_hit=g("hit64_z",4),
+             sd=s, n=nobs(f), countries=n_distinct(d$id))
+}
+res <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_broad","total_ex_tuna","total_marine")) for (sn in names(samples)) for (sp in c("m1","h2")) {
+  for (ck in c("1983-2023","+ country trends","placebo","2010-2023")) {
+    a <- switch(ck, "1983-2023"=list(), "+ country trends"=list(trend=TRUE), "placebo"=list(placebo=TRUE), "2010-2023"=list(yrs=c(2010,2023)))
+    r <- tryCatch(do.call(run, c(list(o=o, grps=samples[[sn]], spec=sp), a)), error=function(e) data.table(err=conditionMessage(e)))
+    res[[length(res)+1]] <- cbind(data.table(outcome=o, sample=sn, model=sp, check=ck), r)
+  }
+}
+res <- rbindlist(res, fill=TRUE); fwrite(res, file.path(fin, "results_sids_pooled.csv"))
+print(res[model=="m1" & outcome %in% c("nearshore","nearshore_finfish","nearshore_broad","total_ex_tuna"),
+  .(outcome, sample, check, b_now=round(b_now,3), b_lag=round(b_lag,3), p_lag=round(p_lag,3), b_lead=round(b_lead,3), p_lead=round(p_lead,3), n, countries, sd=round(sd))], nrows=300)
+cat("\nBins of last-year heatwave days (vs 0-30), pooled All sample:\n")
+for (o in c("nearshore","nearshore_finfish","nearshore_broad")) { cat(o,"\n"); print(run(o, groups, bins=TRUE)[grepl("bin",term), .(term, coef=round(coef,3), p=round(p,3), n, countries)]) }
+
+```
