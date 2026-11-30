@@ -26,8 +26,9 @@ other food, so national food security is protected and the cost falls on fishing
   the Indian Ocean Dipole as a second instrument.
 - Weak spots (say them before you are asked): it shrinks to −2.5% without the East Pacific, where El
   Nino also shuts off nutrient-rich upwelling; it weakens with only the cleanest FAO data (−4%).
-- Likely question: "Is it really heat, or El Nino's other effects?" Answer: rain, storms and rough seas are ruled out;
-  currents and nutrients cannot be, so I call it a warm-ocean shock, strongest in the East Pacific.
+- Likely question: "Is it really heat, or El Nino's other effects?" Answer: rain, storms, rough seas
+  and upwelling change nothing. El Nino heat does cut plankton (about 6.5%), but controlling for plankton leaves the catch
+  effect unchanged; the effect is larger where plankton also falls, so I call it a warm-ocean shock.
 
 ## 4. Long run: faster-warming coasts lost more nearshore catch (`fig4`)
 - Comparing 1995–2004 with 2014–2023 across ~100 countries: about −37% nearshore catch per 30 extra

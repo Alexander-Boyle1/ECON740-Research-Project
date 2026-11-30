@@ -19,7 +19,7 @@
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
 | Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018; −0.50 to −0.54 with income, population, governance and tourism controls) | [16], [18], [27] |
 | A short dip in nearshore catch after hot years | **Weak** (several designs, but disappears when heat is measured against each place's own warming trend) | about −5% the next year; detrended ≈ −1%, n.s. | [04], [18], [20], [23], [27] |
-| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 127 with country and year FE; clean placebo for total ex tuna; robust to rain/storm and rough-sea controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
+| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 127 with country and year FE; clean placebo for total ex tuna; robust to rain/storm, rough-sea, upwelling and plankton controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
 | The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
 | Extreme heatwaves (120+ days) go with ~30% lower nearshore catch | **Descriptive only** (fails placebo) | −0.31 (102 countries) | [18] |
 | Policy channels (parrotfish bans, FADs, fishers leaving for tourism) | **Suggestive** (few countries) | see §4.6 | [15] |
@@ -243,6 +243,19 @@ Rough day = daily maximum wave height > 2.5 m or wind > 10 m/s at the near-coast
 | Nearshore finfish (85) | −0.086 (p = 0.039) | −0.101 (p = 0.029) | −0.111 (p = 0.024) |
 - Panel: nearshore last-year heat unchanged with rough-sea controls (−0.049, p = 0.028).
 - Reading: **the El Nino catch drop is not "fishers stayed home because of bad weather".** El Nino years are, if anything, calmer, and controlling for rough days leaves the estimate the same or slightly larger. This closes the weather-and-effort channel for the instrument; currents and nutrients remain (see f).
+
+**(h) Nutrients: upwelling and plankton (chlorophyll)** [34], [35]
+Upwelling index = offshore wind-driven (Ekman) transport from ERA5 monthly wind stress, 1982–2023 (positive = upwelling; checks out: Peru, Namibia, Western Sahara, Senegal, Oman, Somalia strongly positive). Plankton = satellite chlorophyll (ESA Ocean Colour CCI v6, monthly 4 km, averaged over each 0.5° coastal cell; log10), 1998–2023.
+- *Does El Nino heat change them?* Upwelling: no (−0.29 mN/m², SE 0.37). Chlorophyll: **yes**, −6.5% per 30 predicted heatwave days (log10 −0.029, SE 0.007, p < 0.001); not significant in the East Pacific alone (small sample).
+- *El Nino 2SLS with controls:*
+| Outcome | Main | + upwelling | Main, 1999–2023 | + chlorophyll, 1999–2023 | + both |
+|---|---|---|---|---|---|
+| All except tuna | −0.068 (0.025) | −0.069 (0.025) | −0.106 (0.047) | −0.110 (0.051) | −0.113 (0.051) |
+| Nearshore | −0.070 (0.038) | −0.071 (0.038) | −0.100 (0.049) | −0.112 (0.056) | −0.114 (0.056) |
+| Nearshore finfish | −0.086 (0.041) | −0.091 (0.041) | −0.126 (0.050) | −0.128 (0.055) | −0.133 (0.055) |
+(SEs in parentheses.) Controlling for this year's and last year's plankton does **not** shrink the estimate.
+- *Split by each country's plankton response to El Nino (1998–2023):* where El Nino lowers chlorophyll (55 countries) all-except-tuna −0.079 (0.036, p = 0.03); where it does not (59) −0.020 (0.038, n.s.). Nearshore: −0.084 (p = 0.13) vs −0.037 (n.s.). The gap is not statistically significant (difference ≈ 0.06, SE ≈ 0.05). Split by upwelling response: similar in both groups.
+- Reading: **El Nino heat does lower coastal plankton, but the plankton level does not absorb the catch effect**, so the drop is not simply "less food". The effect is larger where heat and plankton loss come together, so heat and nutrients cannot be fully separated; keep "warm-ocean shock". Caveat: chlorophyll is itself partly caused by heat (a "bad control"), and a country-year average is coarse.
 
 **Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to rain, storm and rough-sea controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 

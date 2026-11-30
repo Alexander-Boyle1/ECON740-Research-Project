@@ -53,7 +53,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **12. Relevance.** First-stage F of 127, far above 10. One predicted heatwave day means 0.97 actual days (SE 0.09). Sensitivities learned before 2001 still predict heat after 2001 (F = 23.5). A test that stays valid even with a weak instrument rejects zero (p = 0.001). Shuffling sensitivities across countries 1,000 times never gives an effect as large. Using a second ocean climate cycle in the Indian Ocean as an extra instrument gives the same answer.
 
-**13. Exclusion.** El Nino also changes rain, storms, waves and wind-driven upwelling. Controlling for each, the estimate stays at about −7% with similar standard errors. Placebo: next year's predicted heat does not predict this year's catch. The caveat: in the East Pacific, El Nino also cuts nutrients, so I call it a warm-ocean shock.
+**13. Exclusion.** El Nino also changes rain, storms, waves and wind-driven upwelling. Controlling for each, the estimate stays at about −7% with similar standard errors. Satellite plankton (chlorophyll) is only available from 1998, so that row uses 1999–2023: the estimate is −10.6% for those years and −11.0% with plankton controlled, so it does not shrink. Placebo: next year's predicted heat does not predict this year's catch. The caveat: El Nino heat does lower plankton (about 6.5% per 30 predicted days), and the catch effect is bigger where plankton also falls, so heat and food supply cannot be fully separated. I call it a warm-ocean shock.
 
 **14. Result 1.** All catch except tuna falls 6.8% per 30 extra heatwave days (SE 2.5, p = 0.007). Reef finfish −8.6% (SE 4.1). The lines are 95% confidence intervals: estimate ± about 2 standard errors. Light lines cross zero, so they are not significant at 5%: nearshore is significant at 10% (p = 0.07). The intervals are wide because 2SLS uses only El Nino-driven heat, so there is less variation to learn from; the ordinary regression is more precise but biased (backup slide).
 
@@ -65,7 +65,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **18. Robustness (1).** Weather and sea-state controls, heat measured against each place's trend, spatial standard errors, the extra instrument, dropping any single country: the estimate stays between −5% and −8%.
 
-**19. Robustness (2).** Be upfront: without the East Pacific, with region-by-year fixed effects, or with only the cleanest FAO data, the estimate is smaller and not significant, though still negative. The effect is concentrated where El Nino hits hardest. The placebo is not significant.
+**19. Robustness (2).** Be upfront: without the East Pacific, with region-by-year fixed effects, or with only the cleanest FAO data, the estimate is smaller and not significant, though still negative. Splitting countries by whether El Nino lowers their plankton: −7.9% where it does, −2.0% where it does not, but the difference between the two is not statistically significant. The effect is concentrated where El Nino hits hardest. The placebo is not significant.
 
 **20. Limitations.** Heat vs. El Nino's nutrient effect; catch is not fish stocks; FAO data quality; the long run is cross-country; community costs are inferred.
 
@@ -73,7 +73,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 ## Likely questions (short answers)
 
-- **"Is it really heat, or El Nino's other effects?"** Rain, storms, rough seas and upwelling are controlled and change nothing. East Pacific nutrients remain, so I call it a warm-ocean shock.
+- **"Is it really heat, or El Nino's other effects?"** Rain, storms, rough seas, upwelling and plankton are controlled and change nothing. But the effect is larger where plankton also falls, so I call it a warm-ocean shock rather than pure temperature.
 - **"Isn't the El Nino instrument just one global shock?"** Year fixed effects absorb it. Identification comes from countries' different exposure, learned before 2001.
 - **"Your confidence interval crosses zero."** For nearshore, yes (p = 0.07). For all catch except tuna, the main outcome, it does not (p = 0.007), and it survives every control.
 - **"Why isn't the long-run result causal?"** It compares countries; anything else that changed differently in fast- vs. slow-warming countries could explain part of it.

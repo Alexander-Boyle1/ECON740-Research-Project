@@ -258,7 +258,7 @@
 \begin{frame}{Assumption 2: exclusion}
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}
-      \renewcommand{\arraystretch}{1.45}
+      \renewcommand{\arraystretch}{1.3}
       \begin{tabular}{@{}lr@{}}
         \multicolumn{2}{@{}l}{\muted{\small Control for what else \Nino{} brings:}} \\
         \toprule
@@ -266,6 +266,7 @@
         + rain and cyclones & $-7.1\%$\se{2.7}$^{***}$ \\
         + rough seas & $-7.1\%$\se{2.9}$^{**}$ \\
         + upwelling & $-6.9\%$\se{2.5}$^{***}$ \\
+        + plankton$^{\dagger}$ & $-11.0\%$\se{5.1}$^{**}$ \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -277,8 +278,8 @@
     \end{column}
   \end{columns}
   \vspace{0.6em}
-  \takeaway{\alert{\textbf{Caveat:}} in the East Pacific, heat also cuts nutrients}
-  \centering\stars\ \muted{\footnotesize All catch except tuna.}
+  \takeaway{\alert{\textbf{Caveat:}} heat also cuts plankton; effect is larger where both fall}
+  \centering\stars\ \muted{\scriptsize All except tuna. $^{\dagger}$Chlorophyll, 1999--2023 (main for those years: $-10.6$ (4.7)).}
 \end{frame}
 
 % =============================================================================
@@ -385,20 +386,21 @@
     \muted{Other channels} & + rain and cyclones & $-7.1$\se{2.7}$^{***}$ & $-7.6$\se{4.0}$^{*}$ \\
     & + rough-sea days & $-7.1$\se{2.9}$^{**}$ & $-7.9$\se{4.5}$^{*}$ \\
     & + upwelling & $-6.9$\se{2.5}$^{***}$ & $-7.1$\se{3.8}$^{*}$ \\
+    & + plankton (1999--2023) & $-11.0$\se{5.1}$^{**}$ & $-11.2$\se{5.6}$^{**}$ \\
     \muted{Heat measure} & Heat vs.\ each place's own trend & $-7.8$\se{2.6}$^{***}$ & $-7.7$\se{4.2}$^{*}$ \\
     \muted{Inference} & Spatial SEs (Conley, 1{,}000 km) & $-6.8$\se{2.6}$^{***}$ & $-7.0$\se{3.7}$^{*}$ \\
     \muted{Instrument} & + Indian Ocean cycle & $-7.4$\se{2.5}$^{***}$ & $-6.9$\se{3.7}$^{*}$ \\
     \muted{Sample} & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
     \bottomrule
   \end{tabular}\\[0.6em]
-  \stars\ \muted{\footnotesize \% per 30 heatwave days.}
+  \stars
 \end{frame}
 
 \begin{frame}{Robustness (2): where it weakens}
   \begin{columns}[c]
-    \begin{column}{0.60\textwidth}
-      \small
-      \renewcommand{\arraystretch}{1.4}
+    \begin{column}{0.66\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.35}
       \begin{tabular}{@{}lcc@{}}
         \toprule
         \textbf{Check} & \textbf{All exc.\ tuna} & \textbf{Nearshore} \\
@@ -407,12 +409,15 @@
         Without the East Pacific & $-2.5$\se{2.7} & $-3.6$\se{4.8} \\
         Region-by-year FE & $-4.3$\se{2.9} & $-4.6$\se{4.5} \\
         Cleanest FAO series & $-4.2$\se{2.4}$^{*}$ & $+2.1$\se{3.8} \\
+        Where plankton does not fall & $-2.0$\se{3.8} & $-3.7$\se{6.8} \\
+        Where plankton falls & $-7.9$\se{3.6}$^{**}$ & $-8.4$\se{5.4} \\
         \midrule
         \muted{Placebo: next year} & $-1.5$\se{2.7} & $-4.9$\se{3.4} \\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.38\textwidth}
+    \begin{column}{0.31\textwidth}
+      \small
       \begin{itemize}\setlength{\itemsep}{0.9em}
         \item Signs stay \textbf{negative}
         \item Driven by where \Nino{} hits \textbf{hardest}
