@@ -50,6 +50,7 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 29 | `29_reef_fish_models.Rmd` | steps 17, 24, 28 | Final Data: `results_reef_fish.csv` |
 | 30 | `30_rough_sea_data.py` (Python) | step 17; ERA5 via Copernicus CDS (needs free API token in ~/.cdsapirc) | Raw Data: `rough_sea_country_year_global.csv` |
 | 31 | `31_more_robustness.Rmd` | steps 17, 24 (incl. cell 3, Indian Ocean Dipole), 26 | Final Data: `results_permutation.csv`, `results_leave_one_out.csv` |
+| 32 | `32_paper_figures.Rmd` | steps 10, 17, 24, 26 (28 for figure 6) | Final Data/figures: `fig1`–`fig6` PNGs (copies in the repo folder `figures/`) |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
