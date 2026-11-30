@@ -13,6 +13,7 @@
 
 #%% CELL 0: setup
 import zipfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -26,6 +27,7 @@ NC_DIR = Path.home() / "Downloads"
 E5 = NC_DIR / "era5_rough"; E5.mkdir(exist_ok=True)
 trop = pd.read_csv(RAW_DIR / "coords_tropical_nearcoast.csv").reset_index(drop=True)
 WAVE_M, WIND_MS = 2.5, 10.0
+LOCK = threading.Lock()                     # downloads run in parallel, processing one year at a time (memory)
 
 
 #%% CELL 1: download one year at a time, keep daily maxima at the near-coast points, delete the big file
@@ -41,20 +43,22 @@ def one_year(y):
             "year": [str(y)], "month": [f"{m:02d}" for m in range(1, 13)], "day": [f"{d:02d}" for d in range(1, 32)],
             "time": ["00:00", "06:00", "12:00", "18:00"], "area": [41, -180, -46, 180], "grid": [0.5, 0.5],
             "data_format": "netcdf", "download_format": "zip"}, str(f))
-    d = E5 / f"x_{y}"; d.mkdir(exist_ok=True)
-    zipfile.ZipFile(f).extractall(d)
-    ds = xr.merge([xr.open_dataset(p) for p in sorted(d.glob("*.nc"))], compat="override")
-    tname = "valid_time" if "valid_time" in ds.dims else "time"
-    lat, lon = xr.DataArray(trop.latitude.values, dims="pt"), xr.DataArray(trop.longitude.values, dims="pt")
-    sel = ds.sel(latitude=lat, longitude=lon, method="nearest").load()
-    wind = np.hypot(sel["u10"], sel["v10"]); swh = sel["swh"]
-    day = sel[tname].dt.floor("D")
-    wmax = wind.groupby(day).max().values; hmax = swh.groupby(day).max().values
-    days = np.unique(day.values)
-    np.savez_compressed(out, wind=wmax.astype("float32"), swh=hmax.astype("float32"), days=days.astype("datetime64[D]"))
-    ds.close()
-    for p in d.glob("*"): p.unlink()
-    d.rmdir(); f.unlink()
+    with LOCK:
+        d = E5 / f"x_{y}"; d.mkdir(exist_ok=True)
+        zipfile.ZipFile(f).extractall(d)
+        ds = xr.merge([xr.open_dataset(p) for p in sorted(d.glob("*.nc"))], compat="override")
+        tname = "valid_time" if "valid_time" in ds.dims else "time"
+        lat, lon = xr.DataArray(trop.latitude.values, dims="pt"), xr.DataArray(trop.longitude.values, dims="pt")
+        sel = ds[["u10", "v10", "swh"]].sel(latitude=lat, longitude=lon, method="nearest").load()
+        ds.close()
+        wind = np.hypot(sel["u10"], sel["v10"]); swh = sel["swh"]
+        day = sel[tname].dt.floor("D")
+        wmax = wind.groupby(day).max().values; hmax = swh.groupby(day).max().values
+        days = np.unique(day.values)
+        np.savez_compressed(out, wind=wmax.astype("float32"), swh=hmax.astype("float32"), days=days.astype("datetime64[D]"))
+        del sel, wind, swh
+        for p in d.glob("*"): p.unlink()
+        d.rmdir(); f.unlink()
     print(y, "done", flush=True)
 
 
