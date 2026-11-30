@@ -239,3 +239,23 @@ Scripts: `10_trade_data.py`, `11_trade_models.Rmd`. Heat in raw units (per 30 he
 - MPA heterogeneity (does more or better protection shrink the catch shock?).
 - Fisher-level outcomes: FAO fisheries employment (`FI_Employment` on the FAO server), prices.
 - Exports: species-level checks for tuna (where it's caught vs. where it's exported).
+
+---
+
+## 12. MPA / management heterogeneity (30 Nov 2026)
+
+Scripts: `12_mpa_data.py`, `13_mpa_models.Rmd`. Hypothesis: better-protected or better-managed fisheries lose less catch after heatwaves.
+
+**Measures (as of 2009, before the big heatwaves), from WDPA:** number of MPAs, number of no-take MPAs, share of MPAs with a management plan, MPA area / EEZ area. Controls: heat × government effectiveness (WGI) and heat × log GDP per capita, both 2005–09. The MPA measures are essentially uncorrelated with governance and income (|r| < 0.15).
+
+**Result: no evidence that protection shrinks the shock. If anything the raw pattern is the opposite, but it isn't robust.**
+- Without trends, the heat effect is *larger* where more MPAs have management plans: reef finfish, Caribbean −0.090 per SD (p = 0.019), −0.128 (p < 0.001) with governance and income controls; all countries −0.064 (p = 0.063) / −0.103 (p = 0.003). MPA counts and no-take counts point the same way, more weakly; MPA area share shows nothing.
+- **This does not survive country-specific trends** (Caribbean finfish −0.030, p = 0.26; all −0.031, p = 0.14).
+- The countries with the highest management-plan shares (Bahamas, Cuba, Dominican Republic, Puerto Rico, Anguilla) are the northwestern Caribbean group that warmed fastest and lost catch, so the interaction mostly re-captures that geography and trend.
+- Data quality is part of it: management-plan share is negatively correlated with "flat" (repeated or straight-line) catch data (r = −0.67, Caribbean finfish). Countries with management plans also report real catch changes, so their drops are visible. Controlling for flatness, Caribbean finfish keeps −0.085 (p = 0.038); all countries −0.056 (p = 0.12).
+
+**Possible stories if a true "bigger loss with MPAs" effect existed** (for discussion, not established): MPAs placed on the most valuable or most stressed reefs; closures remove fishers' option to shift to other grounds after a shock; adaptive closures after bleaching cut catch by rule.
+
+**Limitations specific to this test:** MPAs aren't randomly placed; WDPA records designation, not enforcement ("paper parks"); no-take area is mostly unreported; area share is dominated by large offshore reserves; 15–41 countries; 4 moderators × 2 outcomes × 2 samples × 2 control sets = 32 interaction tests.
+
+**What would make this test sharper:** MPA coverage of **coral reef area** (overlay WDPA polygons with a reef map such as the Allen Coral Atlas or the UNEP-WCMC global coral reef layer), enforcement or protection level from MPAtlas, and MPA *changes* over time (event-study around new reserves).

@@ -1,0 +1,95 @@
+---
+title: "Do marine protected areas or better management shrink the heatwave shock?"
+output: html_document
+---
+
+```{r MPA Heterogeneity}
+
+# Run 05, 08 (wb_panel.csv) and 12_mpa_data.py first.
+# Does the effect of last year's heatwave days (per 30 days) on nearshore / reef-finfish
+# catch differ by pre-2010 protection? Moderators, measured in 2009 and standardized:
+#   l_mpa = log(1 + number of MPAs), l_notake = log(1 + number of no-take MPAs),
+#   plan_share = share of MPAs with a management plan, mpa_share = MPA area / EEZ area.
+# Each with and without heat x government effectiveness and heat x log GDP per capita
+# (2005-09 averages). Checks: heat x data flatness (share of repeated / straight-line
+# catch values) and country-specific trends.
+# Samples: Caribbean; all three groups (region-by-year FE). Usable catch series only.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+carib_ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+groups <- c("carib","sids_tier1","sids_tier2"); indian <- c("Maldives","Mauritius","Seychelles","Comoros","Reunion","Mayotte")
+mhw <- rbindlist(list(fread(file=file.path(raw,"mhw_country_year.csv"))[, grp:="carib"],
+  fread(file=file.path(raw,"mhw_country_year_sids_tier1.csv"))[, grp:="sids_tier1"],
+  fread(file=file.path(raw,"mhw_country_year_sids_tier2.csv"))[, grp:="sids_tier2"]))[grp!="carib" | Country %in% carib_ctry]
+mpa <- fread(file=file.path(raw,"mpa_country_year.csv")); ge <- fread(file=file.path(raw,"gov_eff.csv"))
+wb <- fread(file=file.path(raw,"wb_panel.csv"))
+pre <- mpa[year==2009, .(grp, Country, n_mpa, n_notake, plan_share, mpa_share)] %>%
+  left_join(ge[year %in% 2005:2009, .(gov_eff=mean(gov_eff,na.rm=TRUE)), by=Country], by="Country") %>%
+  left_join(wb[year %in% 2005:2009, .(lgdp=mean(log(gdppc),na.rm=TRUE)), by=Country], by="Country") %>%
+  mutate(l_mpa=log1p(n_mpa), l_notake=log1p(n_notake))
+load_catch <- function(o) rbindlist(lapply(groups, function(g) as.data.table(read.csv(file.path(fin,paste0("fish_",o,"_",g,"_1980_2023.csv")),check.names=FALSE))[, grp:=g])) %>%
+  pivot_longer(-c(Country,Unit,grp), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) load_catch(o) %>% filter(year>=2010) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+  summarise(ok= sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok)
+samples <- list(Caribbean="carib", All=groups)
+z <- function(v) (v - mean(v, na.rm=TRUE)) / sd(v, na.rm=TRUE)
+res <- list()
+for (o in c("nearshore","nearshore_finfish")) for (sn in names(samples)) {
+  d0 <- load_catch(o) %>% filter(grp %in% samples[[sn]]) %>% semi_join(usable(o), by=c("grp","Country")) %>%
+    inner_join(mhw, by=c("grp","Country","year")) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+    mutate(ml=lag(mhw_days)/30, m=mhw_days/30) %>% ungroup() %>% filter(year>=1983, catch>0, !is.na(ml)) %>%
+    left_join(pre, by=c("grp","Country")) %>%
+    mutate(id=paste(grp,Country), region=ifelse(grp=="carib"|Country %in% c("Cabo Verde","Sao Tome and Principe"),"Atlantic",ifelse(Country %in% indian,"Indian","Pacific")))
+  yfe <- if (length(samples[[sn]])>1) "region^year" else "year"
+  for (mod in c("l_mpa","l_notake","plan_share","mpa_share")) {
+    d <- d0 %>% mutate(Z=z(.data[[mod]]), G=z(gov_eff), Y=z(lgdp))
+    f1 <- feols(as.formula(paste("log(catch) ~ m + ml + ml:Z | id +", yfe)), d, cluster=~id, notes=FALSE)
+    dc <- d %>% filter(!is.na(G), !is.na(Y))
+    f2 <- feols(as.formula(paste("log(catch) ~ m + ml + ml:Z + ml:G + ml:Y | id +", yfe)), dc, cluster=~id, notes=FALSE)
+    g <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+    res[[length(res)+1]] <- data.table(outcome=o, sample=sn, moderator=mod, controls="none", heat_lag_at_avg=g(f1,"ml"), heat_lag_x_mod=g(f1,"ml:Z"), gov="", gdp="", n=nobs(f1), countries=n_distinct(d$id))
+    res[[length(res)+1]] <- data.table(outcome=o, sample=sn, moderator=mod, controls="x gov eff + x GDP", heat_lag_at_avg=g(f2,"ml"), heat_lag_x_mod=g(f2,"ml:Z"), gov=g(f2,"ml:G"), gdp=g(f2,"ml:Y"), n=nobs(f2), countries=n_distinct(dc$id))
+  }
+}
+r <- rbindlist(res); fwrite(r, file.path(fin, "results_mpa.csv")); print(r, nrows=100)
+cat("\nCorrelation of pre-2009 MPA measures with governance and income (Caribbean + all):\n")
+print(round(cor(pre %>% select(l_mpa,l_notake,plan_share,mpa_share,gov_eff,lgdp), use="pairwise.complete.obs"),2))
+cat("\n=== Data-quality check: does the plan_share interaction survive controlling for how 'flat' a country's catch data are? ===\n")
+for (o in c("nearshore","nearshore_finfish")) for (sn in names(samples)) {
+  d0 <- load_catch(o) %>% filter(grp %in% samples[[sn]]) %>% semi_join(usable(o), by=c("grp","Country")) %>%
+    inner_join(mhw, by=c("grp","Country","year")) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+    mutate(ml=lag(mhw_days)/30, m=mhw_days/30, flat = (catch==lag(catch)) | (abs((catch-lag(catch))-(lag(catch)-lag(catch,2)))<0.5)) %>%
+    mutate(flat_share = mean(flat[year>=1983], na.rm=TRUE)) %>% ungroup() %>% filter(year>=1983, catch>0, !is.na(ml)) %>%
+    left_join(pre, by=c("grp","Country")) %>%
+    mutate(id=paste(grp,Country), region=ifelse(grp=="carib"|Country %in% c("Cabo Verde","Sao Tome and Principe"),"Atlantic",ifelse(Country %in% indian,"Indian","Pacific")),
+           Z=z(plan_share), Q=z(flat_share), G=z(gov_eff), Y=z(lgdp))
+  yfe <- if (length(samples[[sn]])>1) "region^year" else "year"
+  f <- feols(as.formula(paste("log(catch) ~ m + ml + ml:Z + ml:Q | id +", yfe)), d0, cluster=~id, notes=FALSE)
+  ct <- coeftable(f)
+  cat(sprintf("%-18s %-10s plan x heat %6.3f (p=%.3f) | flat-data x heat %6.3f (p=%.3f) | corr(plan, flat)=%.2f | n=%d\n", o, sn,
+    ct["ml:Z",1], ct["ml:Z",4], ct["ml:Q",1], ct["ml:Q",4], cor(d0$plan_share, d0$flat_share, use="complete.obs"), nobs(f)))
+}
+cat("\nCountries with the highest management-plan shares (pre-2009):\n")
+print(pre %>% filter(n_mpa>0) %>% arrange(desc(plan_share)) %>% select(grp, Country, n_mpa, plan_share, n_notake) %>% head(15))
+cat("\n=== plan_share x heat with country-specific trends (and region trends) ===\n")
+for (o in c("nearshore","nearshore_finfish")) for (sn in names(samples)) {
+  d0 <- load_catch(o) %>% filter(grp %in% samples[[sn]]) %>% semi_join(usable(o), by=c("grp","Country")) %>%
+    inner_join(mhw, by=c("grp","Country","year")) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+    mutate(ml=lag(mhw_days)/30, m=mhw_days/30) %>% ungroup() %>% filter(year>=1983, catch>0, !is.na(ml)) %>%
+    left_join(pre, by=c("grp","Country")) %>%
+    mutate(id=paste(grp,Country), region=ifelse(grp=="carib"|Country %in% c("Cabo Verde","Sao Tome and Principe"),"Atlantic",ifelse(Country %in% indian,"Indian","Pacific")),
+           Z=z(plan_share), t=year-2000)
+  yfe <- if (length(samples[[sn]])>1) "region^year" else "year"
+  for (fe in c(paste("id +", yfe), paste("id[t] +", yfe))) {
+    f <- feols(as.formula(paste("log(catch) ~ m + ml + ml:Z |", fe)), d0, cluster=~id, notes=FALSE); ct <- coeftable(f)
+    cat(sprintf("%-18s %-10s FE: %-22s heat lag %6.3f (p=%.3f) | plan x heat %6.3f (p=%.3f) | n=%d, %d countries\n", o, sn, fe, ct["ml",1], ct["ml",4], ct["ml:Z",1], ct["ml:Z",4], nobs(f), n_distinct(d0$id)))
+  }
+}
+
+```

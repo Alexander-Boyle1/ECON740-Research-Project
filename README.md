@@ -30,6 +30,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 9 | `09_confounder_checks.Rmd` | step 5 and 8 outputs | `Final Data/results_confounders.csv` |
 | 10 | `10_trade_data.py` (Python) | FAO FishStat trade, FAOSTAT Food Balance Sheets (downloaded by the script) | Final Data: `trade_panel.csv`, `fish_supply_panel.csv` |
 | 11 | `11_trade_models.Rmd` | step 5 and 10 outputs | Final Data: `results_imports.csv`, `results_exports.csv`, `results_fish_supply.csv` |
+| 12 | `12_mpa_data.py` (Python) | WDPA (Protected Planet), World Bank WGI (downloaded by the script) | Raw Data: `mpa_country_year.csv`, `gov_eff.csv` |
+| 13 | `13_mpa_models.Rmd` | step 5, 8 and 12 outputs | `Final Data/results_mpa.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
