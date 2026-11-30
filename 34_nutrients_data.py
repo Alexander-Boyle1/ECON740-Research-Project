@@ -39,21 +39,25 @@ if not f1.exists():
         "year": [str(y) for y in range(1982, 2024)], "month": [f"{m:02d}" for m in range(1, 13)], "time": ["00:00"],
         "area": [41, -180, -46, 180], "grid": [0.5, 0.5], "data_format": "netcdf", "download_format": "unarchived"}, str(f1) + ".part")
     Path(str(f1) + ".part").rename(f1)
-ds = xr.open_dataset(f1)
-tname = "valid_time" if "valid_time" in ds.dims else "time"
-lats, lons = ds.latitude.values, ds.longitude.values
+if zipfile.is_zipfile(f1):                                            # CDS sends a zip of two files (stress; land-sea mask)
+    zipfile.ZipFile(f1).extractall(D1 / "x")
+dsets = [xr.open_dataset(p) for p in sorted((D1 / "x").glob("*.nc"))] if (D1 / "x").exists() else [xr.open_dataset(f1)]
+get = lambda names: next(d[n] for d in dsets for n in names if n in d)
+tx_da, ty_da = get(["avg_iews", "metss", "ewss"]), get(["avg_inss", "mntss", "nsss"])
+tname = "valid_time" if "valid_time" in tx_da.dims else "time"
+lats, lons = tx_da.latitude.values, tx_da.longitude.values
 ilat = np.abs(lats[:, None] - trop.latitude.values).argmin(0)
 ilon = np.abs(lons[:, None] - trop.longitude.values).argmin(0)
-lsm = ds["lsm"].isel({tname: 0}).values
+lsm = get(["lsm"]).isel({tname: 0}).values
 sm = uniform_filter(lsm, size=5, mode=["nearest", "wrap"])            # land share in a 2.5-degree window
 gy, gx = np.gradient(sm)                                              # rows run north -> south
 off_x, off_y = -gx[ilat, ilon], gy[ilat, ilon]                       # away from land (east, north components)
 norm = np.hypot(off_x, off_y); norm[norm == 0] = np.nan
 off_x, off_y = off_x / norm, off_y / norm
-tx = ds["metss"].values[:, ilat, ilon]; ty = ds["mntss"].values[:, ilat, ilon]
+tx = tx_da.values[:, ilat, ilon]; ty = ty_da.values[:, ilat, ilon]
 hemi = np.sign(trop.latitude.values); hemi[hemi == 0] = 1
 ui = hemi * (ty * off_x - tx * off_y)                                # Ekman direction (right of wind in NH) . offshore
-yr = pd.DatetimeIndex(ds[tname].values).year
+yr = pd.DatetimeIndex(tx_da[tname].values).year
 pt = pd.DataFrame(ui, index=yr).groupby(level=0).mean().T            # points x years
 pt["Country"] = trop.Country.values
 up = pt.groupby("Country").mean().stack().rename("upwelling").reset_index().rename(columns={"level_1": "year"})
