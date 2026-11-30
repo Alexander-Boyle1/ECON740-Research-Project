@@ -20,12 +20,13 @@ other food, so national food security is protected and the cost falls on fishing
   sensitivity to El Nino (learned from 1982–2000) times El Nino strength gives "as-good-as-random" heat.
   This is an instrumental variable (IV), estimated by two-stage least squares.
 - Result: about −7% catch (all catch except tuna) per 30 extra heatwave days, same year (p = 0.007).
-- Passes: rain and hurricane controls, spatial standard errors, heat measured against each place's own
+- Passes: rain and hurricane controls, rough-sea days (El Nino years are actually slightly calmer, so it
+  is not fishers staying home in bad weather), spatial standard errors, heat measured against each place's own
   trend, far-apart countries only, a weak-instrument-proof test, a shuffle (placebo) test, and adding
   the Indian Ocean Dipole as a second instrument.
 - Weak spots (say them before you are asked): it shrinks to −2.5% without the East Pacific, where El
   Nino also shuts off nutrient-rich upwelling; it weakens with only the cleanest FAO data (−4%).
-- Likely question: "Is it really heat, or El Nino's other effects?" Answer: rain and storms are ruled out;
+- Likely question: "Is it really heat, or El Nino's other effects?" Answer: rain, storms and rough seas are ruled out;
   currents and nutrients cannot be, so I call it a warm-ocean shock, strongest in the East Pacific.
 
 ## 4. Long run: faster-warming coasts lost more nearshore catch (`fig4`)

@@ -19,7 +19,7 @@
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
 | Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018; −0.50 to −0.54 with income, population, governance and tourism controls) | [16], [18], [27] |
 | A short dip in nearshore catch after hot years | **Weak** (several designs, but disappears when heat is measured against each place's own warming trend) | about −5% the next year; detrended ≈ −1%, n.s. | [04], [18], [20], [23], [27] |
-| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; robust to rain/storm controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
+| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; robust to rain/storm and rough-sea controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
 | The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
 | Extreme heatwaves (120+ days) go with ~30% lower nearshore catch | **Descriptive only** (fails placebo) | −0.31 (102 countries) | [18] |
 | Policy channels (parrotfish bans, FADs, fishers leaving for tourism) | **Suggestive** (few countries) | see §4.6 | [15] |
@@ -67,7 +67,7 @@
 |---|---|---|
 | Marine heatwave days, events, intensity | NOAA OISST v2.1 daily (0.25°), 1982–2023 | Hobday et al. (2016): 5+ days above the 90th percentile for the calendar day, 1982–2011 baseline, 11-day window, 31-day smoothing, gaps ≤ 2 days joined; computed per grid point, averaged by country. Caribbean refresh: no missing days, identical to the Drive file (the "gaps" note was outdated). |
 | Hurricane / cyclone hits | IBTrACS (NA basin, then all basins) | Days with a 64 kt+ fix within 150 km of a grid point, per grid point |
-| Waves, wind | ERA5 | Caribbean only, 2010–2023 (scripts 01–03) |
+| Waves, wind | ERA5 | Caribbean 2010–2023 (scripts 01–03); all 130 countries 1982–2023 as rough days (scripts 30, 33) |
 | Catch | FAO FishStat global capture, 2026.1.0 | Reproduces the original Caribbean files to within 0.03 t [05]. Split by ISSCAAP group (judgment call): **nearshore** (conch, lobster, crab, coastal and demersal fish, molluscs, echinoderms), **offshore pelagic** (tunas, herrings/sardines, misc. pelagics), **total marine**; robustness outcomes **reef finfish**, **shellfish**, **nearshore + unidentified**, **total minus tuna** |
 | Trade | FAO FishStat trade 2026.1.0 | Food-fish imports/exports by product and species group, tonnes and USD [10] |
 | Fish supply, diets | FAOSTAT Food Balance Sheets (historic to 2009, new method 2010+) | kg/capita, protein, kcal; country FE split by method [10] |
@@ -231,7 +231,20 @@ Total catch: no effect anywhere.
 - **The long difference is robust** to dropping any region and to the cleaner-data sample (point estimate unchanged).
 - Revised reading: the cleanest causal statement is *"El Nino-driven warm-ocean shocks reduce coastal catch, about 4–7%, concentrated in the strongly affected East Pacific"*; the long-run nearshore decline in fast-warming countries is the most robust pattern in the project, though cross-country.
 
-**Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
+**(g) Rough seas (ERA5 waves and wind, all 130 countries, 1982–2023)** [30], [33]
+Rough day = daily maximum wave height > 2.5 m or wind > 10 m/s at the near-coast EEZ points (country average: mean 49 days a year; within-country SD 11; correlation with heatwave days 0.02).
+- *Does El Nino change sea state?* El Nino-predicted heat goes with slightly **calmer** coasts: about 2 fewer rough days a year per 30 predicted heatwave days (p = 0.009; 2.6 fewer with region-by-year FE, p = 0.001). Calmer seas would make fishing easier, so this channel would push catch up, not down.
+- *Do rough seas lower annual catch?* Not detectably at the country-year level (nearshore: this year −0.03, last year −0.05 per 30 rough days, both n.s.; finfish −0.09, p = 0.08). Fishers can shift trips within the year, and a country average is a coarse measure.
+- *El Nino 2SLS with rough-sea controls:*
+| Outcome | Main | + rough days (this and last year) | + rough days, rain, cyclones |
+|---|---|---|---|
+| Total ex tuna (114 countries) | −0.068 (p = 0.007) | −0.071 (p = 0.016) | −0.075 (p = 0.019) |
+| Nearshore (102) | −0.070 (p = 0.073) | −0.079 (p = 0.082) | −0.085 (p = 0.076) |
+| Nearshore finfish (85) | −0.086 (p = 0.039) | −0.101 (p = 0.029) | −0.111 (p = 0.024) |
+- Panel: nearshore last-year heat unchanged with rough-sea controls (−0.049, p = 0.028).
+- Reading: **the El Nino catch drop is not "fishers stayed home because of bad weather".** El Nino years are, if anything, calmer, and controlling for rough days leaves the estimate the same or slightly larger. This closes the weather-and-effort channel for the instrument; currents and nutrients remain (see f).
+
+**Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to rain, storm and rough-sea controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 
 ### 4.3d Reef fish surveys: fewer fish, or less fishing? [28], [29]
 Divers' fish counts do not depend on how much people fished that year. Data: Reef Life Survey (fixed sites, resurveyed; tropical realms) and NOAA reef fish surveys (Puerto Rico, USVI, Florida, Hawaii, American Samoa, Guam/CNMI, Pacific Remote Islands, 2013–2024; NCCOS Caribbean 2001–2012). Heat at each site's 0.5° cell (same heatwave definition). Estimation sample: 3,943 unit-years, 2,142 units, 45 countries/territories, 2001–2025; 88% Reef Life Survey, mostly Australian reefs. Unit + area-by-year FE (ecoregion or survey program), SEs clustered by heat cell.
@@ -330,7 +343,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 5. **FAO data quality:** imputation (rising), flag-state attribution, unidentified species, repeated values, reporting breaks.
 6. **Nearshore/offshore split** is a judgment call.
 7. **Fixed heatwave baseline** (1982–2011) builds a trend into heatwave days (standard practice, but it ties "heatwave" to "warming").
-8. **Waves and wind** only for the Caribbean 2010–2023.
+8. **Waves and wind** are country-year averages of rough days (ERA5, §4.3c g); no data on actual fishing trips.
 9. **Bleaching surveys** are partly response-driven.
 10. **Many tests:** report the number of estimated coefficients; emphasize consistency across designs.
 11. **Community costs are inferred,** not measured (no household or fishing-town data).
@@ -347,7 +360,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 6. **Sub-national catch** (landings by port/region) for within-country spatial variation.
 7. **Fishing effort** (fleet size, trips) to separate fish from effort.
 8. **SCTLD country dates** (AGRRA) and **conch quota / closure data** (CITES).
-9. **Scripts 02–03** (ERA5 waves and wind) were not re-run in the cloud; run on the laptop.
+9. **Scripts 02–03** (Caribbean ERA5 waves and wind) were not re-run in the cloud; the global rough-sea data (30, 33) replace them for the main analysis.
 
 ---
 
@@ -382,7 +395,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 | 24–25 | `24_causal_data.py`, `25_causal_designs.Rmd` | Reef vs. non-reef families within country-year; El Nino instrument |
 | 26–27 | `26_robustness_data.py`, `27_robustness_checks.Rmd` | Rain/storm controls for the instrument; Conley SEs; detrended heatwaves |
 | 28–29 | `28_reef_fish_data.py`, `29_reef_fish_models.Rmd` | Reef fish surveys (NOAA, Reef Life Survey): heat and fish on reefs |
-| 30 | `30_rough_sea_data.py` | ERA5 rough-sea days |
+| 30, 33 | `30_rough_sea_data.py`, `33_rough_sea_models.Rmd` | ERA5 rough-sea days; El Nino and sea state, catch and rough seas |
 | 31 | `31_more_robustness.Rmd` | Anderson-Rubin, permutation, leave-one-out, Indian Ocean Dipole, data-quality sample |
 
 ### 9.2 Data on Google Drive

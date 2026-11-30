@@ -48,9 +48,10 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 27 | `27_robustness_checks.Rmd` | steps 17, 24, 26 | Final Data: `results_enso_weather_controls.csv`, `results_spatial_se.csv`, `results_detrended_heat.csv`, `results_spillover_thinned.csv`, `results_long_diff_controls.csv` (also needs `wb_panel.csv` from 08, `gov_eff.csv` from 12, `fishers_panel.csv` from 14) |
 | 28 | `28_reef_fish_data.py` (Python) | steps 17, 21; NOAA ERDDAP reef fish surveys, Reef Life Survey (AODN), NOAA PSL OISST for off-grid sites (downloaded) | Raw Data: `reef_fish_surveys.csv`, `reef_fish_unit_year.csv`, `mhw_reef_extra_cells.csv` |
 | 29 | `29_reef_fish_models.Rmd` | steps 17, 24, 28 | Final Data: `results_reef_fish.csv` |
-| 30 | `30_rough_sea_data.py` (Python) | step 17; ERA5 via Copernicus CDS (needs free API token in ~/.cdsapirc) | Raw Data: `rough_sea_country_year_global.csv` |
+| 30 | `30_rough_sea_data.py` (Python) | step 17; ERA5 via Copernicus CDS (needs free API token in ~/.cdsapirc) | Raw Data: `rough_sea_country_year_global.csv` (download takes about 6 hours) |
 | 31 | `31_more_robustness.Rmd` | steps 17, 24 (incl. cell 3, Indian Ocean Dipole), 26 | Final Data: `results_permutation.csv`, `results_leave_one_out.csv` |
 | 32 | `32_paper_figures.Rmd` | steps 10, 17, 24, 26 (28 for figure 6) | Final Data/figures: `fig1`–`fig6` PNGs (copies in the repo folder `figures/`) |
+| 33 | `33_rough_sea_models.Rmd` | steps 17, 24, 26, 30 (`rough_sea_country_year_global.csv`) | Final Data: `results_rough_sea.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
