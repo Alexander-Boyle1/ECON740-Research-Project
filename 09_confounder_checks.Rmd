@@ -1,0 +1,105 @@
+---
+title: "Alternative explanations: bleaching, sargassum, coral disease, lionfish, management, economy"
+output: html_document
+---
+
+```{r Confounder Checks}
+
+# Run 05_extensions_data.py and 08_confounders_data.py first. Caribbean sample,
+# 1983-2023, countries whose catch series passes the usability rule.
+# Heat is measured in raw units: heatwave days / 30 (mhw30, mhw30_l1 = last year).
+# Each test reports the heat coefficient with and without the alternative variable
+# on the same sample:
+#   1 bleaching   NOAA Coral Reef Watch DHW (mean annual max; share of points DHW >= 8)
+#   2 sargassum   July sargassum coverage 2010-2018 (0 before 2011)
+#   3 disease     SCTLD reached the Caribbean outside Florida from mid-2018:
+#                 does the effect hold in years before 2019?
+#   4 lionfish    established (3rd GBIF record) indicator / years since (0-10)
+#   5 management  drop conch-dominated nearshore fisheries (conch > 50%, 2005-09)
+#   6 economy     World Bank log GDP per capita, log tourism receipts, remittances;
+#                 heat x tourism-dependent (above-median tourism share of exports 2005-09)
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+mhw  <- fread(file=file.path(raw,"mhw_country_year.csv"))
+dhw  <- fread(file=file.path(raw,"dhw_country_year.csv"))[grp=="carib"]
+sarg <- fread(file=file.path(raw,"sargassum_july_country_year.csv"))
+lion <- fread(file=file.path(raw,"lionfish_gbif.csv"))
+wb   <- fread(file=file.path(raw,"wb_panel.csv"))
+load_catch <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_carib_1980_2023.csv")),check.names=FALSE) %>%
+  pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) load_catch(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>%
+  summarise(ok= sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+# conch share of nearshore 2005-2009 (management-driven fisheries)
+q <- read.csv(file.path(raw,"conch_share.csv"))
+panel <- mhw %>% filter(Country %in% ctry) %>% select(Country,year,mhw_days) %>%
+  left_join(dhw %>% select(Country,year,dhw,dhw4,dhw8), by=c("Country","year")) %>%
+  left_join(sarg %>% select(Country,year,sarg_pct), by=c("Country","year")) %>%
+  left_join(lion %>% select(Country, lion_year=year_3rd_record), by="Country") %>%
+  left_join(wb %>% select(Country,year,gdppc,tour_rcpt,remit_gdp,tour_exp_share), by=c("Country","year")) %>%
+  mutate(sarg_pct = ifelse(year<=2010, 0, sarg_pct),            # Atlantic sargassum belt begins 2011
+         lion_est = ifelse(is.na(lion_year), NA, as.integer(year>=lion_year)),
+         lion_yrs = ifelse(is.na(lion_year), NA, pmax(0, pmin(year-lion_year, 10))),
+         lgdp=log(gdppc), ltour=log(tour_rcpt)) %>%
+  arrange(Country,year) %>% group_by(Country) %>%
+  mutate(across(c(mhw_days,dhw,dhw4,dhw8,sarg_pct,lion_est,lion_yrs,lgdp,ltour,remit_gdp), ~lag(.x), .names="{.col}_l1"),
+         mhw_f1=lead(mhw_days)) %>% ungroup()
+tdep <- panel %>% filter(year %in% 2005:2009) %>% group_by(Country) %>% summarise(tdep=mean(tour_exp_share,na.rm=TRUE)) %>%
+  mutate(tour_dependent = as.integer(tdep > median(tdep,na.rm=TRUE)))
+panel <- panel %>% left_join(tdep, by="Country")
+fit <- function(d, rhs) feols(as.formula(paste("log(catch) ~", rhs, "| Country + year")), d, cluster=~Country, notes=FALSE)
+get <- function(f, v) { ct <- coeftable(f); if (v %in% rownames(ct)) c(ct[v,1], ct[v,4]) else c(NA,NA) }
+out <- list()
+add <- function(test, o, label, f, extra) {
+  m <- get(f,"mhw30_l1"); e <- lapply(extra, function(v) get(f,v))
+  out[[length(out)+1]] <<- data.table(test=test, outcome=o, spec=label, heat_lag=m[1], p_heat=m[2],
+     other=paste(sprintf("%s=%.3f (p=%.3f)", extra, sapply(e,`[`,1), sapply(e,`[`,2)), collapse="; "), n=nobs(f), countries=length(unique(f$fixef_id$Country)))
+}
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish")) {
+  base <- load_catch(o) %>% filter(Country %in% usable(o), catch>0) %>% inner_join(panel, by=c("Country","year")) %>%
+    mutate(mhw30=mhw_days/30, mhw30_l1=mhw_days_l1/30)
+  # 1 Bleaching (DHW, 1986-2023)
+  d <- base %>% filter(year>=1986, !is.na(dhw_l1), !is.na(mhw30_l1))
+  add("1 bleaching", o, "heat only", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("1 bleaching", o, "DHW only (no heatwave)", fit(d,"dhw + dhw_l1"), c("dhw","dhw_l1"))
+  add("1 bleaching", o, "heat + DHW", fit(d,"mhw30 + mhw30_l1 + dhw + dhw_l1"), c("dhw_l1"))
+  add("1 bleaching", o, "heat + share of reef points DHW>=8", fit(d,"mhw30 + mhw30_l1 + dhw8 + dhw8_l1"), c("dhw8_l1"))
+  # 2 Sargassum (2010-2018; 0 before 2011)
+  d <- base %>% filter(year>=2010, year<=2018, !is.na(sarg_pct), !is.na(sarg_pct_l1))
+  add("2 sargassum", o, "heat only, 2010-2018", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("2 sargassum", o, "heat + sargassum now & lag", fit(d,"mhw30 + mhw30_l1 + sarg_pct + sarg_pct_l1"), c("sarg_pct","sarg_pct_l1"))
+  # 3 Coral disease: SCTLD reached the Caribbean outside Florida from mid-2018
+  d <- base %>% filter(year>=1983, !is.na(mhw30_l1))
+  add("3 coral disease", o, "heat, 1983-2023", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("3 coral disease", o, "heat, 1983-2018 (before SCTLD)", fit(d %>% filter(year<=2018),"mhw30 + mhw30_l1"), character(0))
+  add("3 coral disease", o, "heat, 2010-2018 (before SCTLD)", fit(d %>% filter(year>=2010, year<=2018),"mhw30 + mhw30_l1"), character(0))
+  # 4 Lionfish
+  d <- base %>% filter(year>=1983, !is.na(mhw30_l1), !is.na(lion_est))
+  add("4 lionfish", o, "heat only (countries with lionfish dates)", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("4 lionfish", o, "heat + lionfish established", fit(d,"mhw30 + mhw30_l1 + lion_est"), c("lion_est"))
+  add("4 lionfish", o, "heat + years since lionfish (0-10)", fit(d,"mhw30 + mhw30_l1 + lion_yrs"), c("lion_yrs"))
+  # 5 Management: drop conch-dominated fisheries
+  d <- base %>% filter(year>=1983, !is.na(mhw30_l1))
+  conch <- q$Country[q$conch_share > 0.5]
+  add("5 management", o, "heat, all", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("5 management", o, paste("heat, drop conch-dominated:", paste(conch, collapse=", ")), fit(d %>% filter(!Country %in% conch),"mhw30 + mhw30_l1"), character(0))
+  # 6 Economy and tourism (World Bank, countries with data)
+  d <- base %>% filter(year>=1990, !is.na(mhw30_l1), !is.na(lgdp), !is.na(ltour))
+  add("6 economy", o, "heat only (countries with WB data)", fit(d,"mhw30 + mhw30_l1"), character(0))
+  add("6 economy", o, "heat + log GDP pc + log tourism receipts", fit(d,"mhw30 + mhw30_l1 + lgdp + ltour"), c("lgdp","ltour"))
+  d2 <- d %>% filter(!is.na(remit_gdp))
+  add("6 economy", o, "heat + GDP + tourism + remittances", fit(d2,"mhw30 + mhw30_l1 + lgdp + ltour + remit_gdp"), c("remit_gdp"))
+  d3 <- d %>% filter(!is.na(tour_dependent))
+  add("6 economy", o, "heat x tourism-dependent (above median 2005-09)", fit(d3,"mhw30 + mhw30_l1 + mhw30_l1:tour_dependent"), c("mhw30_l1:tour_dependent"))
+}
+res <- rbindlist(out); fwrite(res, file.path(fin, "results_confounders.csv"))
+print(res[, .(test, outcome, spec, heat_lag=round(heat_lag,3), p_heat=round(p_heat,3), other, n, countries)], nrows=200)
+
+res[, .(test, outcome, spec, heat_lag = round(heat_lag, 3), p_heat = round(p_heat, 3), other, n, countries)]
+```

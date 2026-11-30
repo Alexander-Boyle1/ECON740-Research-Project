@@ -25,6 +25,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 5 | `05_extensions_data.py` (Python) | FAO FishStat, Marine Regions EEZs, IBTrACS (all basins), NOAA OISST (all downloaded by the script) | Final Data: `fish_<outcome>_<group>[_1980_2023].csv`; Raw Data: `coords_sids_tier1/2.csv`, `hits_<group>.csv`, `mhw_country_year_sids_tier1/2.csv` |
 | 6 | `06_robustness_and_extensions.Rmd` | step 2 and step 5 outputs, `mhw_country_year.csv` | Final Data: `robustness_short_panel.csv`, `robustness_long_panel.csv`, `robustness_heat_intensity.csv` |
 | 7 | `07_sids_models.Rmd` | step 5 outputs, `mhw_country_year.csv`, `coords.rds` | `Final Data/results_sids_pooled.csv` |
+| 8 | `08_confounders_data.py` (Python) | NOAA Coral Reef Watch, NOAA NCEI sargassum maps, GBIF, World Bank, FAO (downloaded by the script) | Raw Data: `dhw_country_year.csv`, `sargassum_july_country_year.csv`, `lionfish_gbif.csv`, `wb_panel.csv`, `conch_share.csv` |
+| 9 | `09_confounder_checks.Rmd` | step 5 and 8 outputs | `Final Data/results_confounders.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
