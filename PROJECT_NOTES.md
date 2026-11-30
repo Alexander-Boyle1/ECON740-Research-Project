@@ -379,3 +379,24 @@ Script: `19_event_study.Rmd` (Sun–Abraham, global tropical sample, country + r
 - **Thresholds:** 150 days gives similar non-negative estimates; 90 days is not identified (101 of 102 countries treated).
 - **Design limits:** 96 of 102 countries cross 120 days by 2023 (most in 2010–2023), so only 6 never-treated countries anchor the comparison; post-event estimates beyond ~5 years rest on the few early cohorts (1983, 1998, 2005).
 - **Reading:** catch does not step down when a country first experiences an extreme heatwave. Together with the long differences, the evidence points to a gradual decline that scales with how much warming accumulates (dose), not a discrete break at the first extreme event. A one-time "first extreme heatwave" event is a poor summary of a treatment that keeps intensifying.
+
+---
+
+## 19. Distributed-lag model (30 Nov 2026)
+
+Script: `20_distributed_lag.Rmd`. log(catch) on heatwave days/30 at lags 0–10 and leads 1–3, country + region-by-year FE, 1992–2023. Running total = effect of an extra 30 heatwave days sustained for k years.
+
+| Nearshore catch | After 1 yr | After 5 yrs | After 10 yrs | Leads (joint p) |
+|---|---|---|---|---|
+| Global (102) | −0.058 (p = 0.023) | −0.007 (p = 0.92) | +0.006 (p = 0.97) | 0.033 |
+| + country trends | −0.046 (p = 0.067) | +0.005 | −0.025 | 0.13 |
+| Caribbean (22) | −0.058 (p = 0.11) | −0.082 (p = 0.46) | +0.22 (p = 0.40) | 0.36 |
+
+Reef finfish: −0.050 after 1 year (p = 0.07), ≈0 after 5–10 years. Total catch: nothing.
+
+- **Within countries there is a short dip (about −5% to −6% the year after) that fades over the next 4–5 years.** No accumulation is visible, but the 10-year total is imprecise (95% CI roughly −0.27 to +0.29).
+- **The placebo leads are negative too** (each ≈ −0.04; jointly p = 0.033), the same co-movement problem as the annual models.
+- **Tension with the long differences.** The long difference (−0.37 per 30 days) comes from comparing countries; the distributed lag uses changes within each country over time, net of region-wide years. The long-difference value sits just outside the distributed lag's 10-year confidence interval. Two readings:
+  1. the cross-country long-run association partly reflects country characteristics that go with faster warming (the remaining confound), or
+  2. within-country designs with country and region-year effects can't see slow, trend-like damage, because it is absorbed by the fixed effects and the lag coefficients are imprecise.
+  The data can't separate these. The paper should present the long difference as a **cross-country long-run association** (pre-trend check passed) and the within-country evidence as a **short-lived dip after hot years**, not as proof of cumulative damage.
