@@ -1,0 +1,137 @@
+---
+title: "Robustness: rain and storm controls for the El Nino instrument, spatial standard errors, detrended heat"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17_global_data.py, 24_causal_data.py and 26_robustness_data.py first. Global tropical sample.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+mhw  <- fread(file=file.path(raw,"mhw_country_year_global.csv"))
+mdt  <- fread(file=file.path(raw,"mhw_country_year_global_detrended.csv"))
+reg  <- fread(file=file.path(raw,"country_region_global.csv"))
+hits <- fread(file=file.path(raw,"hits_global.csv"))
+rain <- fread(file=file.path(raw,"rain_country_year_global.csv"))
+cen  <- fread(file=file.path(raw,"country_centroids_global.csv"))
+nino <- fread(file=file.path(raw,"nino34_annual.csv"))
+trend <- fread(file=file.path(raw,"sst_trend_country_global.csv"))
+
+w <- mhw %>% left_join(mdt, by=c("Country","year")) %>% left_join(hits, by=c("Country","year")) %>% left_join(rain, by=c("Country","year")) %>%
+  left_join(nino, by="year") %>% left_join(reg, by="Country") %>% left_join(cen, by="Country") %>% mutate(hit64=coalesce(hit64,0)) %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")
+w[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, hf=shift(mhw_days,-1)/30, Zl=shift(Z), Zf=shift(Z,-1),
+  hd=mhw_days_dt/30, hdl=shift(mhw_days_dt)/30, hdf=shift(mhw_days_dt,-1)/30, rl=shift(rain_z), cl=shift(hit64)), by=Country]
+
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch))
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+OUT <- c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna","total_marine")
+
+```
+
+```{r A El Nino instrument with rain and storm controls}
+
+# El Nino also moves rainfall and cyclones, which could lower catch directly (bad weather,
+# river runoff). Step 1: does predicted heat predict rain and storms? Step 2: re-estimate
+# 2SLS with this-year and last-year rain and cyclone hits as controls.
+
+cat("=== A1. Does El Nino-predicted heat also predict rain and storms? ===\n")
+for (fe in c("Country + region^year","Country + year")) {
+  a <- feols(as.formula(paste("rain_z ~ Z |", fe)), w[year>=1983], cluster=~Country)
+  b <- feols(as.formula(paste("hit64 ~ Z |", fe)), w[year>=1983], cluster=~Country)
+  cat(sprintf("%-22s rain (SD) on Z: %s | cyclone hit on Z: %s\n", fe, fmt(a,"Z"), fmt(b,"Z")))
+}
+cat("\n=== A2. 2SLS heat effect (per 30 days), with and without weather controls ===\n")
+ctrl <- c(none="", rain="+ rain_z + rl", storms="+ hit64 + cl", both="+ rain_z + rl + hit64 + cl")
+resA <- list()
+for (fe in c("Country + region^year","Country + year")) for (o in OUT) {
+  d <- panel(o) %>% filter(!is.na(rain_z), !is.na(rl))
+  for (k in names(ctrl)) {
+    iv  <- feols(as.formula(paste("y ~ 1", ctrl[k], "|", fe, "| h + hl ~ Z + Zl")), d, cluster=~Country)
+    rfp <- feols(as.formula(paste("y ~ Z + Zl + Zf", ctrl[k], "|", fe)), d %>% filter(!is.na(Zf)), cluster=~Country)
+    resA[[length(resA)+1]] <- data.table(fe=fe, outcome=o, controls=k, heat_now=fmt(iv,"fit_h"), heat_last_yr=fmt(iv,"fit_hl"), placebo_next_yr=fmt(rfp,"Zf"),
+      rain_now=fmt(iv,"rain_z"), countries=n_distinct(d$Country))
+  }
+}
+resA <- rbindlist(resA); fwrite(resA, file.path(fin,"results_enso_weather_controls.csv")); print(resA, nrows=100)
+
+```
+
+```{r B Spatial standard errors}
+
+# Neighbouring countries share heatwaves and El Nino, so country clustering can overstate
+# precision. Conley standard errors allow correlation between any two observations whose
+# country centres are within the cutoff (in fixest this also covers the same country across
+# years). Also: clusters = ocean region (8, few) and two-way country + year.
+
+se_row <- function(f, v, d) {
+  out <- c(country=fmt(f,v))
+  for (km in c(500,1000,2000)) out[paste0("conley_",km,"km")] <- fmt(summary(f, vcov=vcov_conley(lat="lat", lon="lon", cutoff=km)), v)
+  out["two_way_country_year"] <- fmt(summary(f, vcov=~Country+year), v)
+  out["region_clusters"] <- fmt(summary(f, cluster=~region), v)
+  as.data.table(as.list(out))
+}
+resB <- list()
+for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) {
+  d <- panel(o)
+  f <- feols(y ~ h + hl | Country + region^year, d, cluster=~Country)
+  resB[[length(resB)+1]] <- cbind(data.table(model="panel, heat last yr (region-yr FE)", outcome=o), se_row(f,"hl",d))
+  f <- feols(y ~ h + hl | Country + year, d, cluster=~Country)
+  resB[[length(resB)+1]] <- cbind(data.table(model="panel, heat last yr (year FE)", outcome=o), se_row(f,"hl",d))
+  f <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  resB[[length(resB)+1]] <- cbind(data.table(model="El Nino 2SLS, heat now (year FE)", outcome=o), se_row(f,"fit_h",d))
+  # long difference 1995-04 -> 2014-23 (cross-section)
+  ld <- d %>% mutate(p=case_when(year %in% 1995:2004~"e", year %in% 2014:2023~"l")) %>% filter(!is.na(p)) %>% group_by(Country,region,lat,lon,p) %>%
+    summarise(lc=mean(y), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=7) %>% pivot_wider(names_from=p, values_from=c(lc,m,n)) %>%
+    filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e)
+  f <- feols(dlc ~ dm | region, ld, vcov="hetero")
+  r <- c(country=fmt(f,"dm")); for (km in c(500,1000,2000)) r[paste0("conley_",km,"km")] <- fmt(summary(f, vcov=vcov_conley(lat="lat", lon="lon", cutoff=km)),"dm")
+  r["two_way_country_year"] <- ""; r["region_clusters"] <- fmt(summary(f, cluster=~region),"dm")
+  resB[[length(resB)+1]] <- cbind(data.table(model="long difference 1995-04 -> 2014-23 (robust)", outcome=o), as.data.table(as.list(r)))
+}
+resB <- rbindlist(resB); fwrite(resB, file.path(fin,"results_spatial_se.csv"))
+for (i in seq_len(nrow(resB))) { cat(sprintf("\n%s | %s\n", resB$model[i], resB$outcome[i])); print(t(resB[i, -(1:2)])) }
+
+```
+
+```{r C Detrended heat}
+
+# Heatwaves measured against each point's own warming trend (26_robustness_data.py cell 1).
+# If the year-to-year results are about shocks, they should survive; if they were driven by
+# slow warming lining up with slow catch decline, they should weaken. The long difference is
+# split into (i) the SST warming trend itself and (ii) the change in detrended heatwave days.
+
+cat(sprintf("correlation of raw and detrended heatwave days: %.2f | mean raw %.1f, detrended %.1f days\n",
+  cor(w$mhw_days, w$mhw_days_dt, use="complete.obs"), mean(w$mhw_days, na.rm=TRUE), mean(w$mhw_days_dt, na.rm=TRUE)))
+resC <- list()
+for (o in OUT) {
+  d <- panel(o) %>% filter(!is.na(hdl)) %>% mutate(bin=cut(hdl*30, c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+")))
+  f0 <- feols(y ~ h + hl | Country + region^year, d, cluster=~Country)
+  f1 <- feols(y ~ hd + hdl | Country + region^year, d, cluster=~Country)
+  f2 <- feols(y ~ hd + hdl + hdf | Country + region^year, d %>% filter(!is.na(hdf)), cluster=~Country)
+  f3 <- feols(y ~ hd + hdl | Country[t] + region^year, d %>% mutate(t=year-2000), cluster=~Country)
+  f4 <- feols(y ~ hd + i(bin, ref="0-30") | Country + region^year, d, cluster=~Country)
+  f5 <- feols(y ~ 1 | Country + year | hd + hdl ~ Z + Zl, d, cluster=~Country)
+  ld <- d %>% mutate(p=case_when(year %in% 1995:2004~"e", year %in% 2014:2023~"l")) %>% filter(!is.na(p)) %>% group_by(Country,region,p) %>%
+    summarise(lc=mean(y), m=mean(mhw_days)/30, md=mean(mhw_days_dt)/30, n=n(), .groups="drop") %>% filter(n>=7) %>%
+    pivot_wider(names_from=p, values_from=c(lc,m,md,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e, dmd=md_l-md_e) %>% left_join(trend, by="Country")
+  l0 <- feols(dlc ~ dm | region, ld, vcov="hetero"); l1 <- feols(dlc ~ dmd | region, ld, vcov="hetero")
+  l2 <- feols(dlc ~ trend_c_per_decade | region, ld, vcov="hetero"); l3 <- feols(dlc ~ trend_c_per_decade + dmd | region, ld, vcov="hetero")
+  resC[[o]] <- data.table(outcome=o, raw_heat_last_yr=fmt(f0,"hl"), detr_heat_now=fmt(f1,"hd"), detr_heat_last_yr=fmt(f1,"hdl"), detr_lead_placebo=fmt(f2,"hdf"),
+    detr_last_yr_country_trends=fmt(f3,"hdl"), detr_bin_120=fmt(f4,"bin::120+"), detr_enso_2sls_now_yearFE=fmt(f5,"fit_hd"),
+    LD_raw_heat=fmt(l0,"dm"), LD_detr_heat=fmt(l1,"dmd"), LD_sst_trend_per_degC_decade=fmt(l2,"trend_c_per_decade"),
+    LD_trend_plus_detr=paste(fmt(l3,"trend_c_per_decade"), "|", fmt(l3,"dmd")))
+}
+resC <- rbindlist(resC); fwrite(resC, file.path(fin,"results_detrended_heat.csv")); print(t(resC))
+
+```

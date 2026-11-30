@@ -44,6 +44,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 23 | `23_stacked_event_study.Rmd` | step 17 outputs | Final Data: `results_stacked_event_study.csv`, `fig_stacked_event_study.png` |
 | 24 | `24_causal_data.py` (Python) | 05 and 17 outputs, FAO ASFIS species list, NOAA PSL Nino 3.4 index (downloaded) | Final Data: `family_catch_global.csv`; Raw Data: `nino34_annual.csv` |
 | 25 | `25_causal_designs.Rmd` | steps 17, 24 | printed results (reef vs. non-reef families; El Nino instrument) |
+| 26 | `26_robustness_data.py` (Python) | step 17 daily SST, NOAA GPCP monthly rainfall (downloaded) | Raw Data: `mhw_country_year_global_detrended.csv`, `sst_trend_country_global.csv`, `rain_country_year_global.csv`, `country_centroids_global.csv` |
+| 27 | `27_robustness_checks.Rmd` | steps 17, 24, 26 | Final Data: `results_enso_weather_controls.csv`, `results_spatial_se.csv`, `results_detrended_heat.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.

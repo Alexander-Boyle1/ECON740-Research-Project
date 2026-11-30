@@ -17,9 +17,9 @@
 |---|---|---|---|
 | National diets, fish supply and food prices do not respond to marine heat | **Strong** (precise nulls, ~100 countries) | kcal per person −0.1% per 30 heatwave days, n.s.; relative food price n.s. | [11], [18] |
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
-| Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008) | [16], [18] |
-| A short dip in nearshore catch after hot years | **Weak–moderate** (seen in several designs; placebos borderline) | about −5% the next year | [04], [18], [20], [23] |
-| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; disappears with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
+| Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018) | [16], [18], [27] |
+| A short dip in nearshore catch after hot years | **Weak** (several designs, but disappears when heat is measured against each place's own warming trend) | about −5% the next year; detrended ≈ −1%, n.s. | [04], [18], [20], [23], [27] |
+| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; robust to rain/storm controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
 | The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
 | Extreme heatwaves (120+ days) go with ~30% lower nearshore catch | **Descriptive only** (fails placebo) | −0.31 (102 countries) | [18] |
 | Policy channels (parrotfish bans, FADs, fishers leaving for tourism) | **Suggestive** (few countries) | see §4.6 | [15] |
@@ -174,6 +174,25 @@ Total catch: no effect anywhere.
 - Region-by-year FE remove most of the El Nino variation (neighbors share it), so those estimates are imprecise rather than zero. With only year FE, the exclusion restriction is weaker: El Nino also changes rain, storms and fish movement directly.
 - Reading: **as-good-as-random heat lowers coastal catch by roughly 5–7% in the same year**, which matches the size of the panel estimates. It is the cleanest causal number in the project, but it reflects all El Nino-driven ocean change, not heatwaves through reefs alone.
 
+### 4.3c Robustness of the causal results [27]
+**(a) Rain and storms in the El Nino instrument.** El Nino-predicted heat goes with wetter coasts (+0.36 SD rainfall, p = 0.02) but not with cyclone hits (p = 0.92). Adding this-year and last-year rainfall and cyclone hits as controls leaves the 2SLS estimates unchanged or slightly larger (year FE: total ex tuna −0.071, p = 0.009; nearshore −0.076, p = 0.06; finfish −0.097, p = 0.03). Rain itself has no effect on catch. **Weather channels do not explain the El Nino result.** (Other El Nino channels, such as fish moving or plankton changes, remain; they are part of "warm-ocean shock".)
+
+**(b) Spatial (Conley) standard errors** at 500/1,000/2,000 km, two-way country + year clusters, and ocean-region clusters (only 8, unreliable). Main results keep their significance:
+| Estimate | Country clusters | Conley 500 / 1,000 / 2,000 km |
+|---|---|---|
+| Panel nearshore, last-year heat (region-yr FE) −0.046 | p = 0.033 | 0.028 / 0.023 / 0.056 |
+| El Nino 2SLS total ex tuna −0.068 | p = 0.007 | 0.008 / 0.009 / 0.024 |
+| El Nino 2SLS nearshore −0.070 | p = 0.073 | 0.075 / 0.058 / 0.029 |
+| Long difference nearshore −0.366 | p = 0.008 | 0.005 / 0.007 / 0.018 |
+**Neighbouring countries sharing heat does not drive the significance.**
+
+**(c) Detrended heatwaves.** Each point's linear SST trend is removed before applying the heatwave definition (raw and detrended heat days correlate 0.50).
+- **Ordinary panel results disappear:** nearshore last-year heat −0.009 (p = 0.67), now −0.013 (p = 0.55); 120+ bin −0.15 (p = 0.37). The "dip after hot years" in raw heat was largely carried by places that warmed steadily while catch fell, not by surprise hot years.
+- **El Nino 2SLS survives:** detrended heat, year FE: total ex tuna −0.078 (p = 0.003), nearshore −0.077 (p = 0.07), finfish −0.097 (p = 0.04). Big, ocean-wide shocks matter; ordinary local fluctuations do not show up (or are too noisy).
+- **Long differences:** change in detrended heat days does not explain the long-run nearshore decline (−0.10, p = 0.74); the warming trend in °C per decade alone is negative but imprecise (−2.0, p = 0.20). The long-run result is about **warming relative to each place's normal variability** (what raw heatwave days measure), which is also what matters for coral stress, but it is a cross-country association with slow warming, not evidence about shocks.
+
+**Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
+
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.
 
 **Event studies:**
@@ -265,9 +284,9 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 ---
 
 ## 7. Gaps and next steps (priority order)
-0. **Causal tightening still open:** moving-baseline (detrended) heat; synthetic control for the 2005 Caribbean event; sub-national catch; reef fish surveys (separate "fish fell" from "fishers fished less").
+0. **Causal tightening still open** (rain/storm controls, Conley SEs and detrended heat done, §4.3c): synthetic control for the 2005 Caribbean event; sub-national catch; reef fish surveys (separate "fish fell" from "fishers fished less").
 1. **Paper tables and figures** (§5.4).
-2. **Spatially robust (Conley) standard errors** — neighboring countries share heatwaves.
+2. ~~Spatially robust (Conley) standard errors~~ — done, §4.3c.
 3. **Long-difference robustness:** other periods, catch weights, changes in income/governance as controls.
 4. **Sea Around Us artisanal catch by EEZ** as an alternative outcome (flag-state and under-reporting).
 5. **Reef fish surveys** for the middle link (heat → reef fish): NOAA Puerto Rico / USVI fish surveys (open), MERMAID (Indo-Pacific, open API), Reef Life Survey; AGRRA and Reef Check by request.
@@ -307,6 +326,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 | 21–22 | `21_reef_bleaching_data.py`, `22_reef_bleaching_models.Rmd` | Bleaching surveys; mechanism |
 | 23 | `23_stacked_event_study.Rmd` | Stacked event study |
 | 24–25 | `24_causal_data.py`, `25_causal_designs.Rmd` | Reef vs. non-reef families within country-year; El Nino instrument |
+| 26–27 | `26_robustness_data.py`, `27_robustness_checks.Rmd` | Rain/storm controls for the instrument; Conley SEs; detrended heatwaves |
 
 ### 9.2 Data on Google Drive
 - **Uploaded (30 Nov 2026):** global files — `Raw Data`: `coords_tropical_nearcoast.csv`, `country_region_global.csv`, `mhw_country_year_global.csv`, `hits_global.csv`, `fishers_panel.csv`, `wb_panel.csv`, `coords_sids_tier1/2.csv`; `Final Data`: `fish_*_global*.csv`, `trade_panel_global.csv`, `fish_supply_panel_global.csv`, `food_total_panel.csv`, `food_prices_panel.csv`, `results_global_*.csv`.
