@@ -66,6 +66,12 @@ for (g in c("all","fished")) {
   res[[paste0("b",g)]] <- data.table(group=paste("biomass,", g), heat_now=fmt(f1,"h"), heat_last_yr=fmt(f1,"hl"), placebo_next_yr=fmt(f3,"hf"), n=nobs(f1))
 }
 res <- rbindlist(res, fill=TRUE); fwrite(res, file.path(fin,"results_reef_fish.csv")); print(t(res))
+# coefficients for the figure (32): fished, herbivores, non-target; same year, 1 and 2 years later
+GR <- c(fished="Fished species", herbivore="Herbivores", nontarget="Small non-target fish")
+cf <- rbindlist(lapply(names(GR), function(g) {
+  f <- feols(as.formula(paste0("y_", g, " ~ h + hl + hl2 | unit + area_fe^year")), d[!is.na(hl2)], cluster=~pt); ct <- coeftable(f)[c("h","hl","hl2"), ]
+  data.table(group=GR[g], timing=c("Same year","1 year later","2 years later"), est=ct[,1], lo=ct[,1]-1.96*ct[,2], hi=ct[,1]+1.96*ct[,2]) }))
+fwrite(cf, file.path(fin,"results_reef_fish_coefs.csv"))
 
 ```
 
