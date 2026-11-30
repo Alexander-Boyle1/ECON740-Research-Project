@@ -60,7 +60,7 @@ other food, so national food security is protected and the cost falls on fishing
 ## Vocabulary cheat sheet
 - **Fixed effects:** compare each country with itself (country FE) and all countries in the same year (year FE).
 - **Instrumental variable (IV):** something that moves heat but affects catch only through heat; here El Nino.
-- **First stage:** does the instrument predict heat? (F = 146; above 10 is strong.)
+- **First stage:** does the instrument predict heat? (F = 127; above 10 is strong.)
 - **Placebo test:** use something that should not matter (next year's heat); it should show no effect.
 - **Long difference:** compare averages ten years apart across countries; captures slow change.
 - **Clustered / spatial standard errors:** allow observations from the same or nearby countries to be related.

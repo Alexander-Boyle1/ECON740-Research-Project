@@ -19,7 +19,7 @@
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
 | Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018; −0.50 to −0.54 with income, population, governance and tourism controls) | [16], [18], [27] |
 | A short dip in nearshore catch after hot years | **Weak** (several designs, but disappears when heat is measured against each place's own warming trend) | about −5% the next year; detrended ≈ −1%, n.s. | [04], [18], [20], [23], [27] |
-| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; robust to rain/storm and rough-sea controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
+| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 127 with country and year FE; clean placebo for total ex tuna; robust to rain/storm and rough-sea controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
 | The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
 | Extreme heatwaves (120+ days) go with ~30% lower nearshore catch | **Descriptive only** (fails placebo) | −0.31 (102 countries) | [18] |
 | Policy channels (parrotfish bans, FADs, fishers leaving for tourism) | **Suggestive** (few countries) | see §4.6 | [15] |
@@ -162,7 +162,7 @@ Total catch: no effect anywhere.
 - Reading: the drop is **broad across coastal fish**, not concentrated where the bleaching mechanism predicts. Either heat hits whole coastal ecosystems (oxygen, plankton, fish moving away), or something national that moves with heat lowers all reported catch. The triple difference cannot separate these, because both are absorbed by country-by-year FE.
 
 **El Nino instrument (shift-share).** Each country's sensitivity of heatwave days to the Nino 3.4 index is estimated on 1982–2000 only; predicted heat = sensitivity x El Nino index. El Nino oscillates and does not trend, so it cannot pick up slow declines.
-- First stage strong: 1.01 (F = 146); out of sample (2001–2023) F = 30.
+- First stage strong: 0.97 (SE 0.09, F = 127) with country and year FE (1.01, F = 146 with region-by-year FE); out of sample (2001–2023) F = 23.5 (30 with region-by-year FE).
 | 2SLS, per 30 heatwave days | Country + region-by-year FE | Country + year FE | Placebo (next year's predicted heat), year FE |
 |---|---|---|---|
 | Nearshore | −0.046 (p = 0.30) | −0.070 (p = 0.073) | −0.049 (p = 0.15) |

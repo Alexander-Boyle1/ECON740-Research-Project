@@ -27,7 +27,7 @@ d <- s %>% left_join(pm, by=c("pt","year")) %>% left_join(reg, by="Country") %>%
   mutate(h=mhw_days/30, hl=lag_days/30, hf=lead_days/30, any=as.integer(pct>0), severe=as.integer(pct>=20),
          bin=cut(mhw_days, c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+")), rc=grepl("eef ?[Cc]heck", src))
 nyrs <- d %>% count(site, name="ny"); d <- d %>% left_join(nyrs, by="site")
-fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.2f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.2f (SE %.2f, p=%.3f)",ct[v,1],ct[v,2],ct[v,4]) else ""}
 cat("=== Site-level: does heat predict observed bleaching? (outcome: % of coral bleached, 0-100) ===\n")
 specs <- list("all sites, country + region-year FE"=list(dd=d, fe="Country + region^year"),
               "sites surveyed 3+ years, site + region-year FE"=list(dd=d %>% filter(ny>=3), fe="site + region^year"),

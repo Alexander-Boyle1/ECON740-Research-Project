@@ -52,6 +52,9 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 31 | `31_more_robustness.Rmd` | steps 17, 24 (incl. cell 3, Indian Ocean Dipole), 26 | Final Data: `results_permutation.csv`, `results_leave_one_out.csv` |
 | 32 | `32_paper_figures.Rmd` | steps 10, 17, 24, 26 (28 for figure 6) | Final Data/figures: `fig1`–`fig6` PNGs (copies in the repo folder `figures/`) |
 | 33 | `33_rough_sea_models.Rmd` | steps 17, 24, 26, 30 (`rough_sea_country_year_global.csv`) | Final Data: `results_rough_sea.csv` |
+| 34 | `34_nutrients_data.py` (Python) | step 17; ERA5 monthly wind stress and ESA Ocean Colour chlorophyll via Copernicus CDS | Raw Data: `upwelling_country_year_global.csv`, `chlorophyll_country_year_global.csv` |
+| 35 | `35_nutrient_models.Rmd` | steps 17, 24, 34 | Final Data: `results_nutrients.csv` |
+| 36 | `36_presentation_numbers.Rmd` | steps 10, 17, 24, 26, 30, 34 | Final Data: `results_presentation.csv` (every slide number with its standard error) |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.

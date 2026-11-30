@@ -1,6 +1,7 @@
 % ECON 740 presentation: marine heatwaves, tropical fisheries and food security
 % Build:  cd presentation && latexmk -pdf slides.tex      (figures are read from ../figures)
 % What to say on each slide is in SPEAKER_NOTES.md; the slides themselves stay short.
+% Every estimate with its standard error comes from 36_presentation_numbers.Rmd (results_presentation.csv).
 \documentclass[aspectratio=169,12pt]{beamer}
 
 \usepackage[T1]{fontenc}
@@ -13,39 +14,50 @@
 \usetikzlibrary{arrows.meta,positioning}
 \graphicspath{{../figures/}}
 
-% ---- look: ocean blue + tropical green ---------------------------------------
+% ---- look: ocean blue, tropical green, Miami purple ---------------------------
 \definecolor{ink}{HTML}{191919}
 \definecolor{muted}{HTML}{6B6B6B}
 \definecolor{accent}{HTML}{257DE0}   % ocean blue
 \definecolor{reef}{HTML}{00B894}     % tropical green (fills, lines)
 \definecolor{reeftext}{HTML}{00826A} % darker green for text
-\definecolor{vice}{HTML}{C43FD6}   % Miami purple (third colour)
+\definecolor{vice}{HTML}{C43FD6}     % Miami purple
 \definecolor{soft}{HTML}{E7F1FB}
 \definecolor{softgreen}{HTML}{E3F6F1}
 \setbeamercolor{normal text}{fg=ink}
 \setbeamercolor{frametitle}{fg=ink}
 \setbeamercolor{title}{fg=ink}
 \setbeamercolor{subtitle}{fg=muted}
+\setbeamercolor{author}{fg=ink}
+\setbeamercolor{institute}{fg=muted}
 \setbeamercolor{structure}{fg=accent}
 \setbeamercolor{alerted text}{fg=reeftext}
-\setbeamercolor{block title}{bg=accent,fg=white}
-\setbeamercolor{block body}{bg=soft,fg=ink}
 \setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{itemize items}[circle]
-\setbeamertemplate{blocks}[rounded]
 \setbeamertemplate{frametitle}{\vspace{0.5em}\insertframetitle\par{\color{reef}\rule{2.2em}{2.5pt}}\vspace{0.2em}}
 \setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber}\hspace{1.4em}\vspace{0.9em}}
+\setbeamertemplate{title page}{%
+  \vfill
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+  \vspace{0.4em}{\color{reef}\rule{3em}{3pt}}\par\vspace{0.6em}
+  {\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+  \vspace{2.2em}
+  {\large\insertauthor\par}\vspace{0.2em}
+  {\usebeamercolor[fg]{institute}\insertinstitute\par}
+  \vfill}
 \setlength{\leftmargini}{1.1em}
 \newcommand{\muted}[1]{{\color{muted}#1}}
 \newcommand{\Nino}{El Ni\~no}
 \newcommand{\takeaway}[1]{\begin{center}\colorbox{softgreen}{\parbox{0.86\textwidth}{\centering\vspace{0.4em}#1\vspace{0.4em}}}\end{center}}
-\newcommand{\bignum}[1]{{\fontsize{46}{52}\selectfont\bfseries\color{accent}#1}}
+\newcommand{\bignum}[1]{{\fontsize{44}{50}\selectfont\bfseries\color{accent}#1}}
+\newcommand{\se}[1]{{\color{muted}\,(#1)}}
+\newcommand{\stars}{\muted{\scriptsize Standard errors in parentheses, clustered by country. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.}}
 
 \title{Marine Heatwaves, Tropical Fisheries\\and Food Security}
 \subtitle{Evidence from 130 coastal countries, 1983--2023}
-\author{[Your name]}
-\institute{ECON 740}
+\author{Alexander Boyle}
+\institute{San Diego State University \quad$\cdot$\quad ECON 740}
 \date{}
 
 \begin{document}
@@ -60,7 +72,7 @@
   \begin{columns}[c]
     \begin{column}{0.62\textwidth}
       \includegraphics[width=\linewidth]{slide_fig1_heatwave_days_over_time.png}
-      \centering\muted{\footnotesize Heatwave days per year, 130 tropical countries}
+      \centering\muted{\footnotesize Heatwave days per year, average of 130 tropical countries}
     \end{column}
     \begin{column}{0.36\textwidth}
       \begin{itemize}\setlength{\itemsep}{1em}
@@ -85,70 +97,73 @@
 \end{frame}
 
 % =============================================================================
-\newcommand{\paper}[2]{\item \textbf{#1}\\[0.1em]{\small #2}}
+\newcommand{\paper}[2]{\item \textbf{#1}\\[0.05em]{\footnotesize #2}}
 \begin{frame}{Literature: climate econometrics}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \paper{Deschênes \& Greenstone (2007)}{Year-to-year weather in US counties $\rightarrow$ farm profits}
-    \paper{Dell, Jones \& Olken (2012)}{Hot years lower growth in poor countries}
-    \paper{Burke \& Emerick (2016)}{Short-run vs.\ 20-year effects of heat: little adaptation}
-    \paper{Hsiang, Meng \& Cane (2011)}{\Nino{} as a natural experiment for conflict}
-    \paper{Borusyak, Hull \& Jaravel (2022)}{When ``shock $\times$ exposure'' instruments are valid}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \paper{Deschênes \& Greenstone (2007)}{US counties: year-to-year temperature and rainfall shocks $\rightarrow$ \textbf{agricultural profits}}
+    \paper{Dell, Jones \& Olken (2012)}{125 countries: a $1^\circ$C hotter year cuts \textbf{GDP per capita growth} by $\sim$1.3 pp in poor countries}
+    \paper{Burke \& Emerick (2016)}{US \textbf{corn yields}: 20-year losses from heat $\approx$ one-year losses $\Rightarrow$ little adaptation}
+    \paper{Hsiang, Meng \& Cane (2011)}{\Nino{} years double the risk of \textbf{civil conflict} in countries \Nino{} affects}
+    \paper{Bartik (1991); Borusyak, Hull \& Jaravel (2022)}{\textbf{Shift-share} instruments: exposure $\times$ common shock, valid if the shock is as good as random}
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Literature: oceans, fisheries and food}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \paper{Free et al.\ (2019)}{Warming has already cut sustainable fish yields ($\sim$4\%)}
-    \paper{Cheung et al.\ (2021)}{Models: heatwaves add catch losses, worst in the tropics}
-    \paper{Smith et al.\ (2021)}{Economic damage of heatwaves: mostly single events}
-    \paper{Golden et al.\ (2016)}{Falling catch threatens nutrition of hundreds of millions}
-    \paper{Burgess \& Donaldson (2010)}{Trade and market access cushion weather shocks}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \paper{Free et al.\ (2019)}{235 fish stocks, 1930--2010: warming cut \textbf{maximum sustainable yield} by $\sim$4\%}
+    \paper{Cheung et al.\ (2021)}{Ocean models: heatwaves cut \textbf{fish biomass and catch potential} beyond slow warming, most in the tropics}
+    \paper{Smith et al.\ (2021)}{Review: heatwaves caused large \textbf{fishery and aquaculture losses}, documented event by event}
+    \paper{Golden et al.\ (2016)}{Falling catch puts $\sim$845 million people at risk of \textbf{micronutrient deficiency}}
+    \paper{Burgess \& Donaldson (2010)}{Colonial India: \textbf{railroads} weakened the link from rainfall shocks to \textbf{famine deaths}}
   \end{itemize}
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Contribution}
   \vspace{0.4em}
-  \begin{enumerate}\setlength{\itemsep}{1.0em}
-    \item \textbf{Causal estimate} across 130 tropical countries\\
-      \muted{\small not models or single events}
-    \item \textbf{\Nino{} instrument} for local marine heat\\
-      \muted{\small climate-econometrics tools applied to the ocean}
-    \item \textbf{From boat to plate}\\
-      \muted{\small catch $\rightarrow$ trade $\rightarrow$ diets $\rightarrow$ prices}
-    \item \textbf{Mechanism} with data independent of fishing\\
-      \muted{\small coral bleaching and divers' fish counts}
-  \end{enumerate}
+  \textbf{Main:} a quasi-experimental, multi-country estimate of how marine heatwaves affect \textbf{tropical coastal catch}
+  \muted{\small (fisheries evidence is mostly ocean models or single events)}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item \textbf{Food security:} follow the shock from catch to trade, diets and prices
+    \item \textbf{Mechanism:} divers' fish counts, which do not depend on fishing
+  \end{itemize}
+  \vspace{1.2em}
+  \muted{\small The method is not new: I apply the established \Nino{} shift-share design to fisheries.}
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Data}
-  \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \begin{block}{Marine heat}
-        Heatwave days, 17{,}047 coastal points\\
-        \muted{\footnotesize NOAA satellite sea temperature}
-      \end{block}
-      \vspace{0.6em}
-      \begin{block}{Food security}
-        Imports, fish supply, calories, prices\\
-        \muted{\footnotesize FAO}
-      \end{block}
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \begin{block}{Fish catch}
-        Nearshore, all except tuna, all marine\\
-        \muted{\footnotesize FAO FishStat}
-      \end{block}
-      \vspace{0.6em}
-      \begin{block}{Instrument \& controls}
-        \Nino{} index; rain, storms, waves, wind\\
-        \muted{\footnotesize NOAA, ERA5}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{0.8em}
-  \begin{center}\muted{130 countries \quad$\cdot$\quad 1983--2023 \quad$\cdot$\quad country $\times$ year}\end{center}
+  \vspace{0.6em}
+  \centering\small
+  \renewcommand{\arraystretch}{1.55}
+  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+    \toprule
+    \textbf{Data} & \textbf{Source} & \textbf{Coverage} \\
+    \midrule
+    Daily sea surface temperature & NOAA OISST (satellite) & 17{,}047 coastal points \\
+    Fish catch by species group & FAO FishStat & 130 countries \\
+    \Nino{} index (Ni\~no 3.4) & NOAA & 1982--2023 \\
+    Trade, diets, food prices & FAO & $\sim$100 countries \\
+    Rain, cyclones, waves, wind & NOAA GPCP, IBTrACS; ERA5 & 1982--2023 \\
+    Coral bleaching, fish counts & Bleaching database; Reef Life Survey & 10{,}000 / 2{,}100 sites \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Variables}
+  \renewcommand{\arraystretch}{1.5}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
+    \toprule
+    \textbf{Heatwave day} & A day in a run of \textbf{5+ days} when sea temperature is above the \textbf{90th percentile} for that place and calendar day (1982--2011 baseline) \\
+    \textbf{Heat}$_{it}$ & Heatwave days per year, averaged over a country's coastal points; in units of \textbf{30 days} \\
+    \textbf{Catch}$_{it}$ & Tonnes landed (log). \textbf{Nearshore} = reef and coastal fish, crustaceans, molluscs \\
+    \textbf{Ni\~no}$_t$ & Average sea temperature anomaly ($^\circ$C) in the central tropical Pacific \\
+    \textbf{Food security} & Fish supply (kg/person), protein, calories (per person per day), food prices relative to all prices \\
+    \bottomrule
+  \end{tabularx}
 \end{frame}
 
 % =============================================================================
@@ -190,81 +205,98 @@
 \end{frame}
 
 % =============================================================================
-\begin{frame}{The instrument}
-  \textbf{1.} Each country's sensitivity to \Nino{} \muted{(1982--2000 only)}
-  \[
-    \text{Heat}_{it} = a_i + b_i\,\text{Ni\~no}_t + e_{it}
-  \]
-  \textbf{2.} Instrument = sensitivity $\times$ \Nino{} strength
-  \[
-    Z_{it} = \hat b_i \times \text{Ni\~no}_t
-  \]
-  \textbf{3.} Two-stage least squares, country and year fixed effects
-  \[
-    \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\widehat{\text{Heat}}_{it} + u_{it}
-  \]
-  \centering\muted{\small Compares who gets hotter in the \textit{same} \Nino{} year}
+\begin{frame}{The instrument: a Bartik shift-share}
+  \begin{columns}[c]
+    \begin{column}{0.60\textwidth}
+      \textbf{1. Exposure} (``share''): each country's sensitivity, 1982--2000 only
+      \[ \text{Heat}_{it} = a_i + b_i\,\text{Ni\~no}_t + e_{it} \]
+      \textbf{2. Shock} (``shift''): \Nino{} strength each year
+      \[ Z_{it} = \underbrace{\hat b_i}_{\text{exposure}} \times \underbrace{\text{Ni\~no}_t}_{\text{shock}} \]
+      \textbf{3. 2SLS} with country and year fixed effects
+      \[ \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\widehat{\text{Heat}}_{it} + u_{it} \]
+    \end{column}
+    \begin{column}{0.37\textwidth}
+      \takeaway{\small Same logic as Bartik (1991): local exposure $\times$ a common shock}
+      \vspace{0.6em}
+      \small
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Year FE absorb \Nino{} itself
+        \item Variation: who gets \textbf{hotter} in the same \Nino{} year
+      \end{itemize}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Assumption 1: relevance}
-  \vspace{0.6em}
+  \vspace{0.4em}
   \begin{columns}[c]
-    \begin{column}{0.38\textwidth}
+    \begin{column}{0.36\textwidth}
       \centering
-      \bignum{146}\\[0.4em]
+      \bignum{127}\\[0.4em]
       first-stage $F$\\[0.2em]
       \muted{\small strong if $> 10$}
     \end{column}
-    \begin{column}{0.58\textwidth}
-      \renewcommand{\arraystretch}{1.6}
+    \begin{column}{0.62\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.5}
       \begin{tabular}{@{}ll@{}}
-        Out of sample (2001--23) & $F = 30$ \\
-        Weak-IV-robust test & $p = 0.001$ \\
-        Fake (shuffled) instruments & 0 of 1{,}000 \\
-        Indian Ocean Dipole & agrees \\
+        1 predicted day $\rightarrow$ actual days & $0.97$\se{0.09}$^{***}$ \\
+        Out of sample (2001--23) & $0.89$\se{0.18}$^{***}$ \\
+        \quad first-stage $F$, out of sample & $23.5$ \\
+        Weak-instrument-robust test & $p = 0.001$ \\
+        Fake instruments (shuffled) & 0 of 1{,}000 as large \\
+        Second ocean cycle (Indian Ocean) & $-7.4\%$\se{2.5}$^{***}$ \\
       \end{tabular}
     \end{column}
   \end{columns}
+  \vspace{1.2em}
+  \centering\stars
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Assumption 2: exclusion}
   \begin{columns}[c]
-    \begin{column}{0.55\textwidth}
-      \renewcommand{\arraystretch}{1.5}
+    \begin{column}{0.56\textwidth}
+      \renewcommand{\arraystretch}{1.45}
       \begin{tabular}{@{}lr@{}}
         \multicolumn{2}{@{}l}{\muted{\small Control for what else \Nino{} brings:}} \\
         \toprule
-        Baseline & $-6.8\%$ \\
-        + rain and storms & $-7.1\%$ \\
-        + rough seas & $-7.1\%$ \\
-        + upwelling & $-6.9\%$ \\
+        Baseline & $-6.8\%$\se{2.5}$^{***}$ \\
+        + rain and cyclones & $-7.1\%$\se{2.7}$^{***}$ \\
+        + rough seas & $-7.1\%$\se{2.9}$^{**}$ \\
+        + upwelling & $-6.9\%$\se{2.5}$^{***}$ \\
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.42\textwidth}
+    \begin{column}{0.40\textwidth}
       \centering
       \textbf{Estimate does not move}\\[1.2em]
       \muted{\small Placebo: next year's heat}\\
-      $-1.5\%$, n.s.
+      $-1.5\%$\se{2.7}, $p = 0.58$
     \end{column}
   \end{columns}
-  \vspace{1em}
+  \vspace{0.6em}
   \takeaway{\alert{\textbf{Caveat:}} in the East Pacific, heat also cuts nutrients}
+  \centering\stars\ \muted{\footnotesize All catch except tuna.}
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Result 1: heat cuts coastal catch}
   \begin{columns}[c]
-    \begin{column}{0.66\textwidth}
-      \includegraphics[width=\linewidth]{slide_fig2_main_estimates.png}
+    \begin{column}{0.64\textwidth}
+      \includegraphics[width=\linewidth]{slide_fig2_iv_only.png}
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.34\textwidth}
       \centering
-      \bignum{$-$7\%}\\[0.4em]
-      catch per 30 extra\\heatwave days\\[1em]
-      \muted{\small same year, $p = 0.007$}
+      \bignum{$-$6.8\%}\\[0.3em]
+      all catch except tuna\\
+      \se{SE 2.5, $p = 0.007$}\\[1em]
+      \raggedright\small
+      \begin{itemize}\setlength{\itemsep}{0.4em}
+        \item Lines = 95\% CIs
+        \item Light = crosses 0 \muted{(nearshore: $p = 0.07$)}
+      \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
@@ -272,13 +304,15 @@
 % =============================================================================
 \begin{frame}{Result 2: faster-warming coasts lost more}
   \begin{columns}[c]
-    \begin{column}{0.66\textwidth}
+    \begin{column}{0.64\textwidth}
       \includegraphics[width=\linewidth]{slide_fig4_long_difference.png}
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.34\textwidth}
       \centering
-      \bignum{$-$31\%}\\[0.4em]
-      nearshore catch\\over 20 years\\[1em]
+      \bignum{$-$0.37}\\[0.3em]
+      log points ($\approx -31\%$)\\
+      \se{SE 0.13, $p = 0.008$}\\[0.8em]
+      nearshore catch, 1995--2004 vs.\ 2014--23\\[0.8em]
       \muted{\small association, not causal}
     \end{column}
   \end{columns}
@@ -287,57 +321,107 @@
 % =============================================================================
 \begin{frame}{Result 3: national food security is protected}
   \begin{columns}[c]
-    \begin{column}{0.66\textwidth}
-      \includegraphics[width=\linewidth]{slide_fig5_insulation.png}
+    \begin{column}{0.62\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        \textbf{\% per 30 heatwave days} & \textbf{Effect} & \textbf{SE} \\
+        \midrule
+        Fish production & $-0.66$ & $0.84$ \\
+        Fish imports & $-0.43$ & $1.21$ \\
+        Fish supply per person & $+0.06$ & $0.48$ \\
+        Fish protein per person & $-0.17$ & $0.50$ \\
+        Total protein per person & $-0.14$ & $0.14$ \\
+        Calories per person & $-0.05$ & $0.09$ \\
+        Food prices (relative) & $-0.34^{*}$ & $0.19$ \\
+        \bottomrule
+      \end{tabular}
     \end{column}
-    \begin{column}{0.32\textwidth}
+    \begin{column}{0.34\textwidth}
       \begin{itemize}\setlength{\itemsep}{1em}
-        \item All effects $\approx$ \textbf{0}
+        \item All effects \textbf{under 1\%}
         \item Trade fills the gap
         \item Cost falls on \textbf{fishing communities}
       \end{itemize}
     \end{column}
   \end{columns}
+  \vspace{0.8em}
+  \centering\stars\ \muted{\footnotesize Heat last year.}
 \end{frame}
 
 % =============================================================================
 \begin{frame}{Result 4: fewer fish on the reef}
   \begin{columns}[c]
-    \begin{column}{0.66\textwidth}
+    \begin{column}{0.56\textwidth}
       \includegraphics[width=\linewidth]{slide_fig6_reef_fish.png}
       \centering\muted{\footnotesize Divers' fish counts, $\sim$2{,}100 reef sites}
     \end{column}
-    \begin{column}{0.32\textwidth}
-      \begin{itemize}\setlength{\itemsep}{1em}
-        \item Fished species drop the \textbf{year after}
-        \item Recover within 2 years
-        \item Coral bleaching rises
-      \end{itemize}
+    \begin{column}{0.42\textwidth}
+      \footnotesize
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabular}{@{}lr@{}}
+        \multicolumn{2}{@{}l}{\textbf{One year after the heat}} \\
+        Fished species & $-6.6\%$\se{2.5}$^{***}$ \\
+        Herbivores & $-9.1\%$\se{2.2}$^{***}$ \\
+        Small non-target fish & $+2.3\%$\se{2.5} \\[0.4em]
+        \multicolumn{2}{@{}l}{\textbf{Same year}} \\
+        Coral bleached (pp) & $+2.3$\se{0.65}$^{***}$ \\
+      \end{tabular}
     \end{column}
   \end{columns}
 \end{frame}
 
 % =============================================================================
-\begin{frame}{Other robustness}
+\begin{frame}{Robustness (1): the estimate holds}
+  \small
+  \renewcommand{\arraystretch}{1.18}
+  \centering
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    & \textbf{Check} & \textbf{All except tuna} & \textbf{Nearshore} \\
+    \midrule
+    & Main estimate & $-6.8$\se{2.5}$^{***}$ & $-7.0$\se{3.8}$^{*}$ \\
+    \muted{Other channels} & + rain and cyclones & $-7.1$\se{2.7}$^{***}$ & $-7.6$\se{4.0}$^{*}$ \\
+    & + rough-sea days & $-7.1$\se{2.9}$^{**}$ & $-7.9$\se{4.5}$^{*}$ \\
+    & + upwelling & $-6.9$\se{2.5}$^{***}$ & $-7.1$\se{3.8}$^{*}$ \\
+    \muted{Heat measure} & Heat vs.\ each place's own trend & $-7.8$\se{2.6}$^{***}$ & $-7.7$\se{4.2}$^{*}$ \\
+    \muted{Inference} & Spatial SEs (Conley, 1{,}000 km) & $-6.8$\se{2.6}$^{***}$ & $-7.0$\se{3.7}$^{*}$ \\
+    \muted{Instrument} & + Indian Ocean cycle & $-7.4$\se{2.5}$^{***}$ & $-6.9$\se{3.7}$^{*}$ \\
+    \muted{Sample} & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
+    \bottomrule
+  \end{tabular}\\[0.6em]
+  \stars\ \muted{\footnotesize \% per 30 heatwave days.}
+\end{frame}
+
+\begin{frame}{Robustness (2): where it weakens}
   \begin{columns}[c]
-    \begin{column}{0.58\textwidth}
-      \includegraphics[width=\linewidth]{slide_fig3_elnino_robustness.png}
+    \begin{column}{0.60\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Check} & \textbf{All exc.\ tuna} & \textbf{Nearshore} \\
+        \midrule
+        Main estimate & $-6.8$\se{2.5}$^{***}$ & $-7.0$\se{3.8}$^{*}$ \\
+        Without the East Pacific & $-2.5$\se{2.7} & $-3.6$\se{4.8} \\
+        Region-by-year FE & $-4.3$\se{2.9} & $-4.6$\se{4.5} \\
+        Cleanest FAO series & $-4.2$\se{2.4}$^{*}$ & $+2.1$\se{3.8} \\
+        \midrule
+        \muted{Placebo: next year} & $-1.5$\se{2.7} & $-4.9$\se{3.4} \\
+        \bottomrule
+      \end{tabular}
     \end{column}
-    \begin{column}{0.40\textwidth}
-      \textbf{Holds}
-      \begin{itemize}\setlength{\itemsep}{0.3em}
-        \item Spatial standard errors
-        \item Only far-apart countries
-        \item Drop any one country
-      \end{itemize}
-      \vspace{0.8em}
-      \textbf{\alert{Weaker}}
-      \begin{itemize}\setlength{\itemsep}{0.3em}
-        \item Without the East Pacific
-        \item Cleanest FAO data only
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Signs stay \textbf{negative}
+        \item Driven by where \Nino{} hits \textbf{hardest}
+        \item Fewer countries $\Rightarrow$ less precision
       \end{itemize}
     \end{column}
   \end{columns}
+  \vspace{0.8em}
+  \centering\stars
 \end{frame}
 
 % =============================================================================
@@ -356,7 +440,7 @@
 \begin{frame}{Conclusion}
   \vspace{0.2em}
   \begin{itemize}\setlength{\itemsep}{1.0em}
-    \item Marine heat \textbf{causes} coastal catch to fall
+    \item Marine heat \textbf{causes} coastal catch to fall: $-6.8\%$\se{2.5} per 30 days
     \item Faster-warming coasts lost \textbf{more} over 20 years
     \item National food supply is \textbf{protected}
     \item The cost lands on \textbf{fishing communities}
@@ -375,39 +459,40 @@
 
 % =============================================================================
 \appendix
-\begin{frame}{Backup: estimates in detail}
+\begin{frame}{Backup: catch estimates in detail}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.25}
   \begin{center}
   \begin{tabular}{@{}lccc@{}}
     \toprule
-    Per 30 heatwave days & Nearshore & Reef finfish & All except tuna \\
+    \% per 30 heatwave days & \Nino{} 2SLS & Ordinary panel (OLS) & Countries \\
     \midrule
-    Ordinary panel, last year (region-yr FE) & $-4.6\%$ ($p = 0.03$) & & \\
-    \Nino{} 2SLS, same year & $-7.0\%$ ($0.07$) & $-8.6\%$ ($0.04$) & $-6.8\%$ ($0.007$) \\
-    \quad + rain, cyclones, rough seas & $-8.5\%$ ($0.08$) & $-11.1\%$ ($0.02$) & $-7.5\%$ ($0.02$) \\
-    \quad + upwelling & $-7.1\%$ ($0.07$) & $-9.1\%$ ($0.03$) & $-6.9\%$ ($0.007$) \\
-    \quad without East Pacific & $-3.6\%$ ($0.46$) & & $-2.5\%$ ($0.36$) \\
-    Long difference (log points) & $-0.37$ ($0.008$) & & \\
+    Nearshore (reef + coastal) & $-7.0$\se{3.8}$^{*}$ & $-4.4$\se{1.7}$^{***}$ & 102 \\
+    Reef finfish & $-8.6$\se{4.1}$^{**}$ & $-3.6$\se{2.1}$^{*}$ & 85 \\
+    Nearshore shellfish & $-6.7$\se{4.5} & $-3.1$\se{2.3} & 77 \\
+    All catch except tuna & $-6.8$\se{2.5}$^{***}$ & $-1.5$\se{1.4} & 114 \\
+    All marine catch & $-2.7$\se{3.1} & $-2.6$\se{1.3}$^{**}$ & 117 \\
+    \midrule
+    Long difference, nearshore (log points) & \multicolumn{2}{c}{$-0.37$\se{0.13}$^{***}$; Conley SE 0.13} & 99 \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{0.4em}
   \begin{itemize}
-    \item Instrument: Dec--Feb and calendar-year Ni\~no 3.4 (two sensitivities per country), this and last year; SEs clustered by country.
-    \item Relevance: $F = 146$ (out of sample 30); Anderson--Rubin $p = 0.001$; permutation 0/1{,}000; IOD Sargan $p = 0.16$.
-    \item Bleaching: +2.3 pp per 30 heatwave days ($\sim$10{,}000 sites).
+    \item Same-year heat; country and year fixed effects; instrument uses Dec--Feb and calendar-year Ni\~no 3.4, this and last year.
+    \item Why 2SLS intervals are wider: only \Nino{}-driven heat is used, so there is less variation to learn from.
   \end{itemize}
 \end{frame}
 
 \begin{frame}{Backup: references}
   \scriptsize
   \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Bartik (1991), \textit{Who Benefits from State and Local Economic Development Policies?} W.E.\ Upjohn Institute.
     \item Borusyak, Hull \& Jaravel (2022), Quasi-experimental shift-share research designs, \textit{Review of Economic Studies}.
     \item Burgess \& Donaldson (2010), Can openness mitigate the effects of weather shocks? \textit{AER Papers \& Proceedings}.
     \item Burke \& Emerick (2016), Adaptation to climate change: evidence from US agriculture, \textit{AEJ: Economic Policy}.
     \item Cheung et al.\ (2021), Marine high temperature extremes amplify the impacts of climate change on fish and fisheries, \textit{Science Advances}.
-    \item Dell, Jones \& Olken (2012), Temperature shocks and economic growth, \textit{AEJ: Macro}.
+    \item Dell, Jones \& Olken (2012), Temperature shocks and economic growth, \textit{AEJ: Macroeconomics}.
     \item Deschênes \& Greenstone (2007), The economic impacts of climate change: evidence from agricultural output and random fluctuations in weather, \textit{AER}.
     \item Free et al.\ (2019), Impacts of historical warming on marine fisheries production, \textit{Science}.
     \item Golden et al.\ (2016), Nutrition: fall in fish catch could threaten health of hundreds of millions, \textit{Nature}.

@@ -1,0 +1,114 @@
+---
+title: "Every number on the slides, with standard errors"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17, 24, 26, 30, 34 (cell 1) and 10 first. Writes Final Data/results_presentation.csv:
+# one row per estimate with coefficient, standard error (clustered by country unless noted), p-value and N.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+rd <- function(f) fread(file=file.path(raw, f))
+w <- rd("mhw_country_year_global.csv") %>% left_join(rd("nino34_annual.csv"), by="year") %>% left_join(rd("dmi_annual.csv"), by="year") %>%
+  left_join(rd("country_region_global.csv"), by="Country") %>% left_join(rd("rain_country_year_global.csv"), by=c("Country","year")) %>%
+  left_join(rd("hits_global.csv"), by=c("Country","year")) %>% left_join(rd("mhw_country_year_global_detrended.csv"), by=c("Country","year")) %>%
+  left_join(rd("rough_sea_country_year_global.csv"), by=c("Country","year")) %>% left_join(rd("upwelling_country_year_global.csv"), by=c("Country","year")) %>%
+  left_join(rd("country_centroids_global.csv"), by="Country") %>% mutate(hit64=coalesce(hit64,0)) %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); g <- lm(mhw_days ~ dmi_cal + dmi_son)
+  .(b_djf=coef(f)[2], b_cal=coef(f)[3], d_cal=coef(g)[2], d_son=coef(g)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")[, `:=`(Z=(b_djf*nino_djf + b_cal*nino_cal)/30, D=(d_cal*dmi_cal + d_son*dmi_son)/30)]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z), Zf=shift(Z,-1), Dl=shift(D),
+  rl=shift(rain_z), cl=shift(hit64), hd=mhw_days_dt/30, hdl=shift(mhw_days_dt)/30, r=rough_days/30, rrl=shift(rough_days)/30,
+  u=upwelling, ul=shift(upwelling)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
+
+out <- list()
+add <- function(f, v, section, label, outcome="", vc=NULL) {
+  s <- if (is.null(vc)) f else summary(f, vcov=vc); ct <- coeftable(s)
+  out[[length(out)+1]] <<- data.table(section, label, outcome, est=ct[v,1], se=ct[v,2], p=ct[v,4], n=nobs(f),
+    countries=tryCatch(length(unique(f$fixef_id$Country)), error=function(e) NA_integer_))
+}
+iv <- function(d, ctrl="1", fe="Country + year", endo="h + hl", ins="Z + Zl")
+  feols(as.formula(paste("y ~", ctrl, "|", fe, "|", endo, "~", ins)), d, cluster=~Country)
+
+```
+
+```{r Main estimates and first stage}
+
+NAMES <- c(nearshore="Nearshore (reef + coastal)", nearshore_finfish="Reef finfish", nearshore_shellfish="Nearshore shellfish",
+           total_ex_tuna="All catch except tuna", total_marine="All marine catch")
+for (o in names(NAMES)) { d <- panel(o)
+  add(iv(d), "fit_h", "main_iv", NAMES[o], o)
+  add(feols(y ~ h + hl | Country + year, d, cluster=~Country), "h", "main_ols", NAMES[o], o)
+  add(feols(y ~ Z + Zl + Zf | Country + year, d[!is.na(Zf)], cluster=~Country), "Zf", "placebo_next_year", NAMES[o], o)
+}
+fs <- feols(h ~ Z | Country + year, w[year >= 1983], cluster=~Country); add(fs, "Z", "first_stage", "Full sample")
+fs2 <- feols(h ~ Z | Country + year, w[year >= 2001], cluster=~Country); add(fs2, "Z", "first_stage", "Out of sample 2001-2023")
+cat(sprintf("First-stage F: full %.1f | 2001-2023 %.1f\n", fitstat(fs,"wald")[[1]]$stat, fitstat(fs2,"wald")[[1]]$stat))
+
+```
+
+```{r Robustness of the El Nino estimate}
+
+for (o in c("total_ex_tuna", "nearshore")) { d <- panel(o); lab <- NAMES[o]
+  add(iv(d), "fit_h", "robust", "Main estimate", o)
+  add(iv(d[!is.na(rl)], "rain_z + rl + hit64 + cl"), "fit_h", "robust", "+ rain and cyclone controls", o)
+  add(iv(d[!is.na(rrl)], "r + rrl"), "fit_h", "robust", "+ rough-sea days", o)
+  add(iv(d[!is.na(ul) & !is.na(u)], "u + ul"), "fit_h", "robust", "+ upwelling", o)
+  add(iv(d[!is.na(hdl)], endo="hd + hdl"), "fit_hd", "robust", "Heat against each place's own trend", o)
+  f <- iv(d); add(f, "fit_h", "robust", "Spatial SEs (Conley, 1,000 km)", o, vc=vcov_conley(lat="lat", lon="lon", cutoff=1000))
+  add(iv(d, fe="Country + region^year"), "fit_h", "robust", "Region-by-year fixed effects", o)
+  add(iv(d[region != "EPacific"]), "fit_h", "robust", "Without the East Pacific", o)
+  q <- d[order(Country,year)][, .(flat=sum(diff(y)==0), jump=sum(abs(diff(y)) > log(2))), by=Country][flat <= 4 & jump <= 2, Country]
+  add(iv(d[Country %in% q]), "fit_h", "robust", "Cleanest FAO series only", o)
+  add(iv(d[!is.na(Dl)], ins="Z + Zl + D + Dl"), "fit_h", "robust", "+ Indian Ocean climate cycle as 2nd instrument", o)
+  loo <- sapply(unique(d$Country), function(cn) coef(iv(d[Country != cn]))["fit_h"])
+  cat(sprintf("%s: dropping one country at a time, estimate ranges %.3f to %.3f\n", o, min(loo), max(loo)))
+}
+
+```
+
+```{r Long difference}
+
+d <- panel("nearshore")
+ld <- d[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year <= 2004, "e", "l")][, .(lc=mean(y), m=mean(mhw_days), n=.N), by=.(Country, region, lat, lon, p)][n >= 7] %>%
+  pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=(m_l-m_e)/30) %>% as.data.table()
+f <- feols(dlc ~ dm | region, ld, vcov="hetero")
+add(f, "dm", "long_diff", "Long difference, robust SE", "nearshore")
+add(f, "dm", "long_diff", "Long difference, Conley 1,000 km", "nearshore", vc=vcov_conley(lat="lat", lon="lon", cutoff=1000))
+
+```
+
+```{r Food security}
+
+fb <- fread(file.path(fin,"fish_supply_panel_global.csv")); diet <- fread(file.path(fin,"food_total_panel.csv")); prices <- fread(file.path(fin,"food_prices_panel.csv"))
+OUTS <- c(aquatic_prod_kt="Fish production", aquatic_imp_kt="Fish imports", aquatic_kgcap="Fish supply per person", fish_protein="Fish protein per person",
+          total_protein="Total protein per person", total_kcal="Calories per person", food_rel_price="Food prices (relative to CPI)")
+for (yv in names(OUTS)) {
+  src <- if (yv %in% names(fb)) fb else if (yv %in% names(diet)) diet else prices
+  dd <- merge(w, src[, intersect(c("Country","year","fbs_method", yv), names(src)), with=FALSE], by=c("Country","year"))
+  dd <- dd[year >= 1983 & !is.na(hl) & get(yv) > 0][, yy := log(get(yv))]
+  idfe <- if ("fbs_method" %in% names(dd)) "Country^fbs_method" else "Country"
+  f <- feols(as.formula(paste("yy ~ h + hl |", idfe, "+ year")), dd, cluster=~Country)
+  add(f, "hl", "food_security", OUTS[yv], yv)
+  cat(sprintf("%-28s mean %.2f, within-country SD of log %.3f\n", OUTS[yv], mean(dd[[yv]]), sd(dd[, yy - mean(yy), by=Country]$V1)))
+}
+
+```
+
+```{r Save}
+
+res <- rbindlist(out)[, `:=`(est=round(est,4), se=round(se,4), p=round(p,4))]
+fwrite(res, file.path(fin, "results_presentation.csv")); print(res)
+
+```
