@@ -190,13 +190,14 @@ for y in range(1982, 2026):
     with xr.open_dataset(f) as ds:
         lats, lons = ds.lat.values, ds.lon.values
         dates = pd.to_datetime(ds.time.values).normalize()
-        acc = np.zeros((len(dates), len(cells))); cnt = np.zeros_like(acc)
-        for dla in (-0.125, 0.125):
-            for dlo in (-0.125, 0.125):
-                ii = np.abs(lats[None, :] - (cells.clat.values + dla)[:, None]).argmin(1)
-                jj = np.abs(lons[None, :] - ((cells.clon.values + dlo) % 360)[:, None]).argmin(1)
-                v = ds["sst"].isel(lat=xr.DataArray(ii, dims="c"), lon=xr.DataArray(jj, dims="c")).values
-                ok = ~np.isnan(v); acc += np.where(ok, v, 0); cnt += ok
+        arr = ds["sst"].values.astype("float32")                 # whole year in memory (fast indexing)
+    acc = np.zeros((len(dates), len(cells))); cnt = np.zeros_like(acc)
+    for dla in (-0.125, 0.125):
+        for dlo in (-0.125, 0.125):
+            ii = np.abs(lats[None, :] - (cells.clat.values + dla)[:, None]).argmin(1)
+            jj = np.abs(lons[None, :] - ((cells.clon.values + dlo) % 360)[:, None]).argmin(1)
+            v = arr[:, ii, jj]; ok = ~np.isnan(v); acc += np.where(ok, v, 0); cnt += ok
+    del arr
     with np.errstate(invalid="ignore"):
         np.save(out, (acc / cnt).astype("float32"))
     np.save(FISH_DIR / f"extra_dates_{y}.npy", dates.values.astype("datetime64[D]"))
