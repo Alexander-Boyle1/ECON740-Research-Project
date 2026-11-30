@@ -17,7 +17,7 @@
 |---|---|---|---|
 | National diets, fish supply and food prices do not respond to marine heat | **Strong** (precise nulls, ~100 countries) | kcal per person −0.1% per 30 heatwave days, n.s.; relative food price n.s. | [11], [18] |
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
-| Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018) | [16], [18], [27] |
+| Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008; Conley p = 0.005–0.018; −0.50 to −0.54 with income, population, governance and tourism controls) | [16], [18], [27] |
 | A short dip in nearshore catch after hot years | **Weak** (several designs, but disappears when heat is measured against each place's own warming trend) | about −5% the next year; detrended ≈ −1%, n.s. | [04], [18], [20], [23], [27] |
 | Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; robust to rain/storm controls, Conley SEs and detrended heat; imprecise with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
 | The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
@@ -203,6 +203,18 @@ Total catch: no effect anywhere.
 - *Neighbours' heat as a control* (countries within 500 km): neighbours' heat has a **negative** sign (e.g. nearshore, last year −0.039, n.s.), not the positive sign that fish moving in would produce. Own heat shrinks when it is added because own and neighbours' heat are highly correlated (shared regional shocks).
 - Reading: **no sign of fish moving into neighbours.** If anything, heat hurts whole regions, so comparisons with neighbours would understate the loss. Main caveat: own and neighbours' heat cannot be separated well, so the national estimate is best read as "a country and its region getting hot".
 
+**(e) Long difference with controls for how countries changed** (1995–2004 → 2014–23; World Bank GDP per capita, population, tourism arrivals per person, WGI government effectiveness; FAO fishers). Sample with all controls: 72 countries (tourism and governance missing for some small territories).
+| Nearshore, per 30 extra heatwave days | Estimate | p |
+|---|---|---|
+| No controls, all 99 countries | −0.366 | 0.008 |
+| No controls, same 72 countries | −0.504 | 0.007 |
+| + change in income / population / governance / tourism (one at a time) | −0.47 to −0.53 | 0.004–0.019 |
+| + all four changes | −0.504 | 0.019 |
+| + all four + starting levels | −0.544 | 0.023 |
+| + all four + change in fishers (possible channel) | −0.499 | 0.024 |
+- **The nearshore result does not shrink** with any control; none of the controls is significant itself. Finfish (−0.27, n.s.) and total ex tuna (≈ 0) unchanged; shellfish shrinks with controls (−0.31 → −0.10, n.s.).
+- Reading: the long-run nearshore decline is **not explained by countries getting richer, more populous, better or worse governed, more touristy, or changing fisher numbers.** Still cross-country (unmeasured changes possible), but the main candidate confounders are now ruled out.
+
 **Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.
@@ -299,7 +311,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 0. **Causal tightening still open** (rain/storm controls, Conley SEs and detrended heat done, §4.3c): synthetic control for the 2005 Caribbean event; sub-national catch; reef fish surveys (separate "fish fell" from "fishers fished less").
 1. **Paper tables and figures** (§5.4).
 2. ~~Spatially robust (Conley) standard errors~~ — done, §4.3c.
-3. **Long-difference robustness:** other periods, catch weights, changes in income/governance as controls.
+3. **Long-difference robustness:** income, population, governance, tourism and fisher controls done (§4.3c e); still open: other periods, catch weights.
 4. **Sea Around Us artisanal catch by EEZ** as an alternative outcome (flag-state and under-reporting).
 5. **Reef fish surveys** for the middle link (heat → reef fish): NOAA Puerto Rico / USVI fish surveys (open), MERMAID (Indo-Pacific, open API), Reef Life Survey; AGRRA and Reef Check by request.
 6. **Sub-national catch** (landings by port/region) for within-country spatial variation.

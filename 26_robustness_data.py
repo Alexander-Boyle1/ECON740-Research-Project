@@ -132,3 +132,10 @@ for i, a in enumerate(names):
         d = 2 * 6371.0 * np.arcsin(min(chord / 2, 1.0))                          # straight-line to great-circle km
         rows += [(a, b, d), (b, a, d)]
 pd.DataFrame(rows, columns=["Country", "other", "km"]).round(1).to_csv(RAW_DIR / "country_distance_global.csv", index=False)
+
+
+#%% CELL 5: World Bank population (for the long-difference controls; GDP and tourism are in wb_panel.csv from 08)
+j = requests.get("https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL",
+                 params={"format": "json", "per_page": 20000, "date": "1980:2023"}, timeout=300).json()
+pop = pd.DataFrame([(r["countryiso3code"], int(r["date"]), r["value"]) for r in j[1]], columns=["iso3", "year", "pop"]).dropna()
+pop.to_csv(RAW_DIR / "wb_population.csv", index=False)

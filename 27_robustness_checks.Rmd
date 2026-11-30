@@ -191,3 +191,51 @@ for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) {
 }
 
 ```
+
+```{r E Long difference with changing-country controls}
+
+# The long difference compares countries. Worry: fast-warming countries also changed in other
+# ways over the same 20 years (richer, more people on the coast, better or worse governance,
+# more tourism, more fishers). Add the CHANGE in each between the two periods (1995-2004 vs
+# 2014-2023) as controls, one at a time and all together, on a fixed sample. Also the
+# STARTING level of each (countries that started poorer may have changed more).
+# Fishers is shown separately: fewer fishers could be a RESULT of heat (a channel), so
+# controlling for it can absorb part of the real effect.
+
+wb  <- fread(file=file.path(raw,"wb_panel.csv"))
+pop <- fread(file=file.path(raw,"wb_population.csv"))[wb[, .(iso3, Country)] |> unique(), on="iso3", nomatch=0][, .(Country, year, pop)]
+gov <- fread(file=file.path(raw,"gov_eff.csv"))
+fsh <- fread(file=file.path(raw,"fishers_panel.csv"))[, .(Country, year, fishers=marine)]
+cv <- wb[, .(Country, year, gdppc, tour_arrivals)] %>% full_join(pop, by=c("Country","year")) %>% full_join(gov, by=c("Country","year")) %>%
+  full_join(fsh, by=c("Country","year")) %>% mutate(lgdp=log(gdppc), lpop=log(pop), ltour=log1p(tour_arrivals/pop*100), lfish=log1p(fishers))
+per <- function(y) case_when(y %in% 1995:2004 ~ "e", y %in% 2014:2023 ~ "l")
+cvp <- cv %>% mutate(p=per(year)) %>% filter(!is.na(p)) %>% group_by(Country,p) %>%
+  summarise(across(c(lgdp,lpop,ltour,gov_eff,lfish), ~mean(.x, na.rm=TRUE)), .groups="drop") %>%
+  mutate(across(c(lgdp,lpop,ltour,gov_eff,lfish), ~ifelse(is.nan(.x), NA, .x))) %>%
+  pivot_wider(names_from=p, values_from=c(lgdp,lpop,ltour,gov_eff,lfish)) %>%
+  mutate(d_gdp=lgdp_l-lgdp_e, d_pop=lpop_l-lpop_e, d_tour=ltour_l-ltour_e, d_gov=gov_eff_l-gov_eff_e, d_fish=lfish_l-lfish_e)
+resE <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna")) {
+  d <- lc(o) %>% filter(Country %in% usable(o), catch>0) %>% inner_join(mhw %>% select(Country,year,mhw_days), by=c("Country","year")) %>% left_join(reg, by="Country")
+  ld <- d %>% mutate(p=per(year)) %>% filter(!is.na(p)) %>% group_by(Country,region,p) %>% summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>%
+    filter(n>=7) %>% pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e) %>% left_join(cvp, by="Country")
+  core <- ld %>% filter(!is.na(d_gdp), !is.na(d_pop), !is.na(d_gov), !is.na(d_tour))
+  specs <- list("no controls (all countries)"=list(ld, "dlc ~ dm"),
+                "no controls (same sample as below)"=list(core, "dlc ~ dm"),
+                "+ change in income"=list(core, "dlc ~ dm + d_gdp"),
+                "+ change in population"=list(core, "dlc ~ dm + d_pop"),
+                "+ change in governance"=list(core, "dlc ~ dm + d_gov"),
+                "+ change in tourism"=list(core, "dlc ~ dm + d_tour"),
+                "+ all four changes"=list(core, "dlc ~ dm + d_gdp + d_pop + d_gov + d_tour"),
+                "+ all four changes + starting levels"=list(core, "dlc ~ dm + d_gdp + d_pop + d_gov + d_tour + lgdp_e + lpop_e + gov_eff_e + ltour_e"),
+                "+ all four + change in fishers (channel?)"=list(core %>% filter(!is.na(d_fish)), "dlc ~ dm + d_gdp + d_pop + d_gov + d_tour + d_fish"),
+                "no controls (fishers sample)"=list(core %>% filter(!is.na(d_fish)), "dlc ~ dm"))
+  for (k in names(specs)) { f <- feols(as.formula(paste(specs[[k]][[2]], "| region")), specs[[k]][[1]], vcov="hetero")
+    resE[[length(resE)+1]] <- data.table(outcome=o, spec=k, heat=fmt(f,"dm"), countries=nobs(f),
+      controls=paste(sapply(setdiff(names(coef(f)),"dm"), function(v) paste0(v,"=",fmt(f,v))), collapse="; ")) }
+}
+resE <- rbindlist(resE); fwrite(resE, file.path(fin,"results_long_diff_controls.csv")); print(resE[, .(outcome, spec, heat, countries)], nrows=100)
+cat("\nControl coefficients (nearshore, all four + starting levels):\n"); cat(gsub("; ", "\n", resE[outcome=="nearshore" & spec=="+ all four changes + starting levels", controls]), "\n")
+cat("\nControl coefficients (nearshore, with fishers):\n"); cat(gsub("; ", "\n", resE[outcome=="nearshore" & spec=="+ all four + change in fishers (channel?)", controls]), "\n")
+
+```
