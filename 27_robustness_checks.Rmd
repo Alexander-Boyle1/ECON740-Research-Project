@@ -135,3 +135,59 @@ for (o in OUT) {
 resC <- rbindlist(resC); fwrite(resC, file.path(fin,"results_detrended_heat.csv")); print(t(resC))
 
 ```
+
+```{r D Spillovers between neighbours}
+
+# Worry: heat may push fish out of one country's waters into a neighbour's, raising the
+# neighbour's catch. Neighbours then make bad comparisons and the estimated loss is too big.
+# D1: keep only countries far from each other (no two within 100 / 500 / 1,000 km of sea,
+#     shortest distance between their near-coast EEZ points). Countries are picked at random
+#     in many draws; we report the median estimate and how often p < 0.05.
+# D2: add neighbours' heat (average over countries within 500 km) as a control. If fish move
+#     in from hot neighbours, neighbours' heat should RAISE own catch.
+
+dist <- fread(file=file.path(raw,"country_distance_global.csv"))
+thin <- function(cands, D) { set <- character(0)
+  for (c in sample(cands)) { near <- dist[Country==c & km < D, other]; if (!any(set %in% near)) set <- c(set, c) }; set }
+est <- function(d, o) {
+  p1 <- feols(y ~ h + hl | Country + region^year, d, cluster=~Country)
+  p2 <- feols(y ~ h + hl | Country + year, d, cluster=~Country)
+  iv <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  ld <- d %>% mutate(p=case_when(year %in% 1995:2004~"e", year %in% 2014:2023~"l")) %>% filter(!is.na(p)) %>% group_by(Country,region,p) %>%
+    summarise(lc=mean(y), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=7) %>% pivot_wider(names_from=p, values_from=c(lc,m,n)) %>%
+    filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e)
+  l1 <- feols(dlc ~ dm | region, ld, vcov="hetero")
+  g <- function(f,v) c(coef(f)[v], pvalue(f)[v])
+  rbind(panel_lastyr_regionyr=g(p1,"hl"), panel_lastyr_yearFE=g(p2,"hl"), elnino_2sls_now=g(iv,"fit_h"), long_diff=g(l1,"dm"))
+}
+set.seed(740)
+resD <- list()
+for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) {
+  d0 <- panel(o); cands <- unique(d0$Country)
+  full <- est(d0, o)
+  for (m in rownames(full)) resD[[length(resD)+1]] <- data.table(outcome=o, model=m, sample="all countries", countries=length(cands),
+    median_est=round(full[m,1],3), share_p05=round(as.numeric(full[m,2]<0.05),2), p_or_range=sprintf("p=%.3f", full[m,2]))
+  for (D in c(100,500,1000)) {
+    draws <- replicate(100, { s <- thin(cands, D); list(n=length(s), e=est(d0 %>% filter(Country %in% s), o)) }, simplify=FALSE)
+    for (m in rownames(full)) { b <- sapply(draws, function(x) x$e[m,1]); p <- sapply(draws, function(x) x$e[m,2])
+      resD[[length(resD)+1]] <- data.table(outcome=o, model=m, sample=sprintf("none within %d km", D), countries=round(median(sapply(draws, `[[`, "n"))),
+        median_est=round(median(b),3), share_p05=round(mean(p<0.05),2), p_or_range=sprintf("est 10-90%%: %.3f to %.3f", quantile(b,.1), quantile(b,.9))) }
+  }
+}
+resD <- rbindlist(resD); fwrite(resD, file.path(fin,"results_spillover_thinned.csv"))
+cat("=== D1. Far-apart countries only (100 random draws per distance) ===\n"); print(resD[order(outcome, model)], nrows=200)
+
+cat("\n=== D2. Controlling for neighbours' heat (countries within 500 km) ===\n")
+nb <- merge(dist[km < 500, .(Country, other)], w[, .(other=Country, year, h, hl, Z, Zl)], by="other", allow.cartesian=TRUE)[,
+  .(h_nb=mean(h, na.rm=TRUE), hl_nb=mean(hl, na.rm=TRUE), Z_nb=mean(Z, na.rm=TRUE), Zl_nb=mean(Zl, na.rm=TRUE)), by=.(Country, year)]
+for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) {
+  d <- panel(o) %>% left_join(nb, by=c("Country","year")) %>% filter(!is.na(hl_nb), !is.na(Zl_nb))
+  a0 <- feols(y ~ h + hl | Country + region^year, d, cluster=~Country)
+  a1 <- feols(y ~ h + hl + h_nb + hl_nb | Country + region^year, d, cluster=~Country)
+  b0 <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  b1 <- feols(y ~ Z_nb + Zl_nb | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  cat(sprintf("%-18s %3d countries\n   panel (region-yr FE): own heat last yr %s -> with neighbours %s | neighbours' heat now %s, last yr %s\n   El Nino 2SLS (year FE): own heat now %s -> with neighbours %s | neighbours' predicted heat now %s, last yr %s\n",
+    o, n_distinct(d$Country), fmt(a0,"hl"), fmt(a1,"hl"), fmt(a1,"h_nb"), fmt(a1,"hl_nb"), fmt(b0,"fit_h"), fmt(b1,"fit_h"), fmt(b1,"Z_nb"), fmt(b1,"Zl_nb")))
+}
+
+```

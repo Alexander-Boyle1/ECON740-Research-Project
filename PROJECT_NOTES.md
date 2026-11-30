@@ -191,6 +191,18 @@ Total catch: no effect anywhere.
 - **El Nino 2SLS survives:** detrended heat, year FE: total ex tuna −0.078 (p = 0.003), nearshore −0.077 (p = 0.07), finfish −0.097 (p = 0.04). Big, ocean-wide shocks matter; ordinary local fluctuations do not show up (or are too noisy).
 - **Long differences:** change in detrended heat days does not explain the long-run nearshore decline (−0.10, p = 0.74); the warming trend in °C per decade alone is negative but imprecise (−2.0, p = 0.20). The long-run result is about **warming relative to each place's normal variability** (what raw heatwave days measure), which is also what matters for coral stress, but it is a cross-country association with slow warming, not evidence about shocks.
 
+**(d) Spillovers: fish moving into neighbours' waters.** If heat pushed fish across borders, neighbours' catch would rise and comparisons with them would exaggerate the loss. Distance = shortest distance between two countries' near-coast EEZ points (EEZs that touch are about 50 km apart on the 0.5° grid).
+- *Far-apart countries only* (100 random draws; no two countries within 100 / 500 / 1,000 km; 43 / 29 / 21 countries for nearshore):
+| Estimate | All countries | None within 100 km | 500 km | 1,000 km |
+|---|---|---|---|---|
+| El Nino 2SLS, nearshore | −0.070 | −0.060 | −0.061 | −0.058 |
+| El Nino 2SLS, total ex tuna | −0.068 | −0.056 | −0.064 | −0.072 |
+| Panel, nearshore last-year heat | −0.046 | −0.060 | −0.049 | −0.045 |
+| Long difference, nearshore | −0.366 | −0.340 | −0.263 | −0.190 |
+(medians across draws). Short-run sizes barely change; significance is lost because samples are 20–45 countries. The long difference shrinks with distance (noisy; 10–90% range at 1,000 km −0.50 to +0.11).
+- *Neighbours' heat as a control* (countries within 500 km): neighbours' heat has a **negative** sign (e.g. nearshore, last year −0.039, n.s.), not the positive sign that fish moving in would produce. Own heat shrinks when it is added because own and neighbours' heat are highly correlated (shared regional shocks).
+- Reading: **no sign of fish moving into neighbours.** If anything, heat hurts whole regions, so comparisons with neighbours would understate the loss. Main caveat: own and neighbours' heat cannot be separated well, so the national estimate is best read as "a country and its region getting hot".
+
 **Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.

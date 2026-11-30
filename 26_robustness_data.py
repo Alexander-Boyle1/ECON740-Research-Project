@@ -114,3 +114,21 @@ lon = np.radians(trop.longitude)
 c = trop.assign(cx=np.cos(lon), sx=np.sin(lon)).groupby("Country").agg(lat=("latitude", "mean"), cx=("cx", "mean"), sx=("sx", "mean"))
 c["lon"] = np.degrees(np.arctan2(c.sx, c.cx))
 c[["lat", "lon"]].round(3).reset_index().to_csv(RAW_DIR / "country_centroids_global.csv", index=False)
+
+
+#%% CELL 4: distance between countries = shortest distance between their near-coast EEZ points (km)
+# Centre points are misleading for big or spread-out countries (Indonesia, Brazil, Kiribati), so
+# we use the closest pair of sea points. Used to drop neighbours and to build neighbours' heat.
+from scipy.spatial import cKDTree
+la, lo = np.radians(trop.latitude.values), np.radians(trop.longitude.values)
+xyz = np.c_[np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)]      # points on the unit sphere
+names = sorted(trop.Country.unique())
+trees = {c: cKDTree(xyz[trop.Country.values == c]) for c in names}
+rows = []
+for i, a in enumerate(names):
+    pa = xyz[trop.Country.values == a]
+    for b in names[i + 1:]:
+        chord = trees[b].query(pa, k=1)[0].min()
+        d = 2 * 6371.0 * np.arcsin(min(chord / 2, 1.0))                          # straight-line to great-circle km
+        rows += [(a, b, d), (b, a, d)]
+pd.DataFrame(rows, columns=["Country", "other", "km"]).round(1).to_csv(RAW_DIR / "country_distance_global.csv", index=False)
