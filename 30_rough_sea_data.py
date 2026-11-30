@@ -42,21 +42,26 @@ def one_year(y):
             "variable": ["significant_height_of_combined_wind_waves_and_swell", "10m_u_component_of_wind", "10m_v_component_of_wind"],
             "year": [str(y)], "month": [f"{m:02d}" for m in range(1, 13)], "day": [f"{d:02d}" for d in range(1, 32)],
             "time": ["00:00", "06:00", "12:00", "18:00"], "area": [41, -180, -46, 180], "grid": [0.5, 0.5],
-            "data_format": "netcdf", "download_format": "zip"}, str(f))
+            "data_format": "netcdf", "download_format": "zip"}, str(f) + ".part")
+        Path(str(f) + ".part").rename(f)      # only a finished download gets the final name
     with LOCK:
         d = E5 / f"x_{y}"; d.mkdir(exist_ok=True)
         zipfile.ZipFile(f).extractall(d)
-        ds = xr.merge([xr.open_dataset(p) for p in sorted(d.glob("*.nc"))], compat="override")
-        tname = "valid_time" if "valid_time" in ds.dims else "time"
-        lat, lon = xr.DataArray(trop.latitude.values, dims="pt"), xr.DataArray(trop.longitude.values, dims="pt")
-        sel = ds[["u10", "v10", "swh"]].sel(latitude=lat, longitude=lon, method="nearest").load()
-        ds.close()
-        wind = np.hypot(sel["u10"], sel["v10"]); swh = sel["swh"]
-        day = sel[tname].dt.floor("D")
-        wmax = wind.groupby(day).max().values; hmax = swh.groupby(day).max().values
-        days = np.unique(day.values)
-        np.savez_compressed(out, wind=wmax.astype("float32"), swh=hmax.astype("float32"), days=days.astype("datetime64[D]"))
-        del sel, wind, swh
+        out_ = {}                                  # nearest grid cell to each point, read with numpy (fast)
+        for p in sorted(d.glob("*.nc")):
+            with xr.open_dataset(p) as ds:
+                ilat = np.abs(ds.latitude.values[:, None] - trop.latitude.values).argmin(0)
+                ilon = np.abs(ds.longitude.values[:, None] - trop.longitude.values).argmin(0)
+                tname = "valid_time" if "valid_time" in ds.dims else "time"
+                day = ds[tname].values.astype("datetime64[D]")
+                for v in [v for v in ["u10", "v10", "swh"] if v in ds]:
+                    out_[v] = ds[v].values[:, ilat, ilon]
+        days, inv = np.unique(day, return_inverse=True)
+        def daymax(a):
+            m = np.full((len(days), a.shape[1]), np.nan, "float32"); np.fmax.at(m, inv, a.astype("float32")); return m
+        wmax = daymax(np.hypot(out_["u10"], out_["v10"])); hmax = daymax(out_["swh"])
+        np.savez_compressed(out, wind=wmax, swh=hmax, days=days)
+        del out_
         for p in d.glob("*"): p.unlink()
         d.rmdir(); f.unlink()
     print(y, "done", flush=True)
