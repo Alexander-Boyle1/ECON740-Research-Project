@@ -19,11 +19,13 @@
 | Heatwaves cause coral bleaching at reef sites | **Strong** (field data, dose-response, same year) | +2.3 pp bleached per 30 heatwave days (p < 0.001); +7.5 pp at 120+ days | [22] |
 | Faster-warming countries saw larger long-run nearshore catch declines | **Moderate** (99 countries, passes pre-trend check, cross-country) | −0.37 log points per 30 extra heatwave days a year, 1995–2004 → 2014–23 (p = 0.008) | [16], [18] |
 | A short dip in nearshore catch after hot years | **Weak–moderate** (seen in several designs; placebos borderline) | about −5% the next year | [04], [18], [20], [23] |
+| Heat driven by El Nino lowers coastal catch in the same year | **Moderate** (instrument strong, F = 146; clean placebo for total ex tuna; disappears with region-by-year FE) | total ex tuna −6.8% per 30 days (p = 0.007); nearshore −7.0% (p = 0.07) | [25] |
+| The decline is specific to reef fish | **Not supported** (reef and non-reef families fall alike within the same country-year) | reef x heat +0.002 (p = 0.89) | [25] |
 | Extreme heatwaves (120+ days) go with ~30% lower nearshore catch | **Descriptive only** (fails placebo) | −0.31 (102 countries) | [18] |
 | Policy channels (parrotfish bans, FADs, fishers leaving for tourism) | **Suggestive** (few countries) | see §4.6 | [15] |
 | Bleaching reduces national catch | **Not detected** | −0.2% per 10 pp bleaching, n.s. | [22] |
 
-**What not to claim:** a causal year-to-year effect of heatwaves on national catch, a sudden threshold effect, or "cumulative damage with no adaptation" as established fact. Those are interpretations, not results.
+**What not to claim:** a reef-specific effect (§4.3b), a lagged effect through reef damage, a sudden threshold effect, or "cumulative damage with no adaptation" as established fact. Those are interpretations, not results.
 
 ---
 
@@ -153,6 +155,25 @@ Total catch: no effect anywhere.
 
 **Distributed lag (within countries)** [20]: sustained +30 heatwave days → nearshore −5.8% after 1 year (p = 0.023), back to ≈ 0 after 5–10 years (10-year 95% CI ≈ −27% to +29%). Leads negative (joint p = 0.033). Within countries: a short dip that fades; no visible accumulation, but imprecise.
 
+### 4.3b Causal tightening [25]
+**Reef vs. non-reef families (triple difference).** Catch by country x fish family x year (FAO, families from ASFIS), with country-by-year FE (absorb every national factor: effort, economy, management, reporting), family-by-year FE and country-family FE.
+- Extra effect on reef families: last-year heat x reef +0.002 (p = 0.89; wild bootstrap p = 0.83); this-year −0.011 (p = 0.50). **No reef-specific effect.**
+- Each group on its own (country + region-by-year FE): reef families −4.2% (p = 0.04); soft-bottom coastal fish (croakers, catfish, mullets) −7.7% (p = 0.004), −38% at 120+ days (p = 0.006); offshore pelagics −4.7% same year (p = 0.03); small pelagics not negative.
+- Reading: the drop is **broad across coastal fish**, not concentrated where the bleaching mechanism predicts. Either heat hits whole coastal ecosystems (oxygen, plankton, fish moving away), or something national that moves with heat lowers all reported catch. The triple difference cannot separate these, because both are absorbed by country-by-year FE.
+
+**El Nino instrument (shift-share).** Each country's sensitivity of heatwave days to the Nino 3.4 index is estimated on 1982–2000 only; predicted heat = sensitivity x El Nino index. El Nino oscillates and does not trend, so it cannot pick up slow declines.
+- First stage strong: 1.01 (F = 146); out of sample (2001–2023) F = 30.
+| 2SLS, per 30 heatwave days | Country + region-by-year FE | Country + year FE | Placebo (next year's predicted heat), year FE |
+|---|---|---|---|
+| Nearshore | −0.046 (p = 0.30) | −0.070 (p = 0.073) | −0.049 (p = 0.15) |
+| Reef finfish | n.s. | −0.086 (p = 0.039) | −0.054 (p = 0.036), fails |
+| Nearshore shellfish | −0.086 (p = 0.15) | — | — |
+| Total ex tuna | −0.043 (p = 0.14) | **−0.068 (p = 0.007)** | −0.015 (p = 0.58), passes |
+| Total marine | ≈ 0 | −0.027 (n.s.) | — |
+- Effects are **same year**; last year's predicted heat does not lower catch (no lagged reef channel).
+- Region-by-year FE remove most of the El Nino variation (neighbors share it), so those estimates are imprecise rather than zero. With only year FE, the exclusion restriction is weaker: El Nino also changes rain, storms and fish movement directly.
+- Reading: **as-good-as-random heat lowers coastal catch by roughly 5–7% in the same year**, which matches the size of the panel estimates. It is the cleanest causal number in the project, but it reflects all El Nino-driven ocean change, not heatwaves through reefs alone.
+
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.
 
 **Event studies:**
@@ -244,6 +265,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 ---
 
 ## 7. Gaps and next steps (priority order)
+0. **Causal tightening still open:** moving-baseline (detrended) heat; synthetic control for the 2005 Caribbean event; sub-national catch; reef fish surveys (separate "fish fell" from "fishers fished less").
 1. **Paper tables and figures** (§5.4).
 2. **Spatially robust (Conley) standard errors** — neighboring countries share heatwaves.
 3. **Long-difference robustness:** other periods, catch weights, changes in income/governance as controls.
@@ -284,6 +306,7 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 | 20 | `20_distributed_lag.Rmd` | Distributed lag |
 | 21–22 | `21_reef_bleaching_data.py`, `22_reef_bleaching_models.Rmd` | Bleaching surveys; mechanism |
 | 23 | `23_stacked_event_study.Rmd` | Stacked event study |
+| 24–25 | `24_causal_data.py`, `25_causal_designs.Rmd` | Reef vs. non-reef families within country-year; El Nino instrument |
 
 ### 9.2 Data on Google Drive
 - **Uploaded (30 Nov 2026):** global files — `Raw Data`: `coords_tropical_nearcoast.csv`, `country_region_global.csv`, `mhw_country_year_global.csv`, `hits_global.csv`, `fishers_panel.csv`, `wb_panel.csv`, `coords_sids_tier1/2.csv`; `Final Data`: `fish_*_global*.csv`, `trade_panel_global.csv`, `fish_supply_panel_global.csv`, `food_total_panel.csv`, `food_prices_panel.csv`, `results_global_*.csv`.

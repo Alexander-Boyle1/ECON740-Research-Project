@@ -1,0 +1,130 @@
+---
+title: "Tightening the causal link: reef vs. non-reef fish, and an El Nino instrument"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17_global_data.py and 24_causal_data.py first. Global tropical sample.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+```
+
+```{r Reef vs non-reef families}
+
+# Design 1: within country-year comparison of reef-associated vs. other fish families.
+# Country-by-year FE absorb every national factor (effort, economy, management, reporting);
+# family-by-year FE absorb global shocks to particular fish; country-family FE absorb levels.
+# Coefficient on heat x reef = extra effect of heat on reef families.
+
+f <- fread(file.path(fin,"family_catch_global.csv"))
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv"))
+w <- mhw[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, hf=shift(mhw_days,-1)/30, hl2=shift(mhw_days,2)/30,
+  bin=cut(shift(mhw_days), c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+"))), by=Country]
+# keep family series that are regular: catch > 0 in >= 10 of the years 1983-2023 and both groups present in the country
+d <- f[year>=1983 & catch>0] %>% inner_join(w, by=c("Country","year")) %>% as.data.table()
+keep <- d[, .N, by=.(Country,Family)][N>=10]
+d <- d[keep, on=.(Country,Family)]
+both <- d[, .(nr=uniqueN(Family[reef==1]), nn=uniqueN(Family[reef==0])), by=Country][nr>0 & nn>0, Country]
+d <- d[Country %in% both][, `:=`(y=log(catch), cf=paste(Country,Family), t=year-2000)]
+cat(sprintf("sample: %d country-family-years, %d countries, %d country-families (%d reef)\n", nrow(d), uniqueN(d$Country), uniqueN(d$cf), uniqueN(d[reef==1]$cf)))
+fmt <- function(f,v){ct<-coeftable(f); rn <- rownames(ct); alt <- paste(rev(strsplit(v, ":")[[1]]), collapse=":"); k <- if (v %in% rn) v else if (alt %in% rn) alt else NA
+  if (!is.na(k)) sprintf("%6.3f (p=%.3f)",ct[k,1],ct[k,4]) else "n/a"}
+FE <- "cf + Country^year + Family^year"
+m1 <- feols(as.formula(paste("y ~ hl:reef + h:reef |", FE)), d[!is.na(hl)], cluster=~Country)
+m2 <- feols(as.formula(paste("y ~ hl:reef + h:reef + hf:reef |", FE)), d[!is.na(hl) & !is.na(hf)], cluster=~Country)
+m3 <- feols(as.formula(paste("y ~ i(bin, reef, ref='0-30') + h:reef |", FE)), d[!is.na(bin)], cluster=~Country)
+m4 <- feols(as.formula(paste("y ~ hl:reef + h:reef + hl2:reef |", FE)), d[!is.na(hl2)], cluster=~Country)
+m5 <- feols(y ~ hl:reef + h:reef | cf[t] + Country^year + Family^year, d[!is.na(hl)], cluster=~Country)
+cat("\n=== Reef vs non-reef families, within country-year (country-by-year, family-by-year, country-family FE) ===\n")
+cat("last-year heat x reef (per 30 days):", fmt(m1,"hl:reef"), "| this-year heat x reef:", fmt(m1,"h:reef"), "\n")
+cat("placebo: next-year heat x reef:", fmt(m2,"hf:reef"), "| last-year in same model:", fmt(m2,"hl:reef"), "\n")
+cat("bins x reef (last year, vs 0-30): 30-60", fmt(m3,"bin::30-60:reef"), "| 60-120", fmt(m3,"bin::60-120:reef"), "| 120+", fmt(m3,"bin::120+:reef"), "\n")
+cat("two-year lag x reef:", fmt(m4,"hl2:reef"), "| lag1:", fmt(m4,"hl:reef"), "\n")
+cat("+ country-family linear trends: last-year x reef", fmt(m5,"hl:reef"), "\n")
+# wild cluster bootstrap for the main term
+set.seed(67420); dd <- d[!is.na(hl)][obs(m1)]; t0 <- coef(m1)["hl:reef"]/se(m1)["hl:reef"]
+fr <- feols(as.formula(paste("y ~ h:reef |", FE)), dd, notes=FALSE); g <- match(dd$Country, unique(dd$Country)); w6 <- c(-sqrt(1.5),-1,-sqrt(.5),sqrt(.5),1,sqrt(1.5))
+tb <- replicate(99, { dd$ys <- fitted(fr) + sample(w6, max(g), TRUE)[g]*resid(fr); f2 <- feols(as.formula(paste("ys ~ hl:reef + h:reef |", FE)), dd, cluster=~Country, notes=FALSE, warn=FALSE); coef(f2)["hl:reef"]/se(f2)["hl:reef"] })
+cat(sprintf("wild cluster bootstrap p (last-year x reef): %.3f\n", mean(abs(tb)>=abs(t0))))
+# aggregated version: log(reef) - log(non-reef) by country-year
+agg <- d[, .(c=sum(catch)), by=.(Country,year,reef)] %>% pivot_wider(names_from=reef, values_from=c, names_prefix="r") %>% filter(r1>0, r0>0) %>%
+  mutate(gap=log(r1)-log(r0)) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% left_join(fread(file=file.path(raw,"country_region_global.csv")), by="Country")
+a1 <- feols(gap ~ h + hl | Country + region^year, agg, cluster=~Country)
+a2 <- feols(gap ~ h + hl + hf | Country + region^year, agg, cluster=~Country)
+cat("\naggregated gap log(reef)-log(non-reef), country + region-year FE: last year", fmt(a1,"hl"), "| this year", fmt(a1,"h"), "| placebo next year", fmt(a2,"hf"), "\n")
+# long difference of the gap
+ld <- agg %>% mutate(p=case_when(year %in% 1985:1994~"a", year %in% 1995:2004~"e", year %in% 2014:2023~"l")) %>% filter(!is.na(p)) %>%
+  group_by(Country,region,p) %>% summarise(g=mean(gap), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=7) %>%
+  pivot_wider(names_from=p, values_from=c(g,m,n)) %>% filter(!is.na(g_e), !is.na(g_l)) %>% mutate(dg=g_l-g_e, dm=m_l-m_e, pre=g_e-g_a)
+l1 <- feols(dg ~ dm | region, ld, vcov="hetero"); l2 <- feols(pre ~ dm | region, ld %>% filter(!is.na(pre)), vcov="hetero")
+cat(sprintf("long difference of the gap (1995-04 -> 2014-23), %d countries: %s | pre-trend placebo: %s\n", nrow(ld), fmt(l1,"dm"), fmt(l2,"dm")))
+
+cat("\n=== Reef vs specific comparison groups (country-by-year FE etc.) ===\n")
+groups <- list(offshore_pelagic=c("SCOMBRIDAE","EXOCOETIDAE","CORYPHAENIDAE","ISTIOPHORIDAE","XIPHIIDAE","SCOMBERESOCIDAE"),
+  small_pelagic=c("ENGRAULIDAE","CLUPEIDAE","DOROSOMATIDAE","ALOSIDAE","DUSSUMIERIIDAE","PRISTIGASTERIDAE","CHIROCENTRIDAE"),
+  soft_bottom_coastal=c("SCIAENIDAE","ARIIDAE","POLYNEMIDAE","CYNOGLOSSIDAE","STROMATEIDAE","LEIOGNATHIDAE","NEMIPTERIDAE","MUGILIDAE","TRICHIURIDAE"))
+for (gn in names(groups)) {
+  dg <- d[reef==1 | Family %in% groups[[gn]]]
+  bothg <- dg[, .(nr=uniqueN(Family[reef==1]), nn=uniqueN(Family[reef==0])), by=Country][nr>0 & nn>0, Country]; dg <- dg[Country %in% bothg]
+  g1 <- feols(as.formula(paste("y ~ hl:reef + h:reef |", FE)), dg[!is.na(hl)], cluster=~Country)
+  g2 <- feols(as.formula(paste("y ~ hl:reef + h:reef + hf:reef |", FE)), dg[!is.na(hl) & !is.na(hf)], cluster=~Country)
+  g3 <- feols(as.formula(paste("y ~ i(bin, reef, ref='0-30') + h:reef |", FE)), dg[!is.na(bin)], cluster=~Country)
+  cat(sprintf("reef vs %-20s %d countries | last year x reef %s | this year x reef %s | placebo next year %s | 120+ x reef %s\n", gn, uniqueN(dg$Country),
+      fmt(g1,"hl:reef"), fmt(g1,"h:reef"), fmt(g2,"hf:reef"), fmt(g3,"bin::120+:reef")))
+}
+cat("\n=== Each group's own heat response (country + region-by-year FE; family-level) ===\n")
+reg <- fread(file=file.path(raw,"country_region_global.csv")); d2 <- merge(d, reg, by="Country")
+d2[, grp := fifelse(reef==1, "reef", fifelse(Family %in% groups$offshore_pelagic, "offshore_pelagic", fifelse(Family %in% groups$small_pelagic, "small_pelagic", "soft_bottom_coastal")))]
+for (gn in c("reef","offshore_pelagic","small_pelagic","soft_bottom_coastal")) {
+  g1 <- feols(y ~ h + hl | cf + region^year + Family^year, d2[grp==gn & !is.na(hl)], cluster=~Country)
+  g3 <- feols(y ~ h + i(bin, ref="0-30") | cf + region^year + Family^year, d2[grp==gn & !is.na(bin)], cluster=~Country)
+  cat(sprintf("%-20s last year %s | this year %s | 120+ %s\n", gn, fmt(g1,"hl"), fmt(g1,"h"), fmt(g3,"bin::120+")))
+}
+
+```
+
+```{r El Nino instrument}
+
+# Design 2: shift-share instrument. Each country's sensitivity of heatwave days to the
+# Nino 3.4 index is estimated on 1982-2000 only; predicted heat = sensitivity x El Nino
+# index (oscillating, not trending). First stage, reduced form, 2SLS, placebo (next year's
+# predicted heat). Preferred FE: country + region-by-year (absorbs other regional El Nino
+# effects); country + year shown for comparison (weaker exclusion restriction).
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+nino <- fread(file=file.path(raw,"nino34_annual.csv"))
+w <- mhw %>% left_join(nino, by="year") %>% left_join(reg, by="Country") %>% as.data.table()
+# country sensitivity, 1982-2000 only
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3], r2=summary(f)$r.squared) }, by=Country]
+w <- merge(w, sens, by="Country")
+w[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]          # predicted heatwave days / 30
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z), Zf=shift(Z,-1), t=year-2000), by=Country]
+cat("country El Nino sensitivity (1982-2000): R2 median", round(median(sens$r2),2), "| sd of predicted heat (days):", round(sd(w$Z*30, na.rm=TRUE),1), "\n")
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+for (fe in c("Country + region^year", "Country + year")) {
+  cat(sprintf("\n################ FE: %s ################\n", fe))
+  fs <- feols(as.formula(paste("h ~ Z |", fe)), w[year>=1983], cluster=~Country)
+  fs_post <- feols(as.formula(paste("h ~ Z |", fe)), w[year>=2001], cluster=~Country)
+  cat("first stage (heat on predicted heat):", fmt(fs,"Z"), sprintf("F=%.1f", fitstat(fs,"wald")[[1]]$stat), "| out of sample 2001-2023:", fmt(fs_post,"Z"), sprintf("F=%.1f", fitstat(fs_post,"wald")[[1]]$stat), "\n")
+  for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna","total_marine")) {
+    d <- lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(Zl), !is.na(hl)) %>% mutate(y=log(catch))
+    rf <- feols(as.formula(paste("y ~ Z + Zl |", fe)), d, cluster=~Country)
+    rfp <- feols(as.formula(paste("y ~ Z + Zl + Zf |", fe)), d %>% filter(!is.na(Zf)), cluster=~Country)
+    iv <- feols(as.formula(paste("y ~ 1 |", fe, "| h + hl ~ Z + Zl")), d, cluster=~Country)
+    ols <- feols(as.formula(paste("y ~ h + hl |", fe)), d, cluster=~Country)
+    kp <- tryCatch(fitstat(iv, "ivwald1")[[1]]$stat, error=function(e) NA)
+    cat(sprintf("%-20s %3d countries | reduced form: Z now %s, Z last yr %s | placebo Z next yr %s\n%-20s     2SLS: heat now %s, heat last yr %s | OLS last yr %s | 1st-stage F (heat now) %.1f\n",
+      o, n_distinct(d$Country), fmt(rf,"Z"), fmt(rf,"Zl"), fmt(rfp,"Zf"), "", fmt(iv,"fit_h"), fmt(iv,"fit_hl"), fmt(ols,"hl"), kp))
+  }
+}
+
+```
