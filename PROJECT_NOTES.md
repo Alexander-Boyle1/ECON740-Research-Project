@@ -233,6 +233,20 @@ Total catch: no effect anywhere.
 
 **Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 
+### 4.3d Reef fish surveys: fewer fish, or less fishing? [28], [29]
+Divers' fish counts do not depend on how much people fished that year. Data: Reef Life Survey (fixed sites, resurveyed; tropical realms) and NOAA reef fish surveys (Puerto Rico, USVI, Florida, Hawaii, American Samoa, Guam/CNMI, Pacific Remote Islands, 2013–2024; NCCOS Caribbean 2001–2012). Heat at each site's 0.5° cell (same heatwave definition). Estimation sample: 3,943 unit-years, 2,142 units, 45 countries/territories, 2001–2025; 88% Reef Life Survey, mostly Australian reefs. Unit + area-by-year FE (ecoregion or survey program), SEs clustered by heat cell.
+| Fish group (log density per 100 m²), per 30 heatwave days | Same year | 1 year later | 2 years later | Placebo (next year) |
+|---|---|---|---|---|
+| All fish | −1.4% (n.s.) | +1.2% (n.s.) | +0.3% | +0.6% (n.s.) |
+| Fished families (snappers, groupers, parrotfish, surgeonfish, jacks…) | −4.4% (p = 0.12) | **−5.7% (p = 0.017)** | +4.1% (n.s.) | +0.6% (n.s.) |
+| Herbivores (parrotfish, surgeonfish, rabbitfish) | −0.2% | **−8.3% (p < 0.001)** | +4.0% (p = 0.12) | +4.6% (n.s.) |
+| Butterflyfish (coral feeders) | −1.3% | +0.3% | −3.6% (p = 0.10) | −1.6% |
+| Small non-target fish (damselfish, wrasses, gobies…) | −0.6% | +2.1% | −1.1% | 0.0% |
+- Same place and year: fished families fall 7.8% more than small non-target fish the year after heat (p = 0.006); herbivores 10.4% more (p = 0.001).
+- Fragile to the comparison: with only year FE (comparisons across the world, not within region) everything is ≈ 0. The El Nino instrument at site level is weak-ish (F = 12) and gives no effect. NOAA sites alone: no effect (small sample); the result comes from Reef Life Survey sites.
+- Reading: **after a local heatwave, larger, mobile, fished species thin out on that reef the next year and recover within about two years; small resident fish do not change.** This fits fish moving away from hot reefs (or dying) temporarily rather than permanent collapse, and matches the short national catch dip that fades. It suggests part of the catch drop is "fewer fish on the reef", not only "less fishing", but it is suggestive (within-region comparisons, mostly Australian sites).
+- Biomass (kg per 100 m²) moves the same way but is not significant.
+
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.
 
 **Event studies:**

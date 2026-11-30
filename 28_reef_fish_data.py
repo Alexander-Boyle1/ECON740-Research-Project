@@ -219,7 +219,7 @@ for k, cc in enumerate(cells.itertuples()):
         rows.append((cc.pt, y, int(m[dates.year == y].sum())))
 extra = pd.DataFrame(rows, columns=["pt", "year", "mhw_days"])
 extra.to_csv(RAW_DIR / "mhw_reef_extra_cells.csv", index=False)
-far = far.reset_index(names="idx").merge(cells, on=["clat", "clon"], how="left")
+far = far.drop(columns="pt").reset_index(names="idx").merge(cells, on=["clat", "clon"], how="left")
 s.loc[far.idx.values, "pt"] = far.pt.values                                       # sites now carry their own SST cell
 s.loc[s.km > 50, "km"] = 0
 s.to_csv(RAW_DIR / "reef_fish_surveys.csv", index=False)
