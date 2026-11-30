@@ -16,12 +16,17 @@ data_dir <- "G:/My Drive/ECON740 Research Project"
 raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
 figdir <- file.path(fin, "figures"); dir.create(figdir, showWarnings=FALSE)
 
-BLUE <- "#257de0"; ORANGE <- "#f47230"; INK <- "#191919"; MUTED <- "#666666"; GRID <- "#e6e6e6"
+BLUE <- "#257de0"; GREEN <- "#00b894"; VIOLET <- "#c43fd6"; INK <- "#191919"; MUTED <- "#666666"; GRID <- "#e6e6e6"
 theme_paper <- theme_minimal(base_size=12) + theme(text=element_text(colour=INK), axis.text=element_text(colour=MUTED),
   plot.title=element_text(face="bold", size=13), plot.subtitle=element_text(colour=MUTED, size=10.5), plot.caption=element_text(colour=MUTED, size=8.5, hjust=0),
   panel.grid.minor=element_blank(), panel.grid.major=element_line(colour=GRID, linewidth=0.4), legend.position="top", legend.title=element_blank(), plot.title.position="plot", plot.caption.position="plot")
 wrap <- function(x, n=105) paste(strwrap(x, n), collapse="\n")
-save <- function(p, f, w=7.5, h=4.6) ggsave(file.path(figdir, f), p, width=w, height=h, dpi=200, bg="white")
+save <- function(p, f, w=7.5, h=4.6) {
+  ggsave(file.path(figdir, f), p, width=w, height=h, dpi=200, bg="white")
+  # slide version: no title, subtitle or caption (the slide title says it), larger text
+  ggsave(file.path(figdir, paste0("slide_", f)), p + labs(title=NULL, subtitle=NULL, caption=NULL) + theme(text=element_text(size=15)),
+         width=7.5, height=4.6, dpi=200, bg="white")
+}
 ci <- function(f, v, lab, ...) { ct <- coeftable(f); data.table(label=lab, est=ct[v,1], lo=ct[v,1]-1.96*ct[v,2], hi=ct[v,1]+1.96*ct[v,2], p=ct[v,4], ...) }
 
 mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
@@ -59,7 +64,7 @@ est <- rbindlist(lapply(names(NAMES), function(o) { d <- panel(o)
 est[, label := factor(label, levels=rev(NAMES))]
 p <- ggplot(est, aes(est*100, label, colour=design)) + geom_vline(xintercept=0, colour=MUTED, linewidth=0.4) +
   geom_errorbarh(aes(xmin=lo*100, xmax=hi*100), height=0, linewidth=0.7, position=position_dodge(width=0.6)) +
-  geom_point(size=2.6, position=position_dodge(width=0.6)) + scale_colour_manual(values=c(BLUE, ORANGE)) +
+  geom_point(size=2.6, position=position_dodge(width=0.6)) + scale_colour_manual(values=c(BLUE, GREEN)) +
   labs(title="El Nino-driven heat cuts coastal catch in the same year", subtitle=wrap("Change in catch (%) per 30 extra heatwave days, with 95% confidence intervals; country and year fixed effects"),
        x="% change in catch", y=NULL, caption=wrap("Instrument: country sensitivity to El Nino (1982-2000) x Nino 3.4 index. Standard errors clustered by country.", 130)) + theme_paper
 save(p, "fig2_main_estimates.png")
@@ -99,7 +104,7 @@ f <- feols(dlc ~ I(dm/30) | region, ld, vcov="hetero")
 ld[, bin := cut(rx, quantile(rx, seq(0,1,length.out=11)), include.lowest=TRUE)]
 b <- ld[, .(x=mean(rx), y=mean(ry), n=.N), by=bin]
 p <- ggplot(ld, aes(rx, ry*100)) + geom_hline(yintercept=0, colour=MUTED, linewidth=0.4) + geom_point(colour=BLUE, alpha=0.25, size=1.8) +
-  geom_smooth(method="lm", se=FALSE, colour=ORANGE, linewidth=0.8, formula=y~x) + geom_point(data=b, aes(x, y*100), colour=BLUE, size=3) +
+  geom_smooth(method="lm", se=FALSE, colour=GREEN, linewidth=0.9, formula=y~x) + geom_point(data=b, aes(x, y*100), colour=BLUE, size=3) +
   labs(title="Faster-warming coasts lost more nearshore catch", subtitle=wrap(sprintf("Change 1995-2004 to 2014-2023, within ocean region; %d countries. Slope: %.2f log points (%.0f%%) per 30 extra heatwave days a year (p = %.3f)",
        nrow(ld), coef(f)[1], (exp(coef(f)[1])-1)*100, pvalue(f)[1]), 95), x="Change in heatwave days per year (relative to region average)", y="Change in catch (log points x 100)",
        caption=wrap("Light dots: countries. Dark dots: averages within ten equal-sized groups. Association across countries, not a causal estimate.", 130)) + theme_paper
@@ -134,7 +139,7 @@ if (file.exists(file.path(fin, "results_reef_fish_coefs.csv"))) {
   rf[, timing := factor(timing, levels=c("Same year","1 year later","2 years later"))]
   p <- ggplot(rf, aes(timing, est*100, colour=group, group=group)) + geom_hline(yintercept=0, colour=MUTED, linewidth=0.4) +
     geom_errorbar(aes(ymin=lo*100, ymax=hi*100), width=0, linewidth=0.7, position=position_dodge(width=0.5)) +
-    geom_point(size=2.6, position=position_dodge(width=0.5)) + scale_colour_manual(values=c(BLUE, ORANGE, "#00b894")) +
+    geom_point(size=2.6, position=position_dodge(width=0.5)) + scale_colour_manual(values=c(BLUE, GREEN, VIOLET)) +
     labs(title="On reefs, fished species thin out the year after a heatwave", subtitle=wrap("Fish counted by divers: % change per 30 extra heatwave days, 95% confidence intervals"),
          x=NULL, y="% change in fish density", caption=wrap("Reef Life Survey and NOAA reef fish surveys; site and area-by-year fixed effects.", 130)) + theme_paper
   save(p, "fig6_reef_fish.png")
