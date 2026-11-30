@@ -19,6 +19,7 @@ output: html_document
 #                      protein g per person per day, production / imports / exports (live weight)
 #   Total diet (block 6): kcal and protein per person, animal protein, meat, fish share
 #                      of animal protein: does national food security move at all?
+#   Food prices (block 7): relative food price (food CPI / general CPI) and food CPI, 2000+
 # Samples: Caribbean; Caribbean + SIDS tier 1; all three groups.
 
 library(pacman)
@@ -197,5 +198,30 @@ diet_res <- rbindlist(lapply(names(samples), function(s) rbindlist(lapply(
   }))))
 fwrite(diet_res, file.path(final_dir, "results_total_diet.csv"))
 diet_res
+
+```
+
+```{r Food Prices}
+
+# BLOCK 7: Food prices. Do consumers pay through prices even if quantities don't move?
+# Outcomes: log relative food price (food CPI / general CPI), log food CPI. 2000+.
+
+prices <- fread(file.path(final_dir, "food_prices_panel.csv"))
+pp <- panel %>% select(grp, Country, year, region, id, m30, m30_l1, m30_f1, bin) %>%
+  inner_join(prices, by = c("Country", "year"))
+price_res <- rbindlist(lapply(names(samples), function(s) rbindlist(lapply(c("food_rel_price", "cpi_food"), function(y) {
+  d <- pp %>% filter(grp %in% samples[[s]], year >= 2001, year <= 2023, !is.na(m30_l1), !is.na(.data[[y]]), .data[[y]] > 0) %>%
+    mutate(ly = log(.data[[y]]))
+  fe <- paste("id +", year_fe(s))
+  f1 <- fit(d, "m30 + m30_l1", fe)
+  f2 <- fit(d, "m30 + m30_l1", paste("id[year] +", year_fe(s)))
+  f3 <- fit(d, "m30 + m30_l1 + m30_f1", fe)
+  f4 <- fit(d, "m30 + i(bin, ref = '0-30')", fe)
+  data.table(sample = s, outcome = y, heat_now = cf(f1, "m30"), heat_lag = cf(f1, "m30_l1"),
+             lag_with_trends = cf(f2, "m30_l1"), placebo_lead = cf(f3, "m30_f1"), bin_120 = cf(f4, "bin::120+"),
+             n = nobs(f1), countries = n_distinct(d$id))
+}))))
+fwrite(price_res, file.path(final_dir, "results_food_prices.csv"))
+price_res
 
 ```

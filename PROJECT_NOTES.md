@@ -315,3 +315,13 @@ Script: `16_long_differences.Rmd`. Per 30 heatwave days, nearshore catch:
 - **Check against the trend confound:** earlier catch change (1985–94 → 1995–2004) does not predict later warming (nearshore placebo −0.13 to −0.17, p = 0.43–0.56), and controlling for it leaves the long difference unchanged (−0.51, p = 0.023 all; −0.33, p = 0.08 Caribbean). For reef finfish the placebo is not clean (−0.55, p = 0.11, 16 countries).
 - **Reading:** this reframes the earlier "country trends remove the effect" result. The slow, cross-country component of warming is associated with *larger* nearshore losses, not smaller, and it isn't explained by pre-existing declines. That is consistent with cumulative reef degradation (each heatwave leaves lasting damage) rather than with adaptation. Caveat: long differences rely on cross-country variation in warming, so unobserved country trends that coincide with warming after 2004 can't be ruled out.
 - **Magnitude caution:** average warming between periods is ~2.7–3 units of 30 days (80–90 more heatwave days a year), so the implied long-run nearshore declines are large. Read these as relative differences between faster- and slower-warming countries, not as forecasts.
+
+---
+
+## 16. Food prices (30 Nov 2026)
+
+`10_trade_data.py` cell 4 (FAOSTAT consumer price indices, monthly, 2000+), block 7 of `11_trade_models.Rmd`. Coverage: 26 of 30 Caribbean countries/territories, 41 countries pooled.
+
+- Relative food price (food CPI / general CPI): −0.2% per 30 heatwave days last year (p = 0.49, Caribbean), −0.1% pooled (n.s.); after 120+ day heatwaves −1% (n.s.). Food CPI itself +0.9–1.0% (p = 0.13–0.38). Nothing survives trends or shows in the placebo.
+- **Insulation holds for prices too:** neither national food quantities (section 14) nor national food prices respond to marine heat shocks.
+- Limitation: the index covers all food; FAO doesn't publish fish prices. A local fish-price response (e.g. fresh reef fish in fishing towns) could still exist and wouldn't show up here.

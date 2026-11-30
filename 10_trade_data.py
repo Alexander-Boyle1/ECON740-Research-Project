@@ -172,3 +172,20 @@ diet = (pd.concat(parts).pivot_table(index=["Country", "Year", "fbs_method"], co
 diet["fish_share_animal_protein"] = diet.fish_protein / diet.animal_protein
 diet.to_csv(FINAL_DIR / "food_total_panel.csv", index=False)
 print("food total panel", diet.shape)
+
+
+#%% CELL 4: FAOSTAT consumer prices (food and general CPI, monthly, 2000+)
+# Annual means of the monthly food and general CPI (2015 = 100); the relative food price
+# (food / general) shows whether food gets dearer compared with everything else.
+cpi_dir = unzip(download(FB.format("ConsumerPriceIndices_E_All_Data_(Normalized)"), NC_DIR / "FAOSTAT_CPI.zip"), NC_DIR / "FAOSTAT_CPI")
+c = pd.read_csv(cpi_dir / "ConsumerPriceIndices_E_All_Data_(Normalized).csv", encoding="latin-1", low_memory=False,
+                usecols=["Area Code (M49)", "Item Code", "Year", "Value"])
+c = c[c["Item Code"].isin([23013, 23012])]
+c["m49"] = c["Area Code (M49)"].astype(str).str.strip("'").str.zfill(3)
+c = c.merge(co.rename(columns={"UN_Code": "m49"})[["m49", "Country"]], on="m49")
+c["var"] = c["Item Code"].map({23013: "cpi_food", 23012: "cpi_general"})
+cpi = c.groupby(["Country", "Year", "var"]).Value.agg(["mean", "count"]).reset_index()
+cpi = cpi[cpi["count"] >= 6].pivot_table(index=["Country", "Year"], columns="var", values="mean").reset_index().rename(columns={"Year": "year"})
+cpi["food_rel_price"] = cpi.cpi_food / cpi.cpi_general
+cpi.to_csv(FINAL_DIR / "food_prices_panel.csv", index=False)
+print("food prices panel", cpi.shape)
