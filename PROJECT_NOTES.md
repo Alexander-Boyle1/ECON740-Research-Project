@@ -400,3 +400,27 @@ Reef finfish: −0.050 after 1 year (p = 0.07), ≈0 after 5–10 years. Total c
   1. the cross-country long-run association partly reflects country characteristics that go with faster warming (the remaining confound), or
   2. within-country designs with country and region-year effects can't see slow, trend-like damage, because it is absorbed by the fixed effects and the lag coefficients are imprecise.
   The data can't separate these. The paper should present the long difference as a **cross-country long-run association** (pre-trend check passed) and the within-country evidence as a **short-lived dip after hot years**, not as proof of cumulative damage.
+
+---
+
+## 20. Mechanism: reef survey data (30 Nov 2026)
+
+Scripts: `21_reef_bleaching_data.py`, `22_reef_bleaching_models.Rmd`. Data: Global Coral Bleaching Database (NOAA NCEI 0228498; van Woesik & Kratochwil 2022), matched to the nearest near-coast grid point within 50 km: 15,091 site-years, 10,346 sites, 88 countries (869 sites with 3+ survey years; Reef Check ≈ 1/3 of records).
+
+**Step 1: heat → bleaching (yes, same year, dose-response).** Percentage points of coral bleached (mean 16%):
+| Sample | Per 30 heatwave days | 30–60 | 60–120 | 120+ |
+|---|---|---|---|---|
+| All sites (country + region-year FE) | +2.3 (p < 0.001) | +3.9 | +6.6 | +7.5 (p < 0.001) |
+| Sites with 3+ years (site FE) | +1.3 (p = 0.08) | +1.2 (p = 0.02) | +2.4 (p = 0.01) | +3.3 (n.s.) |
+| Reef Check only (site FE) | +0.4 (n.s.) | +0.4 | +1.4 (p = 0.02) | −0.2 (n.s.) |
+Last year's heat adds nothing. Placebo (next year's heat) is not positive (−2.7 all sites; ≈0 within sites). Caveat: many surveys are triggered by visible bleaching, so levels are biased upward; within-site and Reef Check estimates are smaller.
+
+**Step 2: bleaching → next-year nearshore catch (not detected).** 486 country-years with 3+ surveys, 70 countries: −0.2% per 10 points of bleaching (p = 0.62); severe-bleaching share −0.13 (p = 0.44).
+
+**Reading:** the first link of the mechanism (marine heat damages reefs) is confirmed with independent field data. The second link (reef damage reduces national catch) is not visible in national FAO statistics, consistent with the weak year-to-year catch results: national catch may be too aggregated, too noisy (imputation), or too slow-moving to register bleaching. Fish-community surveys (reef fish biomass) would test the middle link directly.
+
+**Other reef datasets reviewed (not yet used):**
+- NOAA NCCOS/NCRMP fish and benthic surveys, Puerto Rico and USVI, 2001–2012 and 2014+ (NCEI ERDDAP; open) — good within-Caribbean fish data, few sites/countries.
+- Reef Life Survey / IMOS National Reef Monitoring Network — global fish biomass, mostly Australia, few repeat tropical sites.
+- MERMAID (WCS) — open API, Indo-Pacific fish belt and benthic data, mostly 2015+, sharing policy varies by project.
+- AGRRA (Caribbean) and Reef Check global fish data — access by request.

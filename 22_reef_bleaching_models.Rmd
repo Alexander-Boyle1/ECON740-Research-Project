@@ -1,0 +1,57 @@
+---
+title: "Mechanism: marine heatwaves, observed coral bleaching, and catch"
+output: html_document
+---
+
+```{r Bleaching}
+
+# Run 17_global_data.py and 21_reef_bleaching_data.py first.
+# Step 1: does heat predict observed bleaching at the same reef sites? Outcome: % coral
+#   bleached (0-100) per site-year; heat = heatwave days at the nearest grid point (<= 50 km).
+#   Samples: all sites (country FE); sites with 3+ survey years (site FE); Reef Check only
+#   (regular monitoring, less response-driven sampling).
+# Step 2: does last year's national bleaching predict this year's nearshore catch?
+# Caveat: many surveys are done because bleaching was noticed (selection on the outcome).
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+s <- fread(file=file.path(raw,"bleaching_site_year.csv")); pm <- fread(file=file.path(raw,"mhw_point_year_global.csv"))
+reg <- fread(file=file.path(raw,"country_region_global.csv"))
+pm <- pm[order(pt, year)][, `:=`(lag_days=shift(mhw_days), lead_days=shift(mhw_days,-1)), by=pt]
+d <- s %>% left_join(pm, by=c("pt","year")) %>% left_join(reg, by="Country") %>%
+  mutate(h=mhw_days/30, hl=lag_days/30, hf=lead_days/30, any=as.integer(pct>0), severe=as.integer(pct>=20),
+         bin=cut(mhw_days, c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+")), rc=grepl("eef ?[Cc]heck", src))
+nyrs <- d %>% count(site, name="ny"); d <- d %>% left_join(nyrs, by="site")
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.2f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+cat("=== Site-level: does heat predict observed bleaching? (outcome: % of coral bleached, 0-100) ===\n")
+specs <- list("all sites, country + region-year FE"=list(dd=d, fe="Country + region^year"),
+              "sites surveyed 3+ years, site + region-year FE"=list(dd=d %>% filter(ny>=3), fe="site + region^year"),
+              "Reef Check only, site + region-year FE"=list(dd=d %>% filter(rc, ny>=2), fe="site + region^year"))
+for (nm in names(specs)) { sp <- specs[[nm]]
+  f1 <- feols(as.formula(paste("pct ~ h + hl |", sp$fe)), sp$dd, cluster=~Country)
+  f2 <- feols(as.formula(paste("pct ~ h + hl + hf |", sp$fe)), sp$dd %>% filter(!is.na(hf)), cluster=~Country)
+  f3 <- feols(as.formula(paste("pct ~ i(bin, ref='0-30') + hl |", sp$fe)), sp$dd, cluster=~Country)
+  f4 <- feols(as.formula(paste("severe ~ h + hl |", sp$fe)), sp$dd, cluster=~Country)
+  cat(sprintf("\n-- %s | %d site-years, %d sites, %d countries\n   per 30 days same year %s | last year %s | placebo next year %s\n   same-year bins vs 0-30: 30-60 %s | 60-120 %s | 120+ %s\n   severe bleaching (>=20%%), per 30 days: %s (mean %.2f)\n",
+    nm, nobs(f1), n_distinct(sp$dd$site), n_distinct(sp$dd$Country), fmt(f1,"h"), fmt(f1,"hl"), fmt(f2,"hf"), fmt(f3,"bin::30-60"), fmt(f3,"bin::60-120"), fmt(f3,"bin::120+"), fmt(f4,"h"), mean(sp$dd$severe)))
+}
+cat("\n=== Chain: country-year bleaching -> next-year nearshore catch ===\n")
+lc <- read.csv(file.path(fin,"fish_nearshore_global_1980_2023.csv"),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+cb <- d %>% group_by(Country, year) %>% summarise(bl=mean(pct), sev=mean(severe), nsurv=n(), .groups="drop")
+mc <- fread(file=file.path(raw,"mhw_country_year_global.csv"))
+cc <- lc %>% filter(catch>0, year>=1983) %>% left_join(reg, by="Country") %>% left_join(mc %>% select(Country,year,mhw_days), by=c("Country","year")) %>%
+  left_join(cb %>% mutate(year=year+1) %>% rename(bl_l1=bl, sev_l1=sev, n_l1=nsurv), by=c("Country","year")) %>% arrange(Country,year) %>% group_by(Country) %>% mutate(hl=lag(mhw_days)/30) %>% ungroup()
+dd <- cc %>% filter(!is.na(bl_l1), n_l1>=3)
+f1 <- feols(log(catch) ~ I(bl_l1/10) | Country + region^year, dd, cluster=~Country)
+f2 <- feols(log(catch) ~ I(bl_l1/10) + hl | Country + region^year, dd, cluster=~Country)
+f3 <- feols(log(catch) ~ sev_l1 | Country + region^year, dd, cluster=~Country)
+f4 <- feols(log(catch) ~ hl | Country + region^year, dd, cluster=~Country)
+cat(sprintf("country-years with 3+ bleaching surveys the year before: %d, countries: %d\n", nobs(f1), n_distinct(dd$Country)))
+cat("  last year's mean bleaching (per 10 points):", fmt(f1,"I(bl_l1/10)"), "\n  ... controlling for last year's heat:", fmt(f2,"I(bl_l1/10)"), "| heat:", fmt(f2,"hl"), "\n  share of surveys with severe bleaching:", fmt(f3,"sev_l1"), "\n  heat alone in this same sample:", fmt(f4,"hl"), "\n")
+
+```
