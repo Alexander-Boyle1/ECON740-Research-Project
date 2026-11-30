@@ -1,0 +1,87 @@
+---
+title: "Reef fish surveys: does heat reduce the fish on reefs?"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17, 21, 24 and 28 first. Unit = a reef site (Reef Life Survey, fixed sites) or a 0.5-degree
+# cell of NOAA random survey stations (Puerto Rico, USVI, Florida, Hawaii, US Pacific islands,
+# NCCOS Caribbean 2001-2012), by year. Outcome = log(1 + fish per 100 m2), by group.
+# If heat lowers fish counted by divers, fish declined or left; if counts hold while catch falls,
+# the catch drop is about fishing (fishers going out less, fish harder to catch).
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+u <- fread(file=file.path(raw,"reef_fish_unit_year.csv"))
+heat <- rbind(fread(file=file.path(raw,"mhw_point_year_global.csv"))[, .(pt, year, mhw_days)],
+              fread(file=file.path(raw,"mhw_reef_extra_cells.csv"))[, .(pt, year, mhw_days)])
+nino <- fread(file=file.path(raw,"nino34_annual.csv"))
+heat <- heat[order(pt, year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, hl2=shift(mhw_days,2)/30, hf=shift(mhw_days,-1)/30), by=pt]
+# El Nino instrument at the cell level: sensitivity from 1982-2000 only (as in 25)
+hn <- merge(heat, nino, by="year")
+sens <- hn[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=pt]
+hn <- merge(hn, sens, by="pt")[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30][order(pt,year)][, Zl := shift(Z), by=pt]
+d <- merge(u, hn[, .(pt, year, h, hl, hl2, hf, Z, Zl)], by=c("pt","year"))[!is.na(hl)]
+G <- c(all="all fish", fished="fished families", herbivore="herbivores (parrotfish, surgeonfish)", butterfly="butterflyfish (coral feeders)", nontarget="non-target small fish")
+for (g in names(G)) d[, (paste0("y_", g)) := log1p(get(g))]
+d[, `:=`(yb_all=log1p(biomass_all_kg100), yb_fished=log1p(biomass_fished_kg100))]
+d[, src := fifelse(source=="RLS", "Reef Life Survey", "NOAA")]
+cat(sprintf("%d unit-years, %d units, %d countries/territories, years %d-%d | Reef Life Survey %d, NOAA %d unit-years\n",
+  nrow(d), uniqueN(d$unit), uniqueN(d$Country), min(d$year), max(d$year), sum(d$src=="Reef Life Survey"), sum(d$src=="NOAA")))
+setFixest_notes(FALSE)
+fmt <- function(f,v){ct<-coeftable(f); if(!(v %in% rownames(ct))) v <- paste(rev(strsplit(v,":")[[1]]), collapse=":"); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+
+```
+
+```{r F1 Heat and fish counts}
+
+# Same unit compared with itself across years; area-by-year FE (ecoregion for Reef Life Survey,
+# survey program/island for NOAA) compare units in the same area and year. SEs clustered by
+# heat cell. Coefficients = change in log fish density per 30 heatwave days (x100 ~ %).
+res <- list()
+for (g in names(G)) {
+  y <- paste0("y_", g)
+  f1 <- feols(as.formula(paste(y, "~ h + hl | unit + area_fe^year")), d, cluster=~pt)
+  f2 <- feols(as.formula(paste(y, "~ h + hl + hl2 | unit + area_fe^year")), d[!is.na(hl2)], cluster=~pt)
+  f3 <- feols(as.formula(paste(y, "~ h + hl + hf | unit + area_fe^year")), d[!is.na(hf)], cluster=~pt)
+  f4 <- feols(as.formula(paste(y, "~ h + hl | unit + year")), d, cluster=~pt)
+  f5 <- feols(as.formula(paste(y, "~ 1 | unit + year | h ~ Z")), d[!is.na(Z)], cluster=~pt)
+  f6 <- summary(f1, cluster=~area_fe)
+  fs <- fitstat(feols(h ~ Z | unit + year, d[!is.na(Z) & !is.na(get(y))], cluster=~pt), "wald")[[1]]$stat
+  rs <- feols(as.formula(paste(y, "~ h + hl | unit + area_fe^year")), d[src=="Reef Life Survey"], cluster=~pt)
+  rn <- feols(as.formula(paste(y, "~ h + hl | unit + area_fe^year")), d[src=="NOAA"], cluster=~pt)
+  res[[g]] <- data.table(group=G[g], heat_now=fmt(f1,"h"), heat_last_yr=fmt(f1,"hl"), last_yr_area_clusters=fmt(f6,"hl"), heat_2yrs_ago=fmt(f2,"hl2"), placebo_next_yr=fmt(f3,"hf"),
+    year_FE_now=fmt(f4,"h"), year_FE_last=fmt(f4,"hl"), elnino_2sls_now=fmt(f5,"fit_h"), elnino_first_stage_F=round(fs,1), RLS_now=fmt(rs,"h"), RLS_last=fmt(rs,"hl"), NOAA_now=fmt(rn,"h"), NOAA_last=fmt(rn,"hl"), n=nobs(f1))
+}
+for (g in c("all","fished")) {
+  y <- paste0("yb_", g); dd <- d[!is.na(get(y))]
+  f1 <- feols(as.formula(paste(y, "~ h + hl | unit + area_fe^year")), dd, cluster=~pt)
+  f3 <- feols(as.formula(paste(y, "~ h + hl + hf | unit + area_fe^year")), dd[!is.na(hf)], cluster=~pt)
+  res[[paste0("b",g)]] <- data.table(group=paste("biomass,", g), heat_now=fmt(f1,"h"), heat_last_yr=fmt(f1,"hl"), placebo_next_yr=fmt(f3,"hf"), n=nobs(f1))
+}
+res <- rbindlist(res, fill=TRUE); fwrite(res, file.path(fin,"results_reef_fish.csv")); print(t(res))
+
+```
+
+```{r F2 Fished vs non-target in the same place and year}
+
+# Within the same unit and year, do fished families (or herbivores) fall more than small
+# non-target fish after heat? Unit-by-year FE absorb everything common to the place-year
+# (including how much people fished there); group-by-area-by-year FE absorb regional shocks to
+# each group. A version with only group-by-year FE is shown for comparison.
+long <- melt(d, id.vars=c("unit","year","pt","h","hl","area_fe"), measure.vars=c("y_fished","y_herbivore","y_nontarget"), variable.name="grp", value.name="y")
+for (g in c("y_fished","y_herbivore")) {
+  L <- long[grp %in% c(g,"y_nontarget")][, tr := as.integer(grp==g)]
+  a <- feols(y ~ h:tr + hl:tr | unit^grp + unit^year + grp^area_fe^year, L, cluster=~pt)
+  b <- feols(y ~ h:tr + hl:tr | unit^grp + unit^year + grp^year, L, cluster=~pt)
+  cat(sprintf("%-12s minus non-target | area-by-year: this yr %s, last yr %s | year only: this yr %s, last yr %s\n", sub("y_","",g), fmt(a,"h:tr"), fmt(a,"hl:tr"), fmt(b,"h:tr"), fmt(b,"hl:tr")))
+}
+cat("\nWhere the data come from (unit-years):\n"); print(d[, .N, by=src]); print(head(d[, .(unit_years=.N, units=uniqueN(unit)), by=area_fe][order(-unit_years)], 12))
+
+```
