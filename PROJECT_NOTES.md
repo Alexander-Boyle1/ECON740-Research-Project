@@ -367,3 +367,15 @@ Scripts: `17_global_data.py`, `18_global_models.Rmd`. Sample: **130 tropical coa
 2. Report the **threshold** (−30% after 120+ day heatwaves) as descriptive, consistent across regions, but say clearly that the year-to-year version fails a placebo and is not identified separately from trends.
 3. **Insulation:** national diets and prices don't move, globally.
 4. **Costs are local:** fishers and communities; the tourism-exit and policy findings (parrotfish bans, FADs) remain suggestive.
+
+---
+
+## 18. Event study around the first extreme heatwave (30 Nov 2026)
+
+Script: `19_event_study.Rmd` (Sun–Abraham, global tropical sample, country + region-by-year FE, baseline year −1, window −8..+10, never-treated controls).
+
+- **Nearshore (102 countries):** pre-event years flat (average of −8..−2: −0.002, p = 0.99); **no drop after the first 120+ day heatwave** (years 0–5: +0.09, p = 0.53; years 6–10: +0.01, p = 0.98; ATT +0.07, p = 0.76).
+- **Reef finfish (85):** catch below baseline before the event (−0.15 to −0.38) and above after (+0.3 to +0.7): a rising trend through the event, not a drop. Not evidence of damage.
+- **Thresholds:** 150 days gives similar non-negative estimates; 90 days is not identified (101 of 102 countries treated).
+- **Design limits:** 96 of 102 countries cross 120 days by 2023 (most in 2010–2023), so only 6 never-treated countries anchor the comparison; post-event estimates beyond ~5 years rest on the few early cohorts (1983, 1998, 2005).
+- **Reading:** catch does not step down when a country first experiences an extreme heatwave. Together with the long differences, the evidence points to a gradual decline that scales with how much warming accumulates (dose), not a discrete break at the first extreme event. A one-time "first extreme heatwave" event is a poor summary of a treatment that keeps intensifying.

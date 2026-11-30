@@ -1,0 +1,73 @@
+---
+title: "Event study: catch around a country's first extreme marine heatwave"
+output: html_document
+---
+
+```{r Event Study}
+
+# Run 17_global_data.py first. Global tropical sample.
+# Event = first year a country has >= 120 heatwave days (robustness: 90, 150).
+# Sun and Abraham (2021) interaction-weighted estimator (fixest::sunab), country and
+# ocean-region-by-year fixed effects, SE clustered by country, baseline = year -1,
+# event window -8..+10, never-treated countries as controls.
+# Caveat: 96 of 102 countries cross 120 days by 2023, so the never-treated group is small;
+# with 90 days almost every country is treated and the estimates are not identified.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+run_es <- function(o, thr=120) {
+  ev <- mhw %>% filter(mhw_days >= thr) %>% group_by(Country) %>% summarise(cohort=min(year))
+  d <- lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% left_join(ev, by="Country") %>% left_join(reg, by="Country") %>%
+    mutate(cohort=ifelse(is.na(cohort), 10000, cohort), y=log(catch), rel=ifelse(cohort==10000, NA, year-cohort))
+  d <- d %>% filter(cohort==10000 | (rel >= -8 & rel <= 10))   # event window -8..+10; never-treated keep all years
+  f <- feols(y ~ sunab(cohort, year, ref.p=-1) | Country + region^year, d, cluster=~Country)
+  ct <- as.data.table(coeftable(f), keep.rownames="term")[grepl("^year::", term)]
+  ct[, k := as.integer(sub("year::", "", term))]; setnames(ct, c("Estimate","Std. Error","Pr(>|t|)"), c("b","se","p"))
+  ct <- rbind(ct[, .(k,b,se,p)], data.table(k=-1, b=0, se=0, p=NA)); setorder(ct, k)
+  agg <- summary(f, agg="ATT")$coeftable["ATT",]
+  a <- rbind(aggregate(f, agg=c(pre="year::-[2-8]:")), aggregate(f, agg=c(post05="year::[0-5]:")), aggregate(f, agg=c(post610="year::(?:[6-9]|10):")))
+  rownames(a) <- c("pre","post05","post610")
+  pre <- a
+  ncoh <- d %>% filter(cohort<10000) %>% distinct(Country, cohort) %>% count(cohort)
+  list(ct=ct[, outcome:=o][, thr:=thr], att=agg, pre=pre, n=n_distinct(d$Country), treated=sum(ncoh$n), cohorts=ncoh, nobs=nobs(f))
+}
+res <- list()
+for (o in c("nearshore","nearshore_finfish")) for (thr in c(120, 90, 150)) {
+  r <- run_es(o, thr); res[[paste(o,thr)]] <- r
+  cat(sprintf("\n== %s, event = first year with >= %d heatwave days | %d countries (%d ever treated), n=%d\n", o, thr, r$n, r$treated, r$nobs))
+  cat(sprintf("   average post-event effect (ATT): %.3f (se %.3f, p=%.3f)\n", r$att[1], r$att[2], r$att[4]))
+  cat(sprintf("   average of years -8..-2: %.3f (p=%.3f) | years 0..5: %.3f (p=%.3f) | years 6..10: %.3f (p=%.3f)\n", r$pre["pre",1], r$pre["pre",4], r$pre["post05",1], r$pre["post05",4], r$pre["post610",1], r$pre["post610",4]))
+  if (thr==120) { cat("   cohorts (first 120+ year: countries):", paste(sprintf("%d:%d", r$cohorts$cohort, r$cohorts$n), collapse=" "), "\n"); print(r$ct[, .(k, b=round(b,3), se=round(se,3), p=round(p,3))]) }
+}
+es <- rbindlist(lapply(res, `[[`, "ct")); fwrite(es, file.path(fin, "results_event_study.csv"))
+# Figure: main specification (120 days)
+pd <- es[thr==120][, outcome := factor(outcome, levels=c("nearshore","nearshore_finfish"), labels=c("Nearshore catch (all species)","Reef and coastal finfish"))]
+g <- ggplot(pd, aes(k, b)) +
+  geom_hline(yintercept=0, colour="#666666", linewidth=0.4) +
+  geom_vline(xintercept=-0.5, colour="#666666", linewidth=0.4, linetype="22") +
+  geom_ribbon(aes(ymin=b-1.96*se, ymax=b+1.96*se), fill="#257de0", alpha=0.16) +
+  geom_line(colour="#257de0", linewidth=0.8) +
+  geom_point(colour="#257de0", fill="#257de0", size=2.4, shape=21, stroke=0.6) +
+  facet_wrap(~outcome, nrow=1) +
+  scale_x_continuous(breaks=seq(-8,10,2), labels=function(x) x) +
+  labs(x="Years relative to a country's first 120+ day marine heatwave", y="Change in log catch vs. year before",
+       title="Nearshore catch before and after the first extreme marine heatwave",
+       subtitle="Sun-Abraham event study, 102 tropical countries (nearshore) / 85 (finfish); country and region-by-year fixed effects; 95% CI, clustered by country",
+       caption="Baseline: year -1. Never-treated countries (no 120+ day year by 2023) are the comparison group. Event window -8 to +10 years.") +
+  theme_minimal(base_size=11) +
+  theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(), panel.grid.major.y=element_line(colour="#e6e6e6", linewidth=0.3),
+        strip.text=element_text(face="bold", colour="#191919", hjust=0), plot.title=element_text(face="bold", colour="#191919"),
+        plot.subtitle=element_text(colour="#666666", size=9), plot.caption=element_text(colour="#666666", size=8, hjust=0),
+        axis.text=element_text(colour="#666666"), axis.title=element_text(colour="#191919"), plot.background=element_rect(fill="#ffffff", colour=NA))
+ggsave(file.path(fin, "fig_event_study_first_extreme_heatwave.png"), g, width=10, height=4.6, dpi=200)
+cat("\nsaved figure\n")
+
+```
