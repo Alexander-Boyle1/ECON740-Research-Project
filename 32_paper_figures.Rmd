@@ -100,8 +100,8 @@ ld[, bin := cut(rx, quantile(rx, seq(0,1,length.out=11)), include.lowest=TRUE)]
 b <- ld[, .(x=mean(rx), y=mean(ry), n=.N), by=bin]
 p <- ggplot(ld, aes(rx, ry*100)) + geom_hline(yintercept=0, colour=MUTED, linewidth=0.4) + geom_point(colour=BLUE, alpha=0.25, size=1.8) +
   geom_smooth(method="lm", se=FALSE, colour=ORANGE, linewidth=0.8, formula=y~x) + geom_point(data=b, aes(x, y*100), colour=BLUE, size=3) +
-  labs(title="Faster-warming coasts lost more nearshore catch", subtitle=wrap(sprintf("Change 1995-2004 to 2014-2023, within ocean region; %d countries. Slope: %.0f%% per 30 extra heatwave days a year (p = %.3f)",
-       nrow(ld), coef(f)[1]*100, pvalue(f)[1])), x="Change in heatwave days per year (relative to region average)", y="Change in nearshore catch (%, log points x100)",
+  labs(title="Faster-warming coasts lost more nearshore catch", subtitle=wrap(sprintf("Change 1995-2004 to 2014-2023, within ocean region; %d countries. Slope: %.2f log points (%.0f%%) per 30 extra heatwave days a year (p = %.3f)",
+       nrow(ld), coef(f)[1], (exp(coef(f)[1])-1)*100, pvalue(f)[1]), 95), x="Change in heatwave days per year (relative to region average)", y="Change in catch (log points x 100)",
        caption=wrap("Light dots: countries. Dark dots: averages within ten equal-sized groups. Association across countries, not a causal estimate.", 130)) + theme_paper
 save(p, "fig4_long_difference.png")
 
