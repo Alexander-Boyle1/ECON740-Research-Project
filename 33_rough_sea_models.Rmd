@@ -1,0 +1,61 @@
+---
+title: "Rough-sea days: fishing effort channel and El Nino weather control"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17, 24, 26 and 30 first. Rough day = daily maximum wave height > 2.5 m or wind > 10 m/s
+# at the near-coast EEZ points (country average of days per year).
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+nino <- fread(file=file.path(raw,"nino34_annual.csv")); rough <- fread(file=file.path(raw,"rough_sea_country_year_global.csv"))
+rain <- fread(file=file.path(raw,"rain_country_year_global.csv")); hits <- fread(file=file.path(raw,"hits_global.csv"))
+w <- mhw %>% left_join(nino, by="year") %>% left_join(reg, by="Country") %>% left_join(rough, by=c("Country","year")) %>%
+  left_join(rain, by=c("Country","year")) %>% left_join(hits, by=c("Country","year")) %>% mutate(hit64=coalesce(hit64,0)) %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z), r=rough_days/30, rl=shift(rough_days)/30,
+  rw=rough_wave_days/30, rd=rough_wind_days/30, rain_l=shift(rain_z), cl=shift(hit64)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl), !is.na(rl)) %>% mutate(y=log(catch)) %>% as.data.table()
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+cat(sprintf("Rough days per year: mean %.0f, SD %.0f; within-country SD %.0f; corr with heatwave days %.2f\n", mean(w$rough_days, na.rm=TRUE), sd(w$rough_days, na.rm=TRUE),
+  sd(w[, rough_days - mean(rough_days, na.rm=TRUE), by=Country]$V1, na.rm=TRUE), cor(w$rough_days, w$mhw_days, use="complete.obs")))
+
+```
+
+```{r S1 Does El Nino change sea state?}
+
+for (fe in c("Country + year", "Country + region^year")) {
+  a <- feols(as.formula(paste("r ~ Z |", fe)), w[year>=1983], cluster=~Country)
+  b <- feols(as.formula(paste("rw ~ Z |", fe)), w[year>=1983], cluster=~Country)
+  cat(sprintf("%-22s rough days (per 30) on predicted heat: %s | wave days: %s\n", fe, fmt(a,"Z"), fmt(b,"Z")))
+}
+
+```
+
+```{r S2 Rough seas and catch (effort channel), and the El Nino result with sea-state controls}
+
+res <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna","total_marine")) { d <- panel(o)
+  a <- feols(y ~ r + rl | Country + region^year, d, cluster=~Country)
+  b <- feols(y ~ r + rl + h + hl | Country + region^year, d, cluster=~Country)
+  c0 <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  c1 <- feols(y ~ r + rl | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  c2 <- feols(y ~ r + rl + rain_z + rain_l + hit64 + cl | Country + year | h + hl ~ Z + Zl, d[!is.na(rain_l)], cluster=~Country)
+  res[[o]] <- data.table(outcome=o, countries=uniqueN(d$Country), rough_now=fmt(a,"r"), rough_last=fmt(a,"rl"), heat_last_with_rough=fmt(b,"hl"),
+    elnino_heat_now=fmt(c0,"fit_h"), elnino_with_rough=fmt(c1,"fit_h"), elnino_with_all_weather=fmt(c2,"fit_h"))
+}
+res <- rbindlist(res); fwrite(res, file.path(fin,"results_rough_sea.csv")); print(t(res))
+
+```
