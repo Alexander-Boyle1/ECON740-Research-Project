@@ -325,3 +325,45 @@ Script: `16_long_differences.Rmd`. Per 30 heatwave days, nearshore catch:
 - Relative food price (food CPI / general CPI): −0.2% per 30 heatwave days last year (p = 0.49, Caribbean), −0.1% pooled (n.s.); after 120+ day heatwaves −1% (n.s.). Food CPI itself +0.9–1.0% (p = 0.13–0.38). Nothing survives trends or shows in the placebo.
 - **Insulation holds for prices too:** neither national food quantities (section 14) nor national food prices respond to marine heat shocks.
 - Limitation: the index covers all food; FAO doesn't publish fish prices. A local fish-price response (e.g. fresh reef fish in fishing towns) could still exist and wouldn't show up here.
+
+---
+
+## 17. Global tropical panel (30 Nov 2026)
+
+Scripts: `17_global_data.py`, `18_global_models.Rmd`. Sample: **130 tropical coastal countries and territories** (median |latitude| of near-coast EEZ points ≤ 30°), 17,047 EEZ grid points within 200 km of a coastline (Marine Regions coastlines, which include small islands; NOAA's land mask misses atolls). Heatwaves computed with the same definition and code as notebook cell 9 (the vectorised version reproduces the Caribbean file exactly). Fixed effects: country + ocean-region-by-year (7 regions). Only Bermuda (32°N) of the earlier 53 falls outside the tropical rule.
+
+### Year-to-year shocks and the threshold
+| Nearshore catch (102 countries) | Estimate |
+|---|---|
+| Linear, last year per 30 days | −0.046 (p = 0.033; bootstrap 0.040) |
+| Last year 30–60 / 60–120 days | +0.01 / −0.095 (both n.s.) |
+| **Last year 120+ days** | **−0.309 (p = 0.002; bootstrap 0.004)**; reef finfish −0.268 (p = 0.008) |
+| Leave one ocean region out | −0.22 to −0.37 every time; without the Caribbean/W. Atlantic −0.34 (p = 0.007) |
+| Two-year persistence | lag 2 of 120+: −0.20 (p = 0.055); finfish −0.26 (p = 0.007) |
+
+**But the year-to-year threshold fails the placebo:** next year's 120+ heatwave "predicts" this year's catch as strongly (−0.31, p = 0.003; finfish −0.17, p = 0.047). Country trends shrink it to −0.09 (n.s.). Before 2010 there are only 33 country-years with 120+ days even globally (no effect); after 2010 −0.16 (p = 0.034) for nearshore, n.s. for finfish. **Reading:** the timing of individual hot years does not cleanly identify a shock effect; the threshold pattern largely reflects countries that are both heating up and losing catch over time. Total catch shows nothing.
+
+### Long run (Burke–Emerick), the most robust result
+| Nearshore catch, per 30 heatwave days | Estimate | Countries |
+|---|---|---|
+| Short run (annual, now + lag) | −0.098 (p = 0.014) | 102 |
+| 5-year averages | −0.198 (p = 0.011) | 102 |
+| **Long difference 1995–04 → 2014–23** | **−0.366 (p = 0.008)** | 99 |
+| Long difference 1985–99 → 2009–23 | −0.450 (p = 0.046) | 94 |
+
+- **Pre-trend check passes for nearshore:** earlier catch change (1985–94 → 1995–2004) does not predict later warming (−0.10, p = 0.43); controlling for it: −0.39 (p = 0.009). It fails for reef finfish (placebo −0.26, p = 0.027). Shellfish is noisy; total catch and total ex tuna show nothing at any horizon.
+- **Reading:** across tropical countries, faster-warming coastal waters went with larger declines in nearshore catch, growing with the horizon (no sign of adaptation) and not explained by earlier declines. The identifying variation is cross-country differences in warming, so unobserved post-2004 country trends coinciding with warming remain the main caveat.
+
+### Insulation (fish supply, diets, prices; 94–105 countries)
+- National fish supply per person, fish protein, animal and total protein, total kcal and relative food prices **do not fall after heat anywhere**, including in the most self-supplied countries (Myanmar, Senegal, Bangladesh, Tanzania, Pakistan, Mauritania, Cambodia, Sierra Leone, India, Guinea).
+- In import-dependent countries fish supply per person *rises* slightly after heat (+1.9%, p = 0.023; imports +2.3%, p = 0.11), and the self-supplied difference is −2.1% (p = 0.052), so self-supplied countries see roughly zero change. Production falls more where fish is a bigger share of the diet (−0.017 per SD, p = 0.045). Nothing reaches total protein or calories.
+- **Reading:** national food supply is insulated from marine heat even where people feed themselves from their own waters: nearshore catch is a small slice of total fish supply in most countries. The welfare costs are local and distributional.
+
+### Fishers (119 countries)
+- No average effect of heat on marine fisher numbers. Tourism interaction in the same direction as the Caribbean but weak (lag 2 × tourism −0.028, p = 0.084, 39 countries with good series; n.s. with official values only).
+
+### Implications for the paper
+1. Lead with the **long-run result**: warming and nearshore decline across 99 tropical countries, robust to the pre-trend check, larger than short-run effects (no adaptation).
+2. Report the **threshold** (−30% after 120+ day heatwaves) as descriptive, consistent across regions, but say clearly that the year-to-year version fails a placebo and is not identified separately from trends.
+3. **Insulation:** national diets and prices don't move, globally.
+4. **Costs are local:** fishers and communities; the tourism-exit and policy findings (parrotfish bans, FADs) remain suggestive.

@@ -1,8 +1,8 @@
 # ECON740 Research Project
 
 How ocean shocks (marine heatwaves, hurricanes, waves, wind) affect fish catch in
-Caribbean and other small island economies (stage 1), and fish trade and fish
-supply (stage 2). See `PROJECT_NOTES.md` for findings so far.
+Caribbean and other small island economies and in 130 tropical coastal countries
+(stage 1), and fish trade, fish supply, diets and food prices (stage 2). See `PROJECT_NOTES.md` for findings so far.
 
 ## Where things live
 
@@ -35,6 +35,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 14 | `14_policy_data.py` (Python) | FAO capture (from 05), FAO employment (downloaded), `data/parrotfish_policy.csv` | Raw Data: `diversification_2000_2009.csv`, `fishers_panel.csv`, `parrotfish_policy.csv` |
 | 15 | `15_policy_models.Rmd` | steps 5, 8, 12, 14 | `Final Data/results_diversification.csv` + printed results |
 | 16 | `16_long_differences.Rmd` | step 5 outputs | `Final Data/results_long_differences.csv` |
+| 17 | `17_global_data.py` (Python) | Marine Regions EEZs + coastlines, NOAA OISST, IBTrACS, FAO (downloaded by the script; re-uses 05 and 10) | Raw Data: `coords_tropical_nearcoast.csv`, `country_region_global.csv`, `mhw_country_year_global.csv`, `hits_global.csv`; Final Data: `fish_<outcome>_global*.csv`, `trade_panel_global.csv`, `fish_supply_panel_global.csv` |
+| 18 | `18_global_models.Rmd` | steps 8, 10, 14, 17 | Final Data: `results_global_catch.csv`, `results_global_insulation.csv`, `results_global_long_differences.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.

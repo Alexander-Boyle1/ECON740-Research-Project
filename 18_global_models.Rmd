@@ -1,0 +1,180 @@
+---
+title: "Global tropical panel: thresholds, insulation, long differences, fishers"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 05, 08, 10, 14 and 17_global_data.py first. Sample: 130 tropical coastal countries
+# (near-coast EEZ points). Fixed effects: country + ocean-region-by-year.
+# See PROJECT_NOTES.md section 17.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+```
+
+```{r G1 Thresholds and insulation}
+
+# G1: catch response to heatwave days and heatwave-size bins (wild bootstrap for the lag and
+# the 120+ bin), trends, placebo, cyclone control, island interaction, cumulative intensity.
+# G2: insulation - fish supply, diets and food prices, by pre-2010 import dependence and
+# fish share of the diet.
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+hits <- fread(file=file.path(raw,"hits_global.csv"))
+island <- unique(c(fread(file.path(fin,"fish_total_marine_1980_2023.csv"))$Country, fread(file=file.path(raw,"coords_sids_tier1.csv"))$Country, fread(file=file.path(raw,"coords_sids_tier2.csv"))$Country,
+  "Bahrain","Bonaire, Sint Eustatius and Saba","Curaçao","Sri Lanka","Madagascar","Philippines","Indonesia","Taiwan Province of China","Timor-Leste","Papua New Guinea","Singapore","Brunei Darussalam"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+w <- mhw %>% left_join(hits, by=c("Country","year")) %>% left_join(reg, by="Country") %>% mutate(hit64=coalesce(hit64,0)) %>% arrange(Country,year) %>% group_by(Country) %>%
+  mutate(m=mhw_days/30, ml=lag(mhw_days)/30, mf=lead(mhw_days)/30, hl=lag(hit64), cum_l1=lag(mhw_cum_int), bin=cut(lag(mhw_days), c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+"))) %>% ungroup() %>% mutate(t=year-2000, island=Country %in% island)
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+wcb <- function(d, fml, test, B=499) { set.seed(67420); f <- feols(fml, d, cluster=~Country, notes=FALSE); d <- d[obs(f),]; t0 <- coef(f)[test]/se(f)[test]
+  rest <- setdiff(names(coef(f)), test); fr <- feols(as.formula(paste("y ~", paste(rest, collapse="+"), "| Country + region^year")), d, notes=FALSE)
+  g <- match(d$Country, unique(d$Country)); w6 <- c(-sqrt(1.5),-1,-sqrt(.5),sqrt(.5),1,sqrt(1.5))
+  tb <- replicate(B, { d$y <- fitted(fr) + sample(w6, max(g), TRUE)[g]*resid(fr); f2 <- feols(fml, d, cluster=~Country, notes=FALSE, warn=FALSE); coef(f2)[test]/se(f2)[test] }); mean(abs(tb) >= abs(t0)) }
+cat("=== G1. Catch: thresholds and checks (Country + region-by-year FE, 1983-2023) ===\n")
+g1 <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna","total_marine")) {
+  d <- lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(w, by=c("Country","year")) %>% filter(!is.na(ml)) %>% mutate(y=log(catch))
+  f1 <- feols(y ~ m + ml | Country + region^year, d, cluster=~Country)
+  f2 <- feols(y ~ m + i(bin, ref="0-30") | Country + region^year, d, cluster=~Country)
+  f3 <- feols(y ~ m + ml | Country[t] + region^year, d, cluster=~Country)
+  f4 <- feols(y ~ m + ml + mf | Country + region^year, d, cluster=~Country)
+  f5 <- feols(y ~ m + ml + hit64 + hl | Country + region^year, d, cluster=~Country)
+  f6 <- feols(y ~ m + ml + ml:island | Country + region^year, d, cluster=~Country)
+  f7 <- feols(y ~ scale(cum_l1) | Country + region^year, d %>% filter(!is.na(cum_l1)), cluster=~Country)
+  bl <- if (o %in% c("nearshore","nearshore_finfish")) sprintf("%.3f / %.3f", wcb(d, y ~ m + ml | Country + region^year, "ml"), wcb(d %>% mutate(b120=as.integer(bin=="120+"), b60=as.integer(bin=="60-120"), b30=as.integer(bin=="30-60")), y ~ m + b30 + b60 + b120 | Country + region^year, "b120")) else ""
+  g1[[o]] <- data.table(outcome=o, countries=n_distinct(d$Country), n=nobs(f1), heat_now=fmt(f1,"m"), heat_lag=fmt(f1,"ml"), boot_p_lag_bin120=bl,
+    bin_30_60=fmt(f2,"bin::30-60"), bin_60_120=fmt(f2,"bin::60-120"), bin_120=fmt(f2,"bin::120+"), lag_trends=fmt(f3,"ml"), lead=fmt(f4,"mf"),
+    lag_with_hits=fmt(f5,"ml"), lag_x_island=fmt(f6,"ml:islandTRUE"), cum_intensity=fmt(f7,"scale(cum_l1)"))
+}
+g1 <- rbindlist(g1); fwrite(g1, file.path(fin,"results_global_catch.csv")); print(t(g1))
+cat("\n=== G2. Insulation: does heat reduce fish supply / diets where countries feed themselves? ===\n")
+fb <- fread(file.path(fin,"fish_supply_panel_global.csv")); diet <- fread(file.path(fin,"food_total_panel.csv")); prices <- fread(file.path(fin,"food_prices_panel.csv"))
+pre <- fb[year %in% 2000:2009, .(imp_dep = sum(aquatic_imp_kt,na.rm=TRUE)/sum(aquatic_supply_kt,na.rm=TRUE), fish_kgcap=mean(aquatic_kgcap,na.rm=TRUE)), by=Country] %>%
+  left_join(diet[year %in% 2000:2009, .(fish_share=mean(fish_share_animal_protein,na.rm=TRUE)), by=Country], by="Country") %>%
+  mutate(imp_dep=pmin(imp_dep, 1.5), self_supplied = as.integer(imp_dep < median(imp_dep, na.rm=TRUE)), Zi=(imp_dep-mean(imp_dep,na.rm=TRUE))/sd(imp_dep,na.rm=TRUE), Zf=(fish_share-mean(fish_share,na.rm=TRUE))/sd(fish_share,na.rm=TRUE))
+g2 <- list()
+for (y in c("aquatic_kgcap","aquatic_prod_kt","aquatic_imp_kt","fish_protein","animal_protein","total_protein","total_kcal","food_rel_price")) {
+  src <- if (y %in% names(fb)) fb else if (y %in% names(diet)) diet else prices
+  d <- w %>% inner_join(src %>% select(any_of(c("Country","year","fbs_method", y))), by=c("Country","year")) %>% left_join(pre, by="Country") %>%
+    filter(year>=1983, year<=2023, !is.na(ml), !is.na(.data[[y]]), .data[[y]]>0) %>% mutate(y=log(.data[[y]]))
+  idfe <- if ("fbs_method" %in% names(d)) "Country^fbs_method" else "Country"
+  f1 <- feols(as.formula(paste("y ~ m + ml |", idfe, "+ region^year")), d, cluster=~Country)
+  f2 <- feols(as.formula(paste("y ~ m + ml + ml:self_supplied |", idfe, "+ region^year")), d, cluster=~Country)
+  f3 <- feols(as.formula(paste("y ~ m + ml + ml:Zi |", idfe, "+ region^year")), d, cluster=~Country)
+  f4 <- feols(as.formula(paste("y ~ m + ml + ml:Zf |", idfe, "+ region^year")), d, cluster=~Country)
+  f5 <- feols(as.formula(paste("y ~ m + i(bin, ref='0-30') + i(bin, self_supplied, ref='0-30') |", idfe, "+ region^year")), d, cluster=~Country)
+  g2[[y]] <- data.table(outcome=y, countries=n_distinct(d$Country), heat_lag_all=fmt(f1,"ml"), lag_import_dependent=fmt(f2,"ml"), lag_x_self_supplied=fmt(f2,"ml:self_supplied"),
+    lag_x_import_dep_SD=fmt(f3,"ml:Zi"), lag_x_fish_diet_share_SD=fmt(f4,"ml:Zf"), bin120_x_self=fmt(f5,"bin::120+:self_supplied"))
+}
+g2 <- rbindlist(g2); fwrite(g2, file.path(fin,"results_global_insulation.csv")); print(t(g2))
+cat("\nImport dependence 2000-09 (imports / domestic fish supply), quartiles:\n"); print(quantile(pre$imp_dep, c(.1,.25,.5,.75,.9), na.rm=TRUE))
+cat("Most self-supplied:", paste(head(pre %>% filter(!is.na(imp_dep)) %>% arrange(imp_dep) %>% pull(Country), 12), collapse=", "), "\n")
+
+```
+
+```{r G1b Threshold checks}
+
+# Placebo with next-year bins, country trends, persistence (two lags), pre/post-2010,
+# leave one ocean region out, excluding the Caribbean region.
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+cutb <- function(v) cut(v, c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+"))
+w <- mhw %>% left_join(reg, by="Country") %>% arrange(Country,year) %>% group_by(Country) %>%
+  mutate(m=mhw_days/30, b_now=cutb(mhw_days), b_lag=cutb(lag(mhw_days)), b_lead=cutb(lead(mhw_days)), b_lag2=cutb(lag(mhw_days,2))) %>% ungroup() %>% mutate(t=year-2000)
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "   n/a"}
+for (o in c("nearshore","nearshore_finfish")) {
+  d <- lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(w, by=c("Country","year")) %>% filter(!is.na(b_lag)) %>% mutate(y=log(catch))
+  cat(sprintf("\n===== %s (%d countries) =====\n", o, n_distinct(d$Country)))
+  f0 <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") | Country + region^year, d, cluster=~Country)
+  cat("this-year 120+:", fmt(f0,"b_now::120+"), "| last-year 120+:", fmt(f0,"b_lag::120+"), "\n")
+  f1 <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") + i(b_lead, ref="0-30") | Country + region^year, d %>% filter(!is.na(b_lead)), cluster=~Country)
+  cat("PLACEBO with next-year bins: last-year 120+", fmt(f1,"b_lag::120+"), "| NEXT-year 120+", fmt(f1,"b_lead::120+"), "| next-year 60-120", fmt(f1,"b_lead::60-120"), "\n")
+  f2 <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") | Country[t] + region^year, d, cluster=~Country)
+  cat("with country trends: last-year 120+", fmt(f2,"b_lag::120+"), "| this-year 120+", fmt(f2,"b_now::120+"), "\n")
+  f3 <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") + i(b_lag2, ref="0-30") | Country + region^year, d %>% filter(!is.na(b_lag2)), cluster=~Country)
+  cat("persistence: lag1 120+", fmt(f3,"b_lag::120+"), "| lag2 120+", fmt(f3,"b_lag2::120+"), "\n")
+  for (pr in list(c(1983,2009), c(2010,2023))) {
+    dd <- d %>% filter(year>=pr[1], year<=pr[2]); n120 <- sum(dd$b_lag=="120+")
+    f <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") | Country + region^year, dd, cluster=~Country)
+    cat(sprintf("period %d-%d: last-year 120+ %s (country-years with 120+: %d) | 60-120 %s\n", pr[1], pr[2], fmt(f,"b_lag::120+"), n120, fmt(f,"b_lag::60-120")))
+  }
+  lo <- sapply(unique(d$region), function(r) { f <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") | Country + region^year, d %>% filter(region!=r), cluster=~Country, notes=FALSE); coef(f)["b_lag::120+"] })
+  cat("leave one region out (last-year 120+):", paste(sprintf("%s %.3f", unique(d$region), lo), collapse=" | "), "\n")
+  dn <- d %>% filter(region != "Caribbean/WAtl")
+  f4 <- feols(y ~ i(b_now, ref="0-30") + i(b_lag, ref="0-30") | Country + region^year, dn, cluster=~Country)
+  cat(sprintf("excluding the Caribbean / W. Atlantic region (%d countries): last-year 120+ %s\n", n_distinct(dn$Country), fmt(f4,"b_lag::120+")))
+}
+
+```
+
+```{r G3 Long differences}
+
+# Short run vs 5-year averages vs long differences (Burke and Emerick), with the
+# earlier-catch-change control and placebo.
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+fmt <- function(f,v) sprintf("%6.3f (se %.3f, p=%.3f)", coef(f)[v], se(f)[v], pvalue(f)[v])
+res <- list()
+for (o in c("nearshore","nearshore_finfish","nearshore_shellfish","total_ex_tuna","total_marine")) {
+  d <- lc(o) %>% filter(Country %in% usable(o), catch>0) %>% inner_join(mhw %>% select(Country,year,mhw_days), by=c("Country","year")) %>% left_join(reg, by="Country")
+  da <- d %>% arrange(Country,year) %>% group_by(Country) %>% mutate(m=mhw_days/30, ml=lag(mhw_days)/30) %>% ungroup() %>% filter(year>=1983, !is.na(ml))
+  fa <- feols(log(catch) ~ m + ml | Country + region^year, da, cluster=~Country); V <- vcov(fa)[c("m","ml"),c("m","ml")]
+  b <- sum(coef(fa)[c("m","ml")]); s <- sqrt(sum(V))
+  res[[length(res)+1]] <- data.table(outcome=o, horizon="short run (annual, now+lag)", estimate=sprintf("%6.3f (se %.3f, p=%.3f)", b, s, 2*pt(-abs(b/s), fixest::degrees_freedom(fa,"t"))), countries=n_distinct(da$Country), pretrend_check="")
+  d5 <- d %>% filter(year>=1984, year<=2023) %>% mutate(per=floor((year-1984)/5)) %>% group_by(Country,region,per) %>% summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=4)
+  f5 <- feols(lc ~ m | Country + region^per, d5, cluster=~Country)
+  res[[length(res)+1]] <- data.table(outcome=o, horizon="medium (5-yr averages)", estimate=fmt(f5,"m"), countries=n_distinct(d5$Country), pretrend_check="")
+  for (pp in list(list(a=1985:1994, e=1995:2004, l=2014:2023, lab="long diff 1995-04 -> 2014-23"), list(a=NULL, e=1985:1999, l=2009:2023, lab="long diff 1985-99 -> 2009-23"))) {
+    ld <- d %>% mutate(p=case_when(year %in% pp$e~"e", year %in% pp$l~"l", (!is.null(pp$a)) & year %in% pp$a ~ "a")) %>% filter(!is.na(p)) %>%
+      group_by(Country,region,p) %>% summarise(lc=mean(log(catch)), m=mean(mhw_days)/30, n=n(), .groups="drop") %>% filter(n>=ceiling(0.7*length(pp$e))) %>%
+      pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e)
+    fl <- feols(dlc ~ dm | region, ld, vcov="hetero")
+    chk <- ""
+    if (!is.null(pp$a)) { lq <- ld %>% filter(!is.na(lc_a)) %>% mutate(pre=lc_e-lc_a)
+      f1 <- feols(dlc ~ dm + pre | region, lq, vcov="hetero"); f2 <- feols(pre ~ dm | region, lq, vcov="hetero")
+      chk <- sprintf("same sample %s | + earlier change %s | placebo %s (n=%d)", fmt(feols(dlc ~ dm | region, lq, vcov="hetero"),"dm"), fmt(f1,"dm"), fmt(f2,"dm"), nrow(lq)) }
+    res[[length(res)+1]] <- data.table(outcome=o, horizon=pp$lab, estimate=fmt(fl,"dm"), countries=nrow(ld), pretrend_check=chk)
+  }
+}
+r <- rbindlist(res); fwrite(r, file.path(fin,"results_global_long_differences.csv")); print(r[, .(outcome, horizon, estimate, countries)], nrows=100)
+cat("\nPre-trend checks (long diff 1995-04 -> 2014-23):\n"); for (i in which(r$pretrend_check!="")) cat(r$outcome[i], ":", r$pretrend_check[i], "\n")
+
+```
+
+```{r G4 Fishers}
+
+# Marine fishers (FAO employment) on heat, and heat x tourism dependence.
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+emp <- fread(file=file.path(raw,"fishers_panel.csv")); wb <- fread(file=file.path(raw,"wb_panel.csv"))
+tdep <- wb[year %in% 2005:2009, .(tour=mean(tour_exp_share,na.rm=TRUE)), by=Country]
+q <- emp[year>=1995, .(off=mean(official_share,na.rm=TRUE), nd=uniqueN(marine)), by=Country]
+d0 <- mhw %>% left_join(reg, by="Country") %>% inner_join(emp, by=c("Country","year")) %>% arrange(Country,year) %>% group_by(Country) %>%
+  mutate(m=mhw_days/30, ml=lag(mhw_days)/30, ml2=lag(mhw_days,2)/30, mf=lead(mhw_days)/30) %>% ungroup() %>% left_join(q, by="Country") %>% left_join(tdep, by="Country") %>%
+  filter(marine>0, !is.na(ml2), year>=1997) %>% mutate(ly=log(marine), T=(tour-mean(tour,na.rm=TRUE))/sd(tour,na.rm=TRUE), t=year-2000)
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+for (qual in c("all series","good series (>=50% official, >=10 distinct values)","official values only")) {
+  d <- d0; if (qual!="all series") d <- d %>% filter(off>=0.5, nd>=10); if (qual=="official values only") d <- d %>% filter(official_share>=0.99)
+  f1 <- feols(ly ~ m + ml + ml2 | Country + region^year, d, cluster=~Country)
+  f2 <- feols(ly ~ m + ml + ml2 + mf | Country + region^year, d %>% filter(!is.na(mf)), cluster=~Country)
+  f3 <- feols(ly ~ m + ml + ml2 | Country[t] + region^year, d, cluster=~Country)
+  dt <- d %>% filter(!is.na(T)); f4 <- feols(ly ~ m + ml + ml2 + ml:T + ml2:T | Country + region^year, dt, cluster=~Country)
+  f5 <- feols(ly ~ m + ml + ml2 + ml:T + ml2:T + mf + mf:T | Country + region^year, dt %>% filter(!is.na(mf)), cluster=~Country)
+  cat(sprintf("\n== %s | %d countries, n=%d\n  heat now %s | lag1 %s | lag2 %s\n  placebo lead %s | trends: lag1 %s lag2 %s\n  x tourism (%d countries): lag1 x T %s | lag2 x T %s | placebo lead x T %s\n",
+    qual, n_distinct(d$Country), nobs(f1), fmt(f1,"m"), fmt(f1,"ml"), fmt(f1,"ml2"), fmt(f2,"mf"), fmt(f3,"ml"), fmt(f3,"ml2"), n_distinct(dt$Country), fmt(f4,"ml:T"), fmt(f4,"ml2:T"), fmt(f5,"mf:T")))
+}
+
+```
