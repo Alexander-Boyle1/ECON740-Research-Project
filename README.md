@@ -32,6 +32,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 11 | `11_trade_models.Rmd` | step 5 and 10 outputs | Final Data: `results_imports.csv`, `results_exports.csv`, `results_fish_supply.csv` |
 | 12 | `12_mpa_data.py` (Python) | WDPA (Protected Planet), World Bank WGI (downloaded by the script) | Raw Data: `mpa_country_year.csv`, `gov_eff.csv` |
 | 13 | `13_mpa_models.Rmd` | step 5, 8 and 12 outputs | `Final Data/results_mpa.csv` |
+| 14 | `14_policy_data.py` (Python) | FAO capture (from 05), FAO employment (downloaded), `data/parrotfish_policy.csv` | Raw Data: `diversification_2000_2009.csv`, `fishers_panel.csv`, `parrotfish_policy.csv` |
+| 15 | `15_policy_models.Rmd` | steps 5, 8, 12, 14 | `Final Data/results_diversification.csv` + printed results |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
@@ -76,4 +78,5 @@ Their EEZ grid points (`coords_sids_tier*.csv`) follow the same rules as
   step 6 flags countries whose nearshore series is unusable.
 - Waves and wind (ERA5) cover the Caribbean only, so the long 1983–2023 panel and the
   SIDS models use heatwaves and hurricane hits without waves and wind.
+- `data/parrotfish_policy.csv` is hand-coded from FAO Fisheries and Aquaculture Circular No. 1240 (Harms-Tuohy 2021), Table A2.
 - `old/` holds earlier scripts kept for reference; they are not part of the current workflow.

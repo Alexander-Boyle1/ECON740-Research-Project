@@ -259,3 +259,31 @@ Scripts: `12_mpa_data.py`, `13_mpa_models.Rmd`. Hypothesis: better-protected or 
 **Limitations specific to this test:** MPAs aren't randomly placed; WDPA records designation, not enforcement ("paper parks"); no-take area is mostly unreported; area share is dominated by large offshore reserves; 15–41 countries; 4 moderators × 2 outcomes × 2 samples × 2 control sets = 32 interaction tests.
 
 **What would make this test sharper:** MPA coverage of **coral reef area** (overlay WDPA polygons with a reef map such as the Allen Coral Atlas or the UNEP-WCMC global coral reef layer), enforcement or protection level from MPAtlas, and MPA *changes* over time (event-study around new reserves).
+
+---
+
+## 13. Policy and resilience beyond MPAs (30 Nov 2026)
+
+Scripts: `14_policy_data.py`, `15_policy_models.Rmd`, `data/parrotfish_policy.csv`. Caribbean focus. Heat per 30 heatwave days.
+
+**Literature takeaways.** Ecological studies of MPAs and heatwaves are mixed and almost never look at catch. Resilience in fisheries comes from flexibility, rights, learning and responsive governance rather than from protection alone. Fisheries economists use before/after designs around policies and stress that fishing effort moves rather than disappears (Lynham and coauthors). The Caribbean offers dated policies aimed at reef resilience (parrotfish bans) and adaptation tools (moored FADs, parametric insurance COAST, shock-responsive social protection).
+
+### B. Diversification as insurance: little support
+- Total catch does not respond to heat for the average country, and pre-2010 portfolio measures (nearshore share, reef share incl. unidentified fish, diversity index, offshore share) don't change that. The test has little power: the expected difference is ~1.5% per 30 days.
+- Sharper version: does catch shift toward pelagics after heat? On average no; pelagic catch also tends to fall after heat. Where FAD-type pelagic fisheries already existed (misc. pelagic share 2000–09), the pelagic/nearshore ratio rises after heat: +0.098 per SD (p = 0.054; wild bootstrap p = 0.008), no_breaks +0.059 (p = 0.016; bootstrap p = 0.16). It survives income/governance controls, holds in 2010–2023, and every leave-one-out estimate is positive. **But** the placebo lead × FAD is also positive (p = 0.03–0.07) and country trends remove it in the main sample. Reading: *consistent with FAD-enabled adaptation, not robust*.
+
+### A. Parrotfish bans: right direction, not distinguishable from chance
+- Bans in the sample: Bermuda 1993, Belize 2009, Turks and Caicos 2011, Aruba 2017, Dominican Republic 2017–2020 (temporary), Saint Vincent 2019. Regulations: Dominica 2004, Cuba 2011, Puerto Rico 2012, Antigua 2013, Martinique and Saint Martin 2019. Source: FAO Circular 1240, Table A2.
+- Reef finfish: without a ban, heat lag −0.096 (p = 0.02); after a full ban the heat effect is offset (+0.113, p = 0.040), net ≈ 0, as the herbivore-resilience hypothesis predicts. **Randomization inference p = 0.19**; with country trends +0.078 (p = 0.13). Counting regulations too: no difference.
+- Direct effect of bans on catch: negative but not significant (RI p = 0.27–0.37).
+- Event study shows **pre-trends**: catch was falling before bans, so governments adopted bans in response to declines and timing is not random.
+- Literature on effectiveness is mixed: Belize parrotfish biomass recovered; the Dominican Republic's did not; compliance is a recurring problem (Aruba reports non-compliance).
+
+### C. Fishers and tourism: suggestive exit channel
+- FAO marine fisher numbers (1995–2024): no average heat effect (small, positive, n.s.).
+- In tourism-dependent economies (tourism receipts / exports, 2005–09), fisher numbers fall two years after heat: −0.036 per SD (p = 0.001; 7 Caribbean countries with good series), −0.032 (p = 0.011; 15 countries pooled). Weaker with official values only (Caribbean −0.016 n.s.; pooled −0.052, p = 0.08).
+- Together with the earlier hint that tourism economies lose more reef finfish after heat (−0.20, p = 0.047), this suggests part of the catch drop is **fishers leaving for other work**, not only reef damage. That matters for welfare: lower catch may coexist with stable household income.
+- Data caveat: FAO fisher counts are often estimated or flat (Cayman reports one value for 30 years; Barbados two).
+
+### Overall reading for the paper
+No policy measure robustly shrinks the heatwave effect, which is unsurprising with ~20 Caribbean countries. But three patterns all point the same way and are worth reporting as suggestive evidence with clear caveats: herbivore protection (parrotfish bans), adaptation through offshore FAD fisheries, and exit to tourism. Policy discussion can bring in what we couldn't test: parametric insurance (COAST: Grenada, Saint Lucia since 2019; Anguilla, Barbados, Saint Vincent, Turks and Caicos later) and shock-responsive social protection.

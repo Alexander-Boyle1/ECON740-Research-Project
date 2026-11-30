@@ -1,0 +1,207 @@
+---
+title: "Policy and resilience: diversification, parrotfish bans, fishers and tourism"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 05, 08, 10, 12 and 14_policy_data.py first. Caribbean focus; heat in raw units
+# (heatwave days / 30; m = this year, ml = last year). See PROJECT_NOTES.md section 13.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+```
+
+```{r B1 Diversification and total catch}
+
+# B. Does a diversified catch portfolio (2000-2009) shrink the heatwave effect on TOTAL
+# catch? Moderators: nearshore share, reef_broad (nearshore + unidentified), diversity
+# (1 - HHI), offshore share. Mechanism check: nearshore catch itself should respond
+# the same everywhere. Note: low power (the expected interaction is ~1.5% per 30 days).
+
+ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+mhw <- fread(file=file.path(raw,"mhw_country_year.csv")); div <- fread(file=file.path(raw,"diversification_2000_2009.csv"))
+ge <- fread(file=file.path(raw,"gov_eff.csv")); wb <- fread(file=file.path(raw,"wb_panel.csv"))
+pts <- fread(file=file.path(raw,"swh_coordinates.csv"))[, .(leez=log(.N)), by=Country]
+pre <- div %>% mutate(reef_broad = near_share + unident_share) %>%
+  left_join(ge[year %in% 2005:2009, .(gov=mean(gov_eff,na.rm=TRUE)), by=Country], by="Country") %>%
+  left_join(wb[year %in% 2005:2009, .(lgdp=mean(log(gdppc),na.rm=TRUE)), by=Country], by="Country") %>% left_join(pts, by="Country")
+load_catch <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_carib_1980_2023.csv")),check.names=FALSE) %>%
+  pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) load_catch(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>%
+  summarise(ok= sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+z <- function(v) (v-mean(v,na.rm=TRUE))/sd(v,na.rm=TRUE)
+w <- mhw %>% filter(Country %in% ctry) %>% arrange(Country,year) %>% group_by(Country) %>% mutate(ml=lag(mhw_days)/30, m=mhw_days/30) %>% ungroup()
+wcb <- function(d, fml, test, B=999) { set.seed(67420)
+  f <- feols(fml, d, cluster=~Country, notes=FALSE); d <- d[obs(f),]; t0 <- coef(f)[test]/se(f)[test]
+  rest <- setdiff(names(coef(f)), test)
+  fr <- feols(as.formula(paste("ly ~", paste(rest, collapse="+"), "| Country + year")), d, notes=FALSE)
+  g <- match(d$Country, unique(d$Country)); wb6 <- c(-sqrt(1.5),-1,-sqrt(.5),sqrt(.5),1,sqrt(1.5))
+  tb <- replicate(B, { d$ly <- fitted(fr) + sample(wb6, max(g), TRUE)[g]*resid(fr); f2 <- feols(fml, d, cluster=~Country, notes=FALSE, warn=FALSE); coef(f2)[test]/se(f2)[test] })
+  mean(abs(tb) >= abs(t0)) }
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+res <- list()
+for (o in c("total_marine","total_ex_tuna","nearshore")) for (smp in c("main","no_breaks")) for (mod in c("near_share","reef_broad","diversity","offshore_share")) {
+  d <- load_catch(o) %>% filter(Country %in% usable(o), catch>0, year>=1983, !(smp=="no_breaks" & Country %in% c("Belize","Saint Kitts and Nevis","Saint Vincent and the Grenadines"))) %>%
+    inner_join(w, by=c("Country","year")) %>% filter(!is.na(ml)) %>% left_join(pre, by="Country") %>%
+    mutate(ly=log(catch), Z=z(.data[[mod]]), G=z(gov), Y=z(lgdp), E=z(leez), t=year-2000)
+  f1 <- feols(ly ~ m + ml + ml:Z | Country + year, d, cluster=~Country, notes=FALSE)
+  dc <- d %>% filter(!is.na(G),!is.na(Y))
+  f2 <- feols(ly ~ m + ml + ml:Z + ml:G + ml:Y + ml:E | Country + year, dc, cluster=~Country, notes=FALSE)
+  f3 <- feols(ly ~ m + ml + ml:Z | Country[t] + year, d, cluster=~Country, notes=FALSE)
+  bp <- if (o!="nearshore" && smp=="main") sprintf("%.3f", wcb(d, ly ~ m + ml + ml:Z | Country + year, "ml:Z")) else ""
+  res[[length(res)+1]] <- data.table(outcome=o, sample=smp, moderator=mod, heat_lag=fmt(f1,"ml"), interaction=fmt(f1,"ml:Z"), boot_p=bp,
+    with_controls=fmt(f2,"ml:Z"), n_ctrl=n_distinct(dc$Country), with_trends=fmt(f3,"ml:Z"), n=nobs(f1), countries=n_distinct(d$Country))
+}
+r <- rbindlist(res); fwrite(r, file.path(fin, "results_diversification.csv")); print(r, nrows=100)
+
+```
+
+```{r B2 Switching toward pelagics}
+
+# B (sharper version). After heat, does catch composition shift toward offshore pelagics
+# (the adaptation moored FADs enable), especially where FAD-type fisheries already
+# existed (misc. pelagic share 2000-09)? Outcome: log(pelagic / nearshore).
+
+ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+mhw <- fread(file=file.path(raw,"mhw_country_year.csv")); div <- fread(file=file.path(raw,"diversification_2000_2009.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_carib_1980_2023.csv")),check.names=FALSE) %>%
+  pivot_longer(-c(Country,Unit), names_to="year", values_to=o) %>% mutate(year=as.integer(year)) %>% select(-Unit)
+d0 <- lc("nearshore") %>% left_join(lc("offshore_pelagic"), by=c("Country","year")) %>% left_join(lc("nearshore_finfish"), by=c("Country","year")) %>%
+  filter(Country %in% ctry) %>% inner_join(mhw %>% select(Country,year,mhw_days), by=c("Country","year")) %>%
+  arrange(Country,year) %>% group_by(Country) %>% mutate(ml=lag(mhw_days)/30, m=mhw_days/30, mf=lead(mhw_days)/30) %>% ungroup() %>%
+  filter(year>=1983, !is.na(ml)) %>% left_join(div %>% select(Country, misc_pelagic_share, offshore_share), by="Country") %>%
+  mutate(pel_share = offshore_pelagic/(offshore_pelagic+nearshore), lratio=log(offshore_pelagic)-log(nearshore), t=year-2000,
+         Zf=(misc_pelagic_share-mean(misc_pelagic_share,na.rm=TRUE))/sd(misc_pelagic_share,na.rm=TRUE),
+         bin=cut(lag(mhw_days), c(-1,30,60,120,400), labels=c("0-30","30-60","60-120","120+")))
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+for (smp in c("main","no_breaks")) {
+  d <- d0 %>% filter(!(smp=="no_breaks" & Country %in% c("Belize","Saint Kitts and Nevis","Saint Vincent and the Grenadines")))
+  dp <- d %>% filter(offshore_pelagic>0); dr <- d %>% filter(offshore_pelagic>0, nearshore>0)
+  f1 <- feols(log(offshore_pelagic) ~ m + ml | Country + year, dp, cluster=~Country)
+  f2 <- feols(lratio ~ m + ml | Country + year, dr, cluster=~Country)
+  f3 <- feols(pel_share ~ m + ml | Country + year, dr, cluster=~Country)
+  f4 <- feols(lratio ~ m + ml | Country[t] + year, dr, cluster=~Country)
+  f5 <- feols(lratio ~ m + ml + mf | Country + year, dr, cluster=~Country)
+  f6 <- feols(lratio ~ m + ml + ml:Zf | Country + year, dr, cluster=~Country)
+  f7 <- feols(log(offshore_pelagic) ~ m + i(bin, ref="0-30") | Country + year, dp, cluster=~Country)
+  cat(sprintf("\n== %s (%d countries) ==\n", smp, n_distinct(dr$Country)))
+  cat("log pelagic catch:           now", fmt(f1,"m"), " lag", fmt(f1,"ml"), "\n")
+  cat("  120+ bin (pelagic):        ", fmt(f7,"bin::120+"), " 60-120", fmt(f7,"bin::60-120"), "\n")
+  cat("log(pelagic/nearshore):      now", fmt(f2,"m"), " lag", fmt(f2,"ml"), "\n")
+  cat("pelagic share (level):       now", fmt(f3,"m"), " lag", fmt(f3,"ml"), "\n")
+  cat("  ratio + country trends:    lag", fmt(f4,"ml"), "\n")
+  cat("  ratio placebo:             lag", fmt(f5,"ml"), " lead", fmt(f5,"mf"), "\n")
+  cat("  ratio x FAD-type capacity (misc pelagic share 2000-09):", fmt(f6,"ml:Zf"), "\n")
+}
+cat("\n=== Robustness for ratio x FAD-type capacity (no_breaks unless noted) ===\n")
+ge <- fread(file=file.path(raw,"gov_eff.csv")); wb <- fread(file=file.path(raw,"wb_panel.csv"))
+pre <- ge[year %in% 2005:2009, .(gov=mean(gov_eff,na.rm=TRUE)), by=Country] %>% full_join(wb[year %in% 2005:2009, .(lgdp=mean(log(gdppc),na.rm=TRUE)), by=Country], by="Country")
+zz <- function(v) (v-mean(v,na.rm=TRUE))/sd(v,na.rm=TRUE)
+for (smp in c("main","no_breaks")) {
+  dr <- d0 %>% filter(!(smp=="no_breaks" & Country %in% c("Belize","Saint Kitts and Nevis","Saint Vincent and the Grenadines")), offshore_pelagic>0, nearshore>0) %>% left_join(pre, by="Country") %>% mutate(G=zz(gov), Y=zz(lgdp))
+  fb <- feols(lratio ~ m + ml + ml:Zf | Country + year, dr, cluster=~Country)
+  ft <- feols(lratio ~ m + ml + ml:Zf | Country[t] + year, dr, cluster=~Country)
+  fp <- feols(lratio ~ m + ml + mf + ml:Zf + mf:Zf | Country + year, dr, cluster=~Country)
+  dc <- dr %>% filter(!is.na(G),!is.na(Y)); fc <- feols(lratio ~ m + ml + ml:Zf + ml:G + ml:Y | Country + year, dc, cluster=~Country)
+  fn <- feols(log(nearshore) ~ m + ml + ml:Zf | Country + year, dr, cluster=~Country)
+  fo <- feols(log(offshore_pelagic) ~ m + ml + ml:Zf | Country + year, dr, cluster=~Country)
+  f10 <- feols(lratio ~ m + ml + ml:Zf | Country + year, dr %>% filter(year>=2010), cluster=~Country)
+  lo <- sapply(unique(dr$Country), function(c) coef(feols(lratio ~ m + ml + ml:Zf | Country + year, dr %>% filter(Country!=c), notes=FALSE))["ml:Zf"])
+  # wild bootstrap
+  set.seed(67420); dd <- dr[obs(fb),]; t0 <- coef(fb)["ml:Zf"]/se(fb)["ml:Zf"]; fr <- feols(lratio ~ m + ml | Country + year, dd, notes=FALSE)
+  g <- match(dd$Country, unique(dd$Country)); w6 <- c(-sqrt(1.5),-1,-sqrt(.5),sqrt(.5),1,sqrt(1.5))
+  tb <- replicate(999, { dd$y <- fitted(fr) + sample(w6, max(g), TRUE)[g]*resid(fr); f <- feols(y ~ m + ml + ml:Zf | Country + year, dd, cluster=~Country, notes=FALSE, warn=FALSE); coef(f)["ml:Zf"]/se(f)["ml:Zf"] })
+  cat(sprintf("\n-- %s --\nbaseline %s | wild bootstrap p=%.3f\n+ country trends %s\nplacebo: lag x FAD %s, lead x FAD %s\n+ heat x gov + heat x GDP %s (%d countries)\nsplit: nearshore x FAD %s | pelagic x FAD %s\n2010-2023 only %s\nleave-one-out range %.3f to %.3f (min when dropping %s)\n",
+    smp, fmt(fb,"ml:Zf"), mean(abs(tb)>=abs(t0)), fmt(ft,"ml:Zf"), fmt(fp,"ml:Zf"), fmt(fp,"mf:Zf"), fmt(fc,"ml:Zf"), n_distinct(dc$Country),
+    fmt(fn,"ml:Zf"), fmt(fo,"ml:Zf"), fmt(f10,"ml:Zf"), min(lo), max(lo), names(which.min(abs(lo)))))
+}
+
+```
+
+```{r A Parrotfish bans}
+
+# A. Parrotfish bans (FAO Circular 1240, Table A2) as a staggered natural experiment.
+# Direct effect of the policy on reef finfish / nearshore catch, and whether the heat
+# effect is smaller after the policy (ml:post). Randomization inference shuffles policy
+# timing across countries. Event study (Sun-Abraham) checks pre-trends.
+
+ctry <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+mhw <- fread(file=file.path(raw,"mhw_country_year.csv")); pol <- fread(file=file.path(raw,"parrotfish_policy.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_carib_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+mk <- function(o, def) {
+  lc(o) %>% filter(Country %in% ctry, Country %in% usable(o), catch>0) %>% inner_join(mhw %>% select(Country,year,mhw_days), by=c("Country","year")) %>%
+    arrange(Country,year) %>% group_by(Country) %>% mutate(ml=lag(mhw_days)/30, m=mhw_days/30) %>% ungroup() %>% filter(year>=1983, !is.na(ml)) %>%
+    left_join(pol %>% filter(policy %in% def) %>% select(Country, year_start, year_end), by="Country") %>%
+    mutate(post = as.integer(!is.na(year_start) & year >= year_start & (is.na(year_end) | year <= year_end)), ly=log(catch))
+}
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+ri <- function(d, B=999) { # randomization inference: shuffle ban timing across countries
+  set.seed(67420); tr <- d %>% distinct(Country, year_start, year_end); obs <- coef(feols(ly ~ m + ml + post + ml:post | Country + year, d, notes=FALSE))
+  sims <- replicate(B, { p <- tr; idx <- sample(nrow(p)); p$year_start <- tr$year_start[idx]; p$year_end <- tr$year_end[idx]
+    dd <- d %>% select(-year_start,-year_end,-post) %>% left_join(p, by="Country") %>% mutate(post=as.integer(!is.na(year_start) & year>=year_start & (is.na(year_end)|year<=year_end)))
+    cf <- tryCatch(coef(feols(ly ~ m + ml + post + ml:post | Country + year, dd, notes=FALSE, warn=FALSE)), error=function(e) c(post=NA, `ml:post`=NA)); cf[c("post","ml:post")] })
+  c(post=mean(abs(sims["post",]) >= abs(obs["post"]), na.rm=TRUE), int=mean(abs(sims["ml:post",]) >= abs(obs["ml:post"]), na.rm=TRUE)) }
+for (o in c("nearshore_finfish","nearshore")) for (def in list(c("ban"), c("ban","regulation"))) {
+  d <- mk(o, def); lab <- paste(def, collapse="+")
+  tre <- d %>% filter(!is.na(year_start)) %>% distinct(Country) %>% pull()
+  f1 <- feols(ly ~ m + ml + post | Country + year, d, cluster=~Country)
+  f2 <- feols(ly ~ m + ml + post + ml:post | Country + year, d, cluster=~Country)
+  f3 <- feols(ly ~ m + ml + post + ml:post | Country[year] + year, d, cluster=~Country)
+  r <- ri(d)
+  cat(sprintf("\n== %s | policy = %s | treated in sample (%d): %s | %d countries, n=%d\n", o, lab, length(tre), paste(tre, collapse=", "), n_distinct(d$Country), nobs(f1)))
+  cat("  direct effect of policy (post):   ", fmt(f1,"post"), " | RI p =", sprintf("%.3f", r["post"]), "\n")
+  cat("  heat lag (no policy):             ", fmt(f2,"ml"), "\n")
+  cat("  heat lag x post-policy:           ", fmt(f2,"ml:post"), " | RI p =", sprintf("%.3f", r["int"]), "\n")
+  cat("  heat lag x post, country trends:  ", fmt(f3,"ml:post"), "\n")
+}
+# event study for direct effect (full bans, finfish), Sun-Abraham
+d <- mk("nearshore_finfish", "ban") %>% mutate(cohort = ifelse(is.na(year_start), 10000, year_start))
+es <- feols(ly ~ m + ml + sunab(cohort, year, bin.rel = list("-6"=-20:-6, "6"=6:40)) | Country + year, d %>% filter(Country != "Dominican Republic"), cluster=~Country)
+cat("\nEvent study (Sun-Abraham), full bans, reef finfish, years relative to ban (excl. temporary DR ban):\n"); print(round(coeftable(es)[grepl("year::", rownames(coeftable(es))), c(1,4)], 3))
+
+```
+
+```{r C Fishers and tourism}
+
+# C. Do heatwaves change the number of marine fishers (FAO employment, 1995+), and does
+# that differ in tourism-dependent economies (tourism receipts / exports, 2005-09)?
+# Quality filters: all series; series >= 50% official with >= 10 distinct values;
+# official values only.
+
+carib <- unique(readRDS(file.path(fin,"coords.rds"))$Country)
+indian <- c("Maldives","Mauritius","Seychelles","Comoros","Reunion","Mayotte")
+mhw <- rbindlist(list(fread(file=file.path(raw,"mhw_country_year.csv"))[Country %in% carib][, grp:="carib"],
+  fread(file=file.path(raw,"mhw_country_year_sids_tier1.csv"))[, grp:="sids_tier1"], fread(file=file.path(raw,"mhw_country_year_sids_tier2.csv"))[, grp:="sids_tier2"]))
+emp <- fread(file=file.path(raw,"fishers_panel.csv")); wb <- fread(file=file.path(raw,"wb_panel.csv"))
+tdep <- wb[year %in% 2005:2009, .(tour=mean(tour_exp_share,na.rm=TRUE), lgdp=mean(log(gdppc),na.rm=TRUE)), by=Country]
+q <- emp[year>=1995, .(off=mean(official_share,na.rm=TRUE), nd=uniqueN(marine)), by=Country]
+d0 <- mhw %>% inner_join(emp, by=c("Country","year")) %>% arrange(grp,Country,year) %>% group_by(grp,Country) %>%
+  mutate(m=mhw_days/30, ml=lag(mhw_days)/30, ml2=lag(mhw_days,2)/30, mf=lead(mhw_days)/30) %>% ungroup() %>%
+  left_join(q, by="Country") %>% left_join(tdep, by="Country") %>% filter(marine>0, !is.na(ml), year>=1996) %>%
+  mutate(id=paste(grp,Country), region=ifelse(grp=="carib"|Country %in% c("Cabo Verde","Sao Tome and Principe"),"Atlantic",ifelse(Country %in% indian,"Indian","Pacific")),
+         ly=log(marine), T=(tour-mean(tour,na.rm=TRUE))/sd(tour,na.rm=TRUE), t=year-2000)
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else ""}
+for (sn in c("carib","all")) for (qual in c("all series","good series (>=50% official, >=10 distinct values)","official values only")) {
+  d <- d0 %>% filter(sn=="all" | grp=="carib")
+  if (qual!="all series") d <- d %>% filter(off>=0.5, nd>=10)
+  if (qual=="official values only") d <- d %>% filter(official_share>=0.99)
+  yfe <- if (sn=="all") "region^year" else "year"
+  f1 <- feols(as.formula(paste("ly ~ m + ml + ml2 | id +", yfe)), d, cluster=~id)
+  f2 <- feols(as.formula(paste("ly ~ m + ml + ml2 + mf | id +", yfe)), d, cluster=~id)
+  f3 <- feols(as.formula(paste("ly ~ m + ml + ml2 | id[t] +", yfe)), d, cluster=~id)
+  dt <- d %>% filter(!is.na(T)); f4 <- feols(as.formula(paste("ly ~ m + ml + ml2 + ml:T + ml2:T | id +", yfe)), dt, cluster=~id)
+  cat(sprintf("\n== %s | %s | %d countries, n=%d\n", sn, qual, n_distinct(d$id), nobs(f1)))
+  cat("  heat now", fmt(f1,"m"), "| lag1", fmt(f1,"ml"), "| lag2", fmt(f1,"ml2"), "\n")
+  cat("  placebo lead", fmt(f2,"mf"), "| with trends: lag1", fmt(f3,"ml"), "lag2", fmt(f3,"ml2"), "\n")
+  cat(sprintf("  x tourism dependence (%d countries): lag1 x T %s | lag2 x T %s\n", n_distinct(dt$id), fmt(f4,"ml:T"), fmt(f4,"ml2:T")))
+}
+
+```
