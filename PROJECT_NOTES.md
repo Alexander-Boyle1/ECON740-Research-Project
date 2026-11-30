@@ -1,0 +1,213 @@
+# Project notes: marine heatwaves and island fisheries
+
+*Status as of 30 Nov 2026. Covers everything done so far on the catch (fish production) outcome, before moving on to imports.*
+
+---
+
+## 1. Question and design
+
+**Question.** Do ocean shocks (marine heatwaves, hurricanes, waves, wind) reduce fish catch in small island economies, and if so, through what channel?
+
+**Main model** (two-way fixed effects, OLS):
+
+$$\ln(\text{Catch}_{it}) = \beta_1 \text{MHW}_{it} + \beta_2 \text{MHW}_{i,t-1} + \alpha_i + \gamma_t + \varepsilon_{it}$$
+
+- $i$ = country, $t$ = year. $\alpha_i$ = country fixed effects (permanent differences: size, fleet, reporting habits). $\gamma_t$ = year fixed effects (anything hitting the whole region in a year: prices, COVID, basin-wide warm years). In pooled samples with other oceans: year effects by ocean region.
+- MHW = marine heatwave days per year (NOAA OISST daily, Hobday definition: 5+ days above the 90th percentile for that calendar day, 1982–2011 baseline), averaged over the country's EEZ grid points.
+- Standard errors clustered by country; wild cluster bootstrap (Webb weights) for the key terms because there are only ~20–40 clusters.
+- **Identification:** heatwave timing is weather, so it is plausibly as good as random once country and year effects are removed. The comparison is: in a given year, did countries with more heatwave days than usual catch less than usual, relative to countries with fewer? (Dell, Jones & Olken 2014 is the standard reference.)
+
+**Models** (all log catch, country + year FE, clustered by country):
+
+| Model | Variables | Where |
+|---|---|---|
+| c1–c7 | waves, storm days, max wind, wind components, SST anomaly, lags (c3 = original baseline) | script 03 |
+| h3 | heat-stress degree-months (now + lag) | script 04 |
+| d1 | direct hurricane hits, 64 kt+ within 150 km (now + lag) | script 04 |
+| f1 | h3 + d1 + waves + wind | script 04 |
+| **m1** | **heatwave days (now + lag)** | script 04 (main) |
+| **f2** | **m1 + hurricane hits + waves + wind** | script 04 (main) |
+| h2 | m1 + hurricane hits, no waves/wind | scripts 06, 07 (long panel; ERA5 waves/wind only built for 2010–2023 Caribbean) |
+
+---
+
+## 2. Data built in this session
+
+| Item | Source | Notes |
+|---|---|---|
+| Heatwave file, Caribbean | NOAA OISST daily, re-downloaded 1982–2023 | **No missing days.** Identical to the Drive file (max change 3 days in any country-year), so the "1992–98 / 2021–23 gaps" note was out of date. |
+| Catch files | FAO FishStat global capture, 2026.1.0 release | Script reproduces the original nearshore / offshore / total files to within 0.03 t. The species-group split is now documented in the README. |
+| New catch outcomes | same | nearshore finfish, nearshore shellfish, nearshore broad (+ unidentified fish), total minus tuna |
+| 26 new island economies | Marine Regions EEZs, OISST, IBTrACS (all basins), FAO | Tier 1: 16 island states (Pacific, Indian Ocean, West Africa). Tier 2: 10 island territories. EEZ points built with the same rules as the Caribbean file (verified: rebuilds all 1,316 Caribbean points). |
+| Coral bleaching stress | NOAA Coral Reef Watch, degree heating weeks, 1985–2023 | Matches known events (2005, 2010, 2023). |
+| Sargassum | NOAA NCEI 0190272 (USF), July coverage maps 2011–2018 | Big years 2015 and 2018. No country-level data after 2018. |
+| Lionfish arrival | GBIF records, Caribbean | Year of 3rd record used as "established" (2006–07 Bahamas → ~2014–16 southern Caribbean). |
+| Economy | World Bank API | GDP per capita, tourism receipts and share of exports, remittances. Missing for French territories and a few small islands. |
+
+All code is on GitHub (branch `claude/confident-tesla-of983t`): `05_extensions_data.py`, `06_robustness_and_extensions.Rmd`, `07_sids_models.Rmd`, `08_confounders_data.py`, `09_confounder_checks.Rmd`. **The data files these scripts produce are not on your Google Drive yet:** run 05 and 08 on your laptop (or ask me to upload the files).
+
+---
+
+## 3. Main findings
+
+### 3.1 Headline: heat lowers nearshore catch the following year
+
+| Sample | Effect of last year's heatwaves (per SD ≈ 60–70 days) | p | bootstrap p |
+|---|---|---|---|
+| m1, Caribbean 2010–2023 | −0.092 | 0.015 | 0.021 |
+| m1, no_breaks sample | −0.116 | 0.002 | 0.003 |
+| f2 (adds hurricanes, waves, wind) | −0.089 | 0.016 | 0.019 |
+| m1, Caribbean 1983–2023 | −0.080 | 0.011 | |
+
+- In words: about **8–12% less nearshore catch the year after** a year with ~60–70 more heatwave days than usual. Per 30 heatwave days: about −4%.
+- **No same-year effect.** The lag fits biology: heat → coral bleaching and habitat loss → fewer reef fish the next season.
+- **Nothing** for offshore pelagic, total marine, total minus tuna, or broad nearshore. Aggregating species groups hides the effect.
+- Hurricanes, waves and wind are not significant once heat is in the model and barely change the heat coefficient.
+
+### 3.2 The effect is a threshold, driven by extreme heatwaves
+
+Effect of last year's heatwave size, relative to a mild year (0–30 days):
+
+| | 30–60 days | 60–120 days | **120+ days** |
+|---|---|---|---|
+| Caribbean, nearshore | +5% (n.s.) | −9% (n.s.) | **−18% (p = 0.015)** |
+| All 41 countries, nearshore | +2% | −15% (n.s.) | **−32% (p = 0.022)** |
+| All 33 countries, reef finfish | −3% | −12% (n.s.) | **−34% (p = 0.018)** |
+
+- **Cumulative intensity** (°C × days) predicts losses best (p = 0.003); peak temperature alone does not. Duration matters, as in coral biology.
+- Coral Reef Watch's bleaching measure (DHW) does **not** predict catch and does not absorb the heatwave effect (the heat coefficient actually grows when DHW is added). Heatwave *duration* is the better predictor.
+
+### 3.3 Reef finfish versus shellfish
+
+| | Lag effect | With country trends | Placebo (next year's heat) |
+|---|---|---|---|
+| All nearshore | −0.092 (p = 0.015) | −0.033 (p = 0.38) ✗ | −0.06 (p = 0.17) |
+| **Reef finfish** | **−0.166 (p = 0.055)** | **−0.094 (p = 0.051)** ✓ | **−0.008 (p = 0.86)** ✓ |
+| Shellfish (conch, lobster, crab) | −0.093 (p = 0.044) | −0.032 (p = 0.49) ✗ | −0.095 (p = 0.10) ⚠ |
+
+- The **finfish** effect is larger, partly survives country trends, and passes the placebo test: the pattern a real biological effect should show.
+- **Shellfish** carry the trend problem. Conch is quota- and closure-managed (Jamaica's conch catch goes 3,750 t → 0 → 1,955 t; Bahamas conch 5,273 t → 1,024 t), so shellfish catch partly reflects management and long-run overfishing.
+
+### 3.4 Adding 26 other island economies
+
+| Sample | Nearshore lag | Reef finfish lag |
+|---|---|---|
+| SIDS alone (tier 1 or 1+2) | −0.05 to −0.07, n.s. | −0.04 to 0.00, n.s. |
+| **Caribbean + tier 1 (34 / 26 countries)** | −0.108 (p = 0.072) | **−0.159 (p = 0.016)** |
+| **All three groups (41 / 33)** | −0.093 (p = 0.10) | **−0.106 (p = 0.047)** |
+
+- SIDS alone are too noisy: few countries with usable nearshore data, and FAO reef catch for the Pacific is badly reported.
+- Pooled, the finfish effect holds and passes the placebo test.
+- The new countries did **not** provide extreme pre-2010 heatwaves. 1998 was moderate by this definition (Maldives 70 days, Palau 92). The only extreme pre-2009 heatwave in all 51 countries is the **2005 eastern Caribbean** event.
+
+---
+
+## 4. Robustness evidence
+
+### Survives ✓
+| Check | Result |
+|---|---|
+| Wild cluster bootstrap | p = 0.003–0.021 |
+| Use 2009 heat for the 2010 lag (keeps all 14 years) | −0.088 (p = 0.022) |
+| Drop countries with unreliable nearshore series | −0.090 (p = 0.024) |
+| Drop repeated or straight-line (filled-in) values | −0.088 (p = 0.009) |
+| **Drop FAO-imputed values** (status "I") | −0.040 per 30 days, unchanged; finfish 2010–23 −0.091 (p = 0.040) |
+| Leave one country out | always −0.068 to −0.103 |
+| no_breaks sample | −0.114 (p = 0.003) |
+| Control for hurricane hits | unchanged |
+| **Bleaching (DHW)** | heat effect unchanged or larger |
+| **Sargassum** (2010–2018) | heat −0.037 with or without sargassum |
+| **Coral disease (SCTLD)**, 2010–2018 only (before it reached the Caribbean) | −0.037 (p = 0.040), same as with later years |
+| **Lionfish** (established / years since arrival) | heat unchanged (−0.050 to −0.060) |
+| **Management:** drop conch-dominated countries (Jamaica, Puerto Rico, Saint Kitts and Nevis, Saint Lucia, Turks and Caicos) | −0.042 per 30 days (p = 0.004) |
+
+### Does not survive / warning signs ✗
+| Check | Result | Reading |
+|---|---|---|
+| **Country-specific linear trends** | −0.03 to −0.04, n.s. (all samples) | Effect may partly reflect slow co-movement: countries warming fastest (Cuba, Jamaica, Bahamas, Turks and Caicos, Haiti) also lost catch, while the eastern Caribbean barely warmed and gained catch. Could also be over-controlling with short panels. Finfish survives better (p ≈ 0.05). |
+| **1983–2009 only** | ≈ 0 | Extreme heatwaves are almost all after 2009 (99 vs 15 country-years with 120+ days), so "threshold" and "something changed after 2010" can't be separated. Finfish per-day slope is similar before and after 2010 (difference n.s.), which favors the threshold reading. |
+| **Placebo**, all nearshore | lead −0.06 (p = 0.17); lag drops to p ≈ 0.13 | Borderline; clean for finfish. |
+| **1983–2018 sample** (dropping 2019–23) | −0.012 (n.s.) | Losing 2019–2023 removes many extreme heatwaves; 2010–2018 alone still shows the effect, so SCTLD is not the explanation. |
+
+### Other variables' own effects (independent of heat)
+- **Lionfish:** catch about 6% lower per year since establishment (p ≈ 0.05). It supports part of the "catch was falling anyway" story without removing the heat effect.
+- **Sargassum:** no effect on finfish; positive for shellfish (probably noise).
+- **Economy:** the World Bank sample is smaller (1995+, ~17 countries), and the heat effect is already insignificant there *before* controls. GDP and tourism controls don't change it. Heat × tourism-dependent for finfish: −0.20 (p = 0.047, only 8 countries), meaning more-touristic islands lose more finfish after heat. Interesting but fragile.
+
+---
+
+## 5. Where we stand
+
+**Defensible claim:**
+> Across 41 island economies, extreme marine heatwaves (120+ days) are followed by roughly a one-third drop in nearshore catch the next year, concentrated in reef finfish. Moderate heatwaves show no effect. The finfish effect survives controls for hurricanes, bleaching stress, sargassum, coral disease timing, lionfish, conch management and FAO imputation, and passes a placebo test. The aggregate nearshore effect is sensitive to country-specific trends, and because extreme heatwaves are concentrated after 2010, a threshold effect cannot be fully separated from other post-2010 changes.
+
+---
+
+## 6. Limitations
+
+1. **Few clusters** (22–41 countries): low power, inference relies on bootstrap.
+2. **Short effective variation:** the identifying extreme events are almost all 2010–2023.
+3. **Trend sensitivity:** country-specific trends remove most of the aggregate effect.
+4. **Catch ≠ fish stocks.** No effort data (boats, trips, fishers), so biology and fisher behavior can't be separated.
+5. **FAO data quality** (see §8): imputation, estimates, flag-state attribution, unidentified species.
+6. **Nearshore/offshore split is a judgment call** by ISSCAAP group (herrings are often coastal; small boats also troll for tuna).
+7. **Waves and wind** only exist for the Caribbean 2010–2023, so the long and pooled panels drop them (they never mattered in the short panel).
+8. **Heatwave baseline is fixed** (1982–2011), so heatwave days trend upward with warming. That's standard (Hobday), but it links "heatwave" and "trend".
+9. **Many tests:** report the number of coefficients and emphasize consistency, not single p-values.
+10. **Small check samples:** sargassum (2011–2018), economy (1995+, missing territories) and the tourism interaction (8–10 countries) are underpowered.
+
+---
+
+## 7. Gaps not yet filled
+
+- **SCTLD country dates:** AGRRA and UNEP pages refuse automated access. Tested only by sample cut-off (before mid-2018). A country-by-year disease indicator from AGRRA would be better.
+- **Management data:** no CITES conch quota or closure dates collected; tested only by dropping conch-dominated countries and the finfish/shellfish split.
+- **Fleet size and fishers:** FAO fleet statistics and fisheries employment were not pulled. They would directly test "catch was falling anyway".
+- **Sargassum after 2018:** no country-level product found for 2019–2023.
+- **Waves and wind for 1983–2009 and for the SIDS:** needs ERA5 downloads on your laptop (Copernicus key).
+- **FAO status flags:** the imputation check was run here but is not yet in the repo scripts.
+- **Bootstrap p-values** for the new samples (SIDS pooled, finfish) not yet computed.
+- **Data files on Drive:** the outputs of scripts 05 and 08 need to be generated or uploaded.
+
+---
+
+## 8. Is FAO the best catch source?
+
+**Why FAO is still the right main source:** it's official, consistent across all 51 countries, covers 1950–2023, has species detail (which made the finfish/shellfish split possible), is fully reproducible from a public download, and is what most fisheries economics papers use.
+
+**Its weaknesses, shown in our data:**
+- **Imputation is rising.** FAO fills gaps when countries don't report (status code "I"). In Caribbean nearshore catch, imputed tonnes rose from **4% (1983–2009) to 16% (2010–2023)**; for SIDS tier 1, from 14% to **45%**. British Virgin Islands and Haiti are 100% imputed in 2010–2023, Suriname 76%, Grenada 62%, Antigua 53%. Imputed values are mostly carried forward, so they flatten real shocks toward zero. *Our result survives dropping them.*
+- **Flag-state attribution:** catch is credited to the boat's country, not to where it was caught. This is why Pacific "total catch" is mostly tuna and unrelated to local ocean conditions.
+- **Small-scale catch is under-reported**, and much reef catch is "marine fishes not identified", especially in the Pacific.
+- **Repeated values** (20% of year-to-year changes in 2010–2023) and **reporting breaks** (Belize, Saint Kitts, Saint Vincent).
+
+**Alternatives:**
+
+| Source | What it adds | Drawbacks |
+|---|---|---|
+| **Sea Around Us** (reconstructed catch) | Catch **by EEZ** (fixes flag-state), split into **artisanal, subsistence, industrial**, includes unreported catch | Reconstruction smooths and interpolates (can hide year-to-year shocks); ends around 2019; built partly from FAO |
+| **National / CRFM statistics** | Closer to the source; some countries publish landings by species or site | Inconsistent across countries; hand collection |
+| **Global Fishing Watch** | Satellite-tracked fishing **effort** by EEZ, 2012+ | Mostly industrial vessels; little small-scale reef fishing |
+| **RFMO tuna data** (WCPFC, ICCAT, IOTC) | Tuna catch by area / EEZ | Tuna only |
+| **FAO fleet and employment** | Number of vessels and fishers | Sparse, also imputed |
+
+**Recommendation:** keep FAO as the main source, add the FAO status-flag filter to the main scripts, and use **Sea Around Us artisanal catch by EEZ (1983–2019)** as the key robustness check. If the effect appears in artisanal catch by EEZ, both the flag-state and the under-reporting critiques are answered.
+
+---
+
+## 9. Points to discuss in the paper
+
+- **Threshold:** only extreme heatwaves matter, which ties into coral bleaching thresholds and the fact that extreme heatwaves are becoming common.
+- **Finfish versus shellfish:** where the effect is biological (reef fish) versus management-driven (conch, lobster).
+- **Geography:** the northwest Caribbean warmed fastest and lost catch; the eastern Caribbean barely warmed.
+- **Measurement:** aggregate "total catch" hides real effects; how catch is classified matters.
+- **Data quality as a finding in itself:** rising FAO imputation means official statistics increasingly can't see shocks.
+- **Policy:** MPAs and reef protection, conch and lobster management, lionfish control, parametric insurance (CCRIF; COAST covers fisheries in Grenada and Saint Lucia), and the trade buffer (next stage).
+
+---
+
+## 10. Next stage: imports as the outcome
+
+- **Question:** after a heatwave cuts local catch, do island economies import more fish (consumption smoothing), and who can't (food security)?
+- **Data:** FAO FishStat trade (fish imports by country, quantity and value), same server as the catch data. Optionally UN Comtrade or BACI for trading partners, and FAO Food Balance Sheets for fish supply per person.
+- **Design:** same model, imports as the outcome, plus heterogeneity by pre-period trade openness or tourism dependence.
