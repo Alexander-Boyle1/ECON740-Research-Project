@@ -1,0 +1,92 @@
+---
+title: "Stacked event study: isolated extreme marine heatwaves vs. calm neighbours"
+output: html_document
+---
+
+```{r Stacked Event Study}
+
+# Run 17_global_data.py first. Event: a country has a 120+ heatwave-day year after five
+# calm years (all < 60 days). Controls: same ocean region, < 60 days in the event year and
+# no 120+ day year anywhere in the -5..+5 window. Each event group ("stack") gets its own
+# country and year fixed effects (Cengiz et al. 2019 style), SE clustered by country.
+# Events 1988-2018 (full window). Variants: stricter controls (< 30 days), events at 90+ days.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+H <- mhw %>% select(Country, year, mhw_days) %>% left_join(reg, by="Country") %>% as.data.table()
+K <- 5
+build <- function(calm_pre=60, hot=120, ctrl_max=60, years=1988:2018) {
+  st <- list()
+  for (t0 in years) {
+    w <- H[year >= t0-K & year <= t0+K]
+    hitters <- H[year==t0 & mhw_days>=hot, Country]
+    pre_ok <- H[year >= t0-5 & year <= t0-1, .(ok=all(mhw_days < calm_pre) & .N==5), by=Country][ok==TRUE, Country]
+    tr <- intersect(hitters, pre_ok)
+    if (!length(tr)) next
+    for (r in unique(H[Country %in% tr, region])) {
+      trr <- intersect(tr, H[region==r, unique(Country)])
+      cands <- w[region==r & !(Country %in% trr), .(maxw=max(mhw_days), t0d=mhw_days[year==t0], n=.N), by=Country]
+      ctrl <- cands[n==2*K+1 & maxw < hot & t0d < ctrl_max, Country]
+      if (length(ctrl) < 2) next
+      st[[length(st)+1]] <- w[Country %in% c(trr, ctrl)][, `:=`(stack=paste(r, t0), t0=t0, treated=as.integer(Country %in% trr), rel=year-t0)]
+    }
+  }
+  rbindlist(st)
+}
+fmt <- function(b,s,p) sprintf("%6.3f (se %.3f, p=%.3f)", b, s, p)
+paths <- list()
+for (spec in list(list(nm="main (calm<60 before, hit>=120, controls<60 at t0 & no 120+ in window)", a=60, h=120, c=60),
+                  list(nm="stricter (controls <30 days at t0)", a=60, h=120, c=30),
+                  list(nm="hit >= 90 days", a=60, h=90, c=60))) {
+  S <- build(spec$a, spec$h, spec$c)
+  ev <- S[treated==1, .(n=uniqueN(Country)), by=.(stack)]
+  cat(sprintf("\n######## %s\n  events: %d treated country-events in %d stacks; controls per stack (median): %.0f\n  stacks: %s\n", spec$nm, sum(ev$n), nrow(ev),
+      median(S[treated==0, uniqueN(Country), by=stack]$V1), paste(sprintf("%s(%d)", ev$stack, ev$n), collapse=", ")))
+  for (o in c("nearshore","nearshore_finfish","total_marine")) {
+    d <- S %>% inner_join(lc(o) %>% filter(Country %in% usable(o), catch>0), by=c("Country","year")) %>% mutate(y=log(catch))
+    f <- feols(y ~ i(rel, treated, ref=-1) | Country^stack + year^stack, d, cluster=~Country)
+    ct <- as.data.table(coeftable(f), keep.rownames="term"); ct[, k := as.integer(sub("rel::(-?[0-9]+):treated", "\\1", term))]
+    setnames(ct, c("Estimate","Std. Error","Pr(>|t|)"), c("b","se","p")); ct <- rbind(ct[, .(k,b,se,p)], data.table(k=-1,b=0,se=0,p=NA))[order(k)]
+    agg <- function(rx) { v <- grep(rx, names(coef(f)), value=TRUE); b <- mean(coef(f)[v]); s <- sqrt(sum(vcov(f)[v,v]))/length(v); c(b, s, 2*pnorm(-abs(b/s))) }
+    pre <- agg("rel::-[2-5]:"); p03 <- agg("rel::[0-3]:"); p45 <- agg("rel::[4-5]:")
+    tr_n <- n_distinct(d$Country[d$treated==1]); co_n <- n_distinct(d$Country[d$treated==0])
+    cat(sprintf("  %-18s treated countries %d, control countries %d, n=%d | pre (-5..-2) %s | post 0..3 %s | post 4..5 %s\n", o, tr_n, co_n, nobs(f), fmt(pre[1],pre[2],pre[3]), fmt(p03[1],p03[2],p03[3]), fmt(p45[1],p45[2],p45[3])))
+    paths[[paste(spec$nm, o)]] <- ct[, `:=`(outcome=o, spec=spec$nm)]
+  }
+}
+P <- rbindlist(paths); fwrite(P, file.path(fin, "results_stacked_event_study.csv"))
+pd <- P[grepl("^main", spec) & outcome %in% c("nearshore","nearshore_finfish")][, outcome := factor(outcome, levels=c("nearshore","nearshore_finfish"), labels=c("Nearshore catch (all species)","Reef and coastal finfish"))]
+g <- ggplot(pd, aes(k, b)) +
+  geom_hline(yintercept=0, colour="#666666", linewidth=0.4) + geom_vline(xintercept=-0.5, colour="#666666", linewidth=0.4, linetype="22") +
+  geom_ribbon(aes(ymin=b-1.96*se, ymax=b+1.96*se), fill="#257de0", alpha=0.16) + geom_line(colour="#257de0", linewidth=0.8) + geom_point(colour="#257de0", size=2.4) +
+  facet_wrap(~outcome, nrow=1) + scale_x_continuous(breaks=-5:5) +
+  labs(x="Years relative to an extreme marine heatwave (120+ days after 5 calm years)", y="Change in log catch vs. year before",
+       title="Stacked event study: countries hit by an isolated extreme heatwave vs. calm neighbours",
+       subtitle="Hit countries vs. same-region countries with no 120+ day year in the window; country- and year-by-event FE; 95% CI clustered by country",
+       caption="Events 1988-2018 with a full -5..+5 window. Baseline: year -1.") +
+  theme_minimal(base_size=11) +
+  theme(panel.grid.minor=element_blank(), panel.grid.major.x=element_blank(), panel.grid.major.y=element_line(colour="#e6e6e6", linewidth=0.3),
+        strip.text=element_text(face="bold", colour="#191919", hjust=0), plot.title=element_text(face="bold", colour="#191919"),
+        plot.subtitle=element_text(colour="#666666", size=9), plot.caption=element_text(colour="#666666", size=8, hjust=0),
+        axis.text=element_text(colour="#666666"), axis.title=element_text(colour="#191919"), plot.background=element_rect(fill="#ffffff", colour=NA))
+ggsave(file.path(fin, "fig_stacked_event_study.png"), g, width=10, height=4.6, dpi=200)
+cat("\nsaved\n")
+
+# Leave out the largest event group (2005 eastern Caribbean) and a simple pooled DiD
+S <- build(60, 120, 60)
+for (o in c("nearshore", "nearshore_finfish")) for (drop in c("none", "Caribbean/WAtl 2005")) {
+  d <- S[stack != drop] %>% inner_join(lc(o) %>% filter(Country %in% usable(o), catch > 0), by = c("Country", "year")) %>%
+    mutate(y = log(catch), post = as.integer(rel >= 0))
+  fd <- feols(y ~ post:treated | Country^stack + year^stack, d, cluster = ~Country)
+  cat(sprintf("%-18s drop %-20s simple DiD %s\n", o, drop, fmt(coef(fd)[1], se(fd)[1], pvalue(fd)[1])))
+}
+
+```

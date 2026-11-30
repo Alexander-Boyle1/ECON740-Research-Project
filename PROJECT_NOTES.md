@@ -424,3 +424,19 @@ Last year's heat adds nothing. Placebo (next year's heat) is not positive (−2.
 - Reef Life Survey / IMOS National Reef Monitoring Network — global fish biomass, mostly Australia, few repeat tropical sites.
 - MERMAID (WCS) — open API, Indo-Pacific fish belt and benthic data, mostly 2015+, sharing policy varies by project.
 - AGRRA (Caribbean) and Reef Check global fish data — access by request.
+
+---
+
+## 21. Stacked event study (30 Nov 2026)
+
+Script: `23_stacked_event_study.Rmd`. Event = 120+ heatwave days after five calm years (< 60); controls = same-region countries < 60 days in the event year with no 120+ day year in −5..+5; country-by-stack and year-by-stack FE; events 1988–2018. Main spec: 43 treated country-events in 11 stacks (Caribbean 2005 = 19; also E. Pacific 1997, W. Indian / W. Pacific 1998, 2009–2016 events), median 7 controls per stack.
+
+| | Pre (−5..−2) | Post 0–3 | Post 4–5 | Post 0–5 avg |
+|---|---|---|---|---|
+| Nearshore (27 treated, 62 controls) | +0.04 (p = 0.63) | −0.09 (p = 0.35) | −0.14 (p = 0.37) | −0.10 (p = 0.33) |
+| Reef finfish (24 / 50) | −0.16 (p = 0.21) | −0.22 (p = 0.08) | −0.23 (p = 0.10) | −0.22 (p = 0.04) |
+| Total marine | +0.05 | −0.08 | +0.08 | — |
+
+- Stricter controls (< 30 days): nearshore −0.19 / −0.26 (n.s.), finfish −0.42 (p = 0.12). Events at 90+ days: no effect.
+- Dropping the 2005 Caribbean event: nearshore pre +0.12 (n.s.), post −0.13 (n.s.); finfish pre +0.02 (clean), post −0.20 (p = 0.12).
+- **Reading:** better behaved than the first-crossing design. Nearshore pre-period is flat and post-period estimates are consistently negative (about −10% to −20%), similar in size to the other designs. But nothing is precisely estimated (43 events, a third from one episode). Finfish shows a larger drop (about −20%, p = 0.04 for the average), but its pre-period is noisy unless the 2005 Caribbean event is dropped. Treat as **consistent, underpowered supporting evidence**, not a standalone result.

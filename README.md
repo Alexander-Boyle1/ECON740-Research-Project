@@ -41,6 +41,7 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 20 | `20_distributed_lag.Rmd` | step 17 outputs | Final Data: `results_distributed_lag.csv`, `fig_distributed_lag_cumulative.png` |
 | 21 | `21_reef_bleaching_data.py` (Python) | 17 outputs, NOAA NCEI Global Coral Bleaching Database (downloaded) | Raw Data: `mhw_point_year_global.csv`, `bleaching_site_year.csv` |
 | 22 | `22_reef_bleaching_models.Rmd` | steps 17, 21 | printed results |
+| 23 | `23_stacked_event_study.Rmd` | step 17 outputs | Final Data: `results_stacked_event_study.csv`, `fig_stacked_event_study.png` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
