@@ -11,7 +11,9 @@
 # =============================================================================
 
 #%% CELL 0: setup
+import warnings
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -68,37 +70,46 @@ print(up.describe())
 
 #%% CELL 2: satellite chlorophyll, averaged over each 0.5-degree cell, then by country
 # 4 km pixels (1/24 degree) are averaged in 12 x 12 blocks centred on the 0.5-degree points; cloud gaps are skipped.
-# Country-year value = mean of log10 chlorophyll over the months and points with data.
+# Country-year value = mean of log10 chlorophyll over the points with at least 6 months of data. Takes a few hours (~60 GB).
 D2 = NC_DIR / "oc_cci"; D2.mkdir(exist_ok=True)
+
+
+def one_month(ym):                                    # each global monthly file is ~200 MB; keep only the coastal cells
+    y, m = ym
+    out = D2 / f"chl_{y}{m:02d}.npy"
+    if out.exists():
+        return
+    z = D2 / f"oc_{y}{m:02d}.zip"
+    if not z.exists():
+        cdsapi.Client(quiet=True).retrieve("satellite-ocean-colour", {"variable": ["mass_concentration_of_chlorophyll_a"],
+            "projection": "regular_latitude_longitude_grid", "temporal_resolution": "monthly", "version": "6_0",
+            "year": [str(y)], "month": [f"{m:02d}"], "day": ["01"]}, str(z) + ".part")
+        Path(str(z) + ".part").rename(z)
+    with zipfile.ZipFile(z) as zf:
+        name = [n for n in zf.namelist() if n.endswith(".nc")][0]
+        zf.extract(name, D2 / f"x_{y}{m:02d}")
+    p = D2 / f"x_{y}{m:02d}" / name
+    with xr.open_dataset(p) as c:
+        a = np.log10(c["chlor_a"].values.squeeze().astype("float32"))            # 4320 x 8640, north -> south, from -180
+    a = np.roll(a, 6, axis=1)                                                     # block j = longitude -180 + 0.5 j
+    a = np.vstack([np.full((6, a.shape[1]), np.nan, "float32"), a, np.full((6, a.shape[1]), np.nan, "float32")])
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cell = np.nanmean(a.reshape(361, 12, 720, 12), axis=(1, 3))               # block i = latitude 90 - 0.5 i
+    np.save(out, cell[np.rint((90 - trop.latitude.values) * 2).astype(int), np.rint((trop.longitude.values + 180) * 2).astype(int) % 720])
+    p.unlink(); p.parent.rmdir(); z.unlink()
+    print(y, m, "done", flush=True)
+
+
+with ThreadPoolExecutor(4) as ex:
+    list(ex.map(one_month, [(y, m) for y in range(1998, 2024) for m in range(1, 13)]))
+
 rows = []
 for y in range(1998, 2024):
-    out = D2 / f"chl_cells_{y}.npy"
-    if not out.exists():
-        z = D2 / f"oc_{y}.zip"
-        if not z.exists():
-            cdsapi.Client(quiet=True).retrieve("satellite-ocean-colour", {"variable": ["mass_concentration_of_chlorophyll_a"],
-                "projection": "regular_latitude_longitude_grid", "temporal_resolution": "monthly", "version": "6_0",
-                "year": [str(y)], "month": [f"{m:02d}" for m in range(1, 13)], "day": ["01"]}, str(z) + ".part")
-            Path(str(z) + ".part").rename(z)
-        d = D2 / f"x_{y}"; d.mkdir(exist_ok=True)
-        zipfile.ZipFile(z).extractall(d)
-        months = []
-        for p in sorted(d.glob("*.nc")):
-            with xr.open_dataset(p) as c:
-                a = np.log10(c["chlor_a"].values.squeeze().astype("float32"))           # 4320 x 8640, north -> south
-            a = np.roll(a, 6, axis=1)                                                  # block j = longitude -180 + 0.5 j
-            a = np.vstack([np.full((6, a.shape[1]), np.nan, "float32"), a, np.full((6, a.shape[1]), np.nan, "float32")])
-            b = a.reshape(361, 12, 720, 12)
-            with np.errstate(invalid="ignore"):
-                cell = np.nanmean(b, axis=(1, 3))                                      # block i = latitude 90 - 0.5 i
-            months.append(cell[np.rint((90 - trop.latitude.values) * 2).astype(int), np.rint((trop.longitude.values + 180) * 2).astype(int) % 720])
-        np.save(out, np.array(months))                                                 # months x points
-        for p in d.glob("*"): p.unlink()
-        d.rmdir(); z.unlink()
-        print(y, "done", flush=True)
-    m = np.load(out)
-    with np.errstate(invalid="ignore"):
-        rows.append(pd.DataFrame({"Country": trop.Country.values, "year": y, "log_chl": np.nanmean(m, 0), "months": np.isfinite(m).sum(0)}))
+    mm = np.array([np.load(D2 / f"chl_{y}{m:02d}.npy") for m in range(1, 13)])     # months x points
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        rows.append(pd.DataFrame({"Country": trop.Country.values, "year": y, "log_chl": np.nanmean(mm, 0), "months": np.isfinite(mm).sum(0)}))
 chl = pd.concat(rows)
 chl = chl[chl.months >= 6].groupby(["Country", "year"], as_index=False)["log_chl"].mean().round(4)
 chl.to_csv(RAW_DIR / "chlorophyll_country_year_global.csv", index=False)
