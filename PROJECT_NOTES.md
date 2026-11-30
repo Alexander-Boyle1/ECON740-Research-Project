@@ -215,6 +215,22 @@ Total catch: no effect anywhere.
 - **The nearshore result does not shrink** with any control; none of the controls is significant itself. Finfish (−0.27, n.s.) and total ex tuna (≈ 0) unchanged; shellfish shrinks with controls (−0.31 → −0.10, n.s.).
 - Reading: the long-run nearshore decline is **not explained by countries getting richer, more populous, better or worse governed, more touristy, or changing fisher numbers.** Still cross-country (unmeasured changes possible), but the main candidate confounders are now ruled out.
 
+**(f) More checks on the El Nino result and the long difference** [31]
+| Check | El Nino 2SLS, total ex tuna | El Nino 2SLS, nearshore | Long difference, nearshore |
+|---|---|---|---|
+| Main | −0.068 (p = 0.007) | −0.070 (p = 0.073) | −0.366 (p = 0.008) |
+| Anderson–Rubin p (valid even with a weak instrument) | 0.001 | 0.14 (joint), 0.077 (one instrument) | — |
+| Permutation (sensitivities shuffled across countries 1,000×): share as negative | 0.000 | 0.041 | — |
+| Drop East Pacific | −0.025 (p = 0.36) | −0.036 (p = 0.46) | −0.341 (p = 0.016) |
+| Drop any other single region | −0.061 to −0.097, all p < 0.02 | −0.063 to −0.098 | −0.30 to −0.54, all p ≤ 0.05 |
+| Drop any single country | −0.051 to −0.077 (Ecuador most influential) | −0.043 to −0.084 | — |
+| Add Indian Ocean Dipole as a second instrument | −0.074 (p = 0.004; Sargan p = 0.16) | −0.069 (p = 0.063; Sargan p = 0.29) | — |
+| Better-quality FAO series only (≤4 repeated years, ≤2 big jumps) | −0.042 (p = 0.084), 87 countries | +0.021 (p = 0.59), 50 countries | −0.376 (p = 0.059), 50 countries |
+- **The El Nino result rests heavily on the East Pacific** (Ecuador, Central American Pacific coasts), where El Nino is strongest and also collapses upwelling and nutrients, not just warms the water. Without that region the estimate shrinks to −2.5% and is not significant. This sharpens the exclusion-restriction caveat: in the East Pacific, "El Nino heat" includes a productivity shock.
+- **Nearshore El Nino effect is fragile to data quality**; total ex tuna survives (−4%, p = 0.08) with weaker precision.
+- **The long difference is robust** to dropping any region and to the cleaner-data sample (point estimate unchanged).
+- Revised reading: the cleanest causal statement is *"El Nino-driven warm-ocean shocks reduce coastal catch, about 4–7%, concentrated in the strongly affected East Pacific"*; the long-run nearshore decline in fast-warming countries is the most robust pattern in the project, though cross-country.
+
 **Bottom line after all causal checks:** the cleanest causal statement is that **large, El Nino-driven warm-ocean shocks reduce coastal catch by about 7% in the same year** (robust to weather controls, spatial SEs and detrending). Long-run nearshore declines are larger where coasts warmed faster relative to their normal range, but this is cross-country. The earlier "dip the year after" is not robust and should go in the appendix.
 
 **Tension:** long differences (between countries) are larger than what the distributed lag (within countries) allows. Either country characteristics that go with faster warming explain part of the long-run gap, or within-country designs absorb slow damage into fixed effects. The data cannot separate these. Report both.
@@ -351,6 +367,9 @@ The heat effect is unchanged or larger after controlling for coral bleaching str
 | 23 | `23_stacked_event_study.Rmd` | Stacked event study |
 | 24–25 | `24_causal_data.py`, `25_causal_designs.Rmd` | Reef vs. non-reef families within country-year; El Nino instrument |
 | 26–27 | `26_robustness_data.py`, `27_robustness_checks.Rmd` | Rain/storm controls for the instrument; Conley SEs; detrended heatwaves |
+| 28–29 | `28_reef_fish_data.py`, `29_reef_fish_models.Rmd` | Reef fish surveys (NOAA, Reef Life Survey): heat and fish on reefs |
+| 30 | `30_rough_sea_data.py` | ERA5 rough-sea days |
+| 31 | `31_more_robustness.Rmd` | Anderson-Rubin, permutation, leave-one-out, Indian Ocean Dipole, data-quality sample |
 
 ### 9.2 Data on Google Drive
 - **Uploaded (30 Nov 2026):** global files — `Raw Data`: `coords_tropical_nearcoast.csv`, `country_region_global.csv`, `mhw_country_year_global.csv`, `hits_global.csv`, `fishers_panel.csv`, `wb_panel.csv`, `coords_sids_tier1/2.csv`; `Final Data`: `fish_*_global*.csv`, `trade_panel_global.csv`, `fish_supply_panel_global.csv`, `food_total_panel.csv`, `food_prices_panel.csv`, `results_global_*.csv`.

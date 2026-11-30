@@ -1,0 +1,119 @@
+---
+title: "More robustness for the El Nino result and the long difference"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17, 24 (cells 1-3) and 26 first. Global tropical sample, same El Nino instrument as 25/27.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+nino <- fread(file=file.path(raw,"nino34_annual.csv")); dmi <- fread(file=file.path(raw,"dmi_annual.csv"))
+w <- mhw %>% left_join(nino, by="year") %>% left_join(dmi, by="year") %>% left_join(reg, by="Country") %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); g <- lm(mhw_days ~ dmi_cal + dmi_son)
+  .(b_djf=coef(f)[2], b_cal=coef(f)[3], d_cal=coef(g)[2], d_son=coef(g)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")
+w[, `:=`(Z=(b_djf*nino_djf + b_cal*nino_cal)/30, D=(d_cal*dmi_cal + d_son*dmi_son)/30)]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z), Dl=shift(D)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o, ww=w) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(ww), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+OUT <- c("nearshore","total_ex_tuna","nearshore_finfish")
+iv <- function(d) feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+
+```
+
+```{r R1 Weak-instrument-robust test (Anderson-Rubin)}
+
+# Anderson-Rubin: test whether the instruments (predicted heat this and last year) predict catch
+# in the reduced form. Its p-value stays valid however strong or weak the first stage is.
+# Also the simplest version: one instrument (Z) for this year's heat only.
+for (o in OUT) { d <- panel(o)
+  rf <- feols(y ~ Z + Zl | Country + year, d, cluster=~Country)
+  ar <- wald(rf, keep="^Z", print=FALSE)
+  j1 <- feols(y ~ 1 | Country + year | h ~ Z, d, cluster=~Country); rf1 <- feols(y ~ Z | Country + year, d, cluster=~Country)
+  cat(sprintf("%-18s AR joint p (Z, Z last yr) = %.3f | one instrument: 2SLS heat now %s, AR p = %.3f, 1st-stage F %.0f\n",
+    o, ar$p, fmt(j1,"fit_h"), pvalue(rf1)["Z"], fitstat(j1,"ivwald1")[[1]]$stat))
+}
+
+```
+
+```{r R2 Permutation test}
+
+# Placebo: give each country another country's El Nino sensitivity (shuffled 1,000 times) and
+# re-estimate the reduced form. If the real estimate is unusual among the shuffled ones, the
+# result is not an artefact of the method. Reports the share of shuffles at least as negative.
+set.seed(740)
+resP <- list()
+for (o in c("nearshore","total_ex_tuna")) {
+  d <- panel(o); real <- coef(feols(y ~ Z + Zl | Country + year, d))["Z"]
+  cs <- unique(sens$Country)
+  perm <- replicate(1000, { sh <- setNames(sample(cs), cs)
+    s2 <- sens[match(sh[d$Country], Country)]
+    d2 <- copy(d)[, Zp := (s2$b_djf*nino_djf + s2$b_cal*nino_cal)/30]
+    d2 <- d2[order(Country,year)][, Zpl := shift(Zp), by=Country]
+    coef(feols(y ~ Zp + Zpl | Country + year, d2[!is.na(Zpl)]))["Zp"] })
+  resP[[o]] <- data.table(outcome=o, real_reduced_form=round(real,3), perm_mean=round(mean(perm),3), perm_sd=round(sd(perm),3), share_as_negative=mean(perm <= real))
+}
+resP <- rbindlist(resP); fwrite(resP, file.path(fin,"results_permutation.csv")); print(resP)
+
+```
+
+```{r R3 Leave one out}
+
+# Drop one ocean region at a time, and one country at a time.
+resL <- list()
+for (o in c("nearshore","total_ex_tuna")) { d <- panel(o)
+  for (r in sort(unique(d$region))) { f <- iv(d[region != r]); resL[[length(resL)+1]] <- data.table(outcome=o, dropped=r, heat_now=fmt(f,"fit_h")) }
+  b <- sapply(unique(d$Country), function(cn) coef(iv(d[Country != cn]))["fit_h"])
+  resL[[length(resL)+1]] <- data.table(outcome=o, dropped="each country (min / max)", heat_now=sprintf("%.3f / %.3f (most influential: %s)", min(b), max(b), names(b)[which.max(abs(b - coef(iv(d))["fit_h"]))]))
+}
+resL <- rbindlist(resL); fwrite(resL, file.path(fin,"results_leave_one_out.csv")); print(resL, nrows=100)
+cat("\nLong difference, nearshore, dropping one region at a time:\n")
+d <- panel("nearshore")
+ld <- d[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year <= 2004, "e", "l")][, .(lc=mean(y), m=mean(mhw_days)/30, n=.N), by=.(Country, region, p)][n >= 7] %>%
+  pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e) %>% as.data.table()
+for (r in sort(unique(ld$region))) cat(sprintf("  without %-16s %s\n", r, fmt(feols(dlc ~ dm | region, ld[region != r], vcov="hetero"), "dm")))
+
+```
+
+```{r R4 Second climate cycle (Indian Ocean Dipole)}
+
+# The Indian Ocean Dipole drives heat in the Indian Ocean, where El Nino is weaker. Each country's
+# sensitivity to it is also estimated on 1982-2000 only. Both cycles as instruments; Sargan test
+# of over-identification (do the two instruments tell the same story?).
+for (o in OUT) { d <- panel(o)[!is.na(Dl)]
+  f1 <- iv(d)
+  f2 <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl + D + Dl, d, cluster=~Country)
+  f3 <- feols(y ~ 1 | Country + year | h + hl ~ D + Dl, d, cluster=~Country)
+  sg <- tryCatch(fitstat(f2, "sargan")[[1]]$p, error=function(e) NA)
+  cat(sprintf("%-18s El Nino only %s | IOD only %s (1st-stage F %.1f) | both %s (F %.1f, Sargan p %.2f)\n", o, fmt(f1,"fit_h"), fmt(f3,"fit_h"),
+    fitstat(f3,"ivwald1")[[1]]$stat, fmt(f2,"fit_h"), fitstat(f2,"ivwald1")[[1]]$stat, sg))
+}
+
+```
+
+```{r R5 Better-quality catch series only}
+
+# FAO fills gaps by estimating or repeating numbers. Drop countries whose 1983-2023 series has
+# many repeated values (more than 4 years with no change) or implausible jumps (more than 2 years
+# with a change above 100% or below -50%).
+for (o in OUT) { d <- panel(o)
+  q <- d[order(Country,year)][, .(flat=sum(diff(y)==0), jump=sum(abs(diff(y)) > log(2))), by=Country][flat <= 4 & jump <= 2, Country]
+  dq <- d[Country %in% q]
+  ld <- dq[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year <= 2004, "e", "l")][, .(lc=mean(y), m=mean(mhw_days)/30, n=.N), by=.(Country, region, p)][n >= 7] %>%
+    pivot_wider(names_from=p, values_from=c(lc,m,n)) %>% filter(!is.na(lc_e), !is.na(lc_l)) %>% mutate(dlc=lc_l-lc_e, dm=m_l-m_e)
+  cat(sprintf("%-18s kept %d of %d countries | El Nino 2SLS %s (all: %s) | long diff %s\n", o, length(q), uniqueN(d$Country),
+    fmt(iv(dq),"fit_h"), fmt(iv(d),"fit_h"), fmt(feols(dlc ~ dm | region, ld, vcov="hetero"),"dm")))
+}
+
+```

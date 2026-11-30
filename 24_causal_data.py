@@ -57,3 +57,13 @@ n = pd.DataFrame(rows, columns=["year"] + list(range(1, 13))).replace(-99.99, np
 n["nino_cal"] = n[list(range(1, 13))].mean(axis=1)
 n["nino_djf"] = (n[12].shift(1) + n[1] + n[2]) / 3          # Dec(y-1) to Feb(y)
 n[["year", "nino_cal", "nino_djf"]].to_csv(RAW_DIR / "nino34_annual.csv", index=False)
+
+
+#%% CELL 3: Indian Ocean Dipole index (DMI, HadISST, NOAA PSL), annual calendar and Sep-Nov
+txt = requests.get("https://psl.noaa.gov/gcos_wgsp/Timeseries/Data/dmi.had.long.data", timeout=120).text.splitlines()
+rows = [[int(p[0])] + [float(x) for x in p[1:]] for p in (l.split() for l in txt[1:]) if len(p) == 13 and p[0].isdigit()]
+d = pd.DataFrame(rows, columns=["year"] + list(range(1, 13))).replace(-9999.0, np.nan)
+d = d.mask(d < -90)
+d["dmi_cal"] = d[list(range(1, 13))].mean(axis=1)
+d["dmi_son"] = d[[9, 10, 11]].mean(axis=1)
+d[["year", "dmi_cal", "dmi_son"]].to_csv(RAW_DIR / "dmi_annual.csv", index=False)
