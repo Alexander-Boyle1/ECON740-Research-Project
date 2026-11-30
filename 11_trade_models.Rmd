@@ -1,0 +1,171 @@
+---
+title: "Stage 2: marine heatwaves, fish trade and fish supply"
+output: html_document
+---
+
+```{r Setup}
+
+# BLOCK 1: Packages, paths, data. Run 05_extensions_data.py and 10_trade_data.py first.
+#
+# Same design as the catch models:
+#   ln(Y_it) = b1 * MHW_it + b2 * MHW_i,t-1 + country FE + year FE (+ region-by-year in pooled samples)
+# Heat in raw units: heatwave days / 30 (m30 = this year, m30_l1 = last year).
+# Outcomes
+#   Imports (block 3): food fish imports, tonnes product weight and USD; fresh/frozen vs
+#                      staples (dried, salted, smoked, canned)
+#   Exports (block 4): food fish exports, USD and tonnes; by species group:
+#                      nearshore (lobster, conch, crab, reef fish), tuna/pelagic, shrimp
+#   Fish supply (block 5): FAOSTAT Food Balance Sheets, kg per person per year,
+#                      protein g per person per day, production / imports / exports (live weight)
+# Samples: Caribbean; Caribbean + SIDS tier 1; all three groups.
+
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
+
+carib_ctry <- unique(readRDS(file.path(final_dir, "coords.rds"))$Country)
+groups <- c("carib", "sids_tier1", "sids_tier2")
+indian <- c("Maldives", "Mauritius", "Seychelles", "Comoros", "Reunion", "Mayotte")
+
+mhw <- rbindlist(list(
+  fread(file = file.path(raw_dir, "mhw_country_year.csv"))[, grp := "carib"],
+  fread(file = file.path(raw_dir, "mhw_country_year_sids_tier1.csv"))[, grp := "sids_tier1"],
+  fread(file = file.path(raw_dir, "mhw_country_year_sids_tier2.csv"))[, grp := "sids_tier2"]
+))[grp != "carib" | Country %in% carib_ctry]
+hits  <- rbindlist(lapply(groups, function(g) fread(file = file.path(raw_dir, paste0("hits_", g, ".csv")))[, grp := g]))
+trade <- fread(file = file.path(final_dir, "trade_panel.csv"))
+fbs   <- fread(file = file.path(final_dir, "fish_supply_panel.csv"))
+
+panel <- mhw %>%
+  left_join(hits, by = c("grp", "Country", "year")) %>%
+  left_join(trade, by = c("grp", "Country", "year")) %>%
+  left_join(fbs, by = c("grp", "Country", "year")) %>%
+  mutate(
+    region = case_when(grp == "carib" | Country %in% c("Cabo Verde", "Sao Tome and Principe") ~ "Atlantic",
+                       Country %in% indian ~ "Indian", TRUE ~ "Pacific"),
+    id = paste(grp, Country), hit64 = coalesce(hit64, 0)
+  ) %>%
+  arrange(id, year) %>%
+  group_by(id) %>%
+  mutate(
+    m30 = mhw_days / 30, m30_l1 = lag(mhw_days) / 30, m30_f1 = lead(mhw_days) / 30, hit_l1 = lag(hit64),
+    bin = cut(lag(mhw_days), c(-1, 30, 60, 120, 400), labels = c("0-30", "30-60", "60-120", "120+"))
+  ) %>%
+  ungroup()
+
+samples <- list(Caribbean = "carib", `Caribbean + tier 1` = c("carib", "sids_tier1"), All = groups)
+
+```
+
+```{r Helpers}
+
+# BLOCK 2: Estimation helpers
+
+year_fe <- function(s) if (length(samples[[s]]) > 1) "region^year" else "year"
+
+prep <- function(y, s, yrs = c(1983, 2023)) {
+  panel %>%
+    filter(grp %in% samples[[s]], year >= yrs[1], year <= yrs[2], .data[[y]] > 0, !is.na(m30_l1)) %>%
+    mutate(ly = log(.data[[y]]))
+}
+
+fit <- function(d, rhs, fe) feols(as.formula(paste("ly ~", rhs, "|", fe)), d, cluster = ~id, notes = FALSE)
+
+cf <- function(f, v) {
+  ct <- coeftable(f)
+  if (v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)", ct[v, 1], ct[v, 4]) else ""
+}
+
+# Restricted wild cluster bootstrap, Webb weights (same method as script 04)
+wcb <- function(d, rhs, fe, test, B = 999, seed = 67420) {
+  set.seed(seed)
+  x <- strsplit(rhs, " \\+ ")[[1]]
+  f_full <- fit(d, rhs, fe)
+  d <- d[obs(f_full), ]
+  t_obs <- coef(f_full)[test] / se(f_full)[test]
+  rest <- setdiff(x, test)
+  f_rest <- feols(as.formula(paste("ly ~", if (length(rest)) paste(rest, collapse = " + ") else "1", "|", fe)), d, notes = FALSE)
+  fit_r <- fitted(f_rest); res_r <- resid(f_rest)
+  g <- match(d$id, unique(d$id))
+  webb <- c(-sqrt(1.5), -1, -sqrt(0.5), sqrt(0.5), 1, sqrt(1.5))
+  t_b <- replicate(B, {
+    d$ly <- fit_r + sample(webb, max(g), replace = TRUE)[g] * res_r
+    f <- feols(as.formula(paste("ly ~", rhs, "|", fe)), d, cluster = ~id, notes = FALSE, warn = FALSE)
+    coef(f)[test] / se(f)[test]
+  })
+  mean(abs(t_b) >= abs(t_obs))
+}
+
+# Standard set of checks for one outcome and sample
+checks <- function(y, s, est_col = NULL, extra_fe = "", boot = FALSE) {
+  fe <- paste0("id", extra_fe, " + ", year_fe(s))
+  d <- prep(y, s)
+  out <- list()
+  f <- fit(d, "m30 + m30_l1", fe)
+  out[["1 baseline"]] <- c(cf(f, "m30"), cf(f, "m30_l1"), if (boot) sprintf("boot p lag=%.3f, now=%.3f",
+    wcb(d, "m30 + m30_l1", fe, "m30_l1"), wcb(d, "m30 + m30_l1", fe, "m30")) else "")
+  f <- fit(d, "m30 + m30_l1 + hit64 + hit_l1", fe)
+  out[["2 + hurricane hits"]] <- c(cf(f, "m30"), cf(f, "m30_l1"), paste("hits lag", cf(f, "hit_l1")))
+  f <- fit(d, "m30 + m30_l1", paste0("id", extra_fe, "[year] + ", year_fe(s)))
+  out[["3 + country trends"]] <- c(cf(f, "m30"), cf(f, "m30_l1"), "")
+  f <- fit(d, "m30 + m30_l1 + m30_f1", fe)
+  out[["4 placebo lead"]] <- c(cf(f, "m30"), cf(f, "m30_l1"), paste("lead", cf(f, "m30_f1")))
+  if (!is.null(est_col)) {
+    f <- fit(d %>% filter(coalesce(.data[[est_col]], 0) <= 0.5), "m30 + m30_l1", fe)
+    out[["5 drop mostly-estimated"]] <- c(cf(f, "m30"), cf(f, "m30_l1"), "")
+  }
+  f <- fit(d, "m30 + i(bin, ref = '0-30')", fe)
+  out[["6 bins (last year)"]] <- c("", paste("120+", cf(f, "bin::120+")), paste("60-120", cf(f, "bin::60-120")))
+  lo <- sapply(unique(d$id), function(i) coef(fit(d %>% filter(id != i), "m30 + m30_l1", fe))["m30_l1"])
+  out[["7 leave one out (lag)"]] <- c("", sprintf("%.3f to %.3f", min(lo), max(lo)), "")
+  data.table(outcome = y, sample = s, check = names(out),
+             heat_now = sapply(out, `[`, 1), heat_lag = sapply(out, `[`, 2), other = sapply(out, `[`, 3),
+             n = nrow(d), countries = n_distinct(d$id))
+}
+
+```
+
+```{r Imports}
+
+# BLOCK 3: Imports. Expectation if lost catch is replaced: lag coefficient > 0.
+# Size check: median Caribbean nearshore catch is about half of food import tonnage, so a
+# 4% catch drop fully replaced would raise imports by only about 2%.
+
+imports <- rbindlist(lapply(names(samples), function(s) rbindlist(lapply(
+  c("I_t_food", "I_t_freshfrozen", "I_t_staples", "I_usd1000_food"),
+  function(y) checks(y, s, est_col = "I_est_share")))))
+fwrite(imports, file.path(final_dir, "results_imports.csv"))
+imports[check %in% c("1 baseline", "3 + country trends", "4 placebo lead")]
+
+```
+
+```{r Exports}
+
+# BLOCK 4: Exports. Caribbean exports are mostly lobster (Bahamas, Cuba, Jamaica), shrimp
+# (Guyana, Suriname, Belize) and conch; Pacific and Indian Ocean exports are ~90% tuna.
+
+exports <- rbindlist(lapply(names(samples), function(s) rbindlist(lapply(
+  c("E_usd1000_food", "E_t_food", "E_usd1000_nearshore", "E_usd1000_tuna_pelagic", "E_usd1000_shrimp"),
+  function(y) checks(y, s, est_col = "E_est_share", boot = y %in% c("E_usd1000_food", "E_usd1000_nearshore"))))))
+fwrite(exports, file.path(final_dir, "results_exports.csv"))
+exports
+
+```
+
+```{r Fish Supply}
+
+# BLOCK 5: Fish supply (Food Balance Sheets). Country levels may differ between the
+# historic (to 2009) and new (2010+) methods, so the country FE is split by method.
+
+supply <- rbindlist(lapply(names(samples)[1:2], function(s) rbindlist(lapply(
+  c("aquatic_kgcap", "marine_kgcap", "aquatic_protein_gcapd", "aquatic_prod_kt", "aquatic_imp_kt", "aquatic_exp_kt"),
+  function(y) checks(y, s, extra_fe = "^fbs_method")))))
+fwrite(supply, file.path(final_dir, "results_fish_supply.csv"))
+supply
+
+```

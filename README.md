@@ -1,7 +1,8 @@
 # ECON740 Research Project
 
-How weather shocks (wave height, hurricanes, wind, sea surface temperature)
-affect fishing production in Caribbean countries.
+How ocean shocks (marine heatwaves, hurricanes, waves, wind) affect fish catch in
+Caribbean and other small island economies (stage 1), and fish trade and fish
+supply (stage 2). See `PROJECT_NOTES.md` for findings so far.
 
 ## Where things live
 
@@ -27,6 +28,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 7 | `07_sids_models.Rmd` | step 5 outputs, `mhw_country_year.csv`, `coords.rds` | `Final Data/results_sids_pooled.csv` |
 | 8 | `08_confounders_data.py` (Python) | NOAA Coral Reef Watch, NOAA NCEI sargassum maps, GBIF, World Bank, FAO (downloaded by the script) | Raw Data: `dhw_country_year.csv`, `sargassum_july_country_year.csv`, `lionfish_gbif.csv`, `wb_panel.csv`, `conch_share.csv` |
 | 9 | `09_confounder_checks.Rmd` | step 5 and 8 outputs | `Final Data/results_confounders.csv` |
+| 10 | `10_trade_data.py` (Python) | FAO FishStat trade, FAOSTAT Food Balance Sheets (downloaded by the script) | Final Data: `trade_panel.csv`, `fish_supply_panel.csv` |
+| 11 | `11_trade_models.Rmd` | step 5 and 10 outputs | Final Data: `results_imports.csv`, `results_exports.csv`, `results_fish_supply.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
