@@ -1,0 +1,331 @@
+---
+title: "Robustness checks and extensions for the marine heatwave models"
+output: html_document
+---
+
+```{r Setup}
+
+# BLOCK 1: Packages, paths, data
+# Run 02_build_panel.Rmd and 05_extensions_data.py first.
+#
+# CHECK KEY (all: log(catch), Country + year FE, SE clustered by Country)
+#   Short panel 2010-2023 (block 4): m1 and f2 from script 04, plus
+#     2   2010 lag taken from 2009 heatwave data (keeps 2010 in the sample)
+#     3   country-specific linear trends
+#     4   drop countries whose nearshore series is unreliable (block 3 rule)
+#     5   placebo: next year's heatwaves added
+#     6   no_breaks sample
+#   Long panel 1983-2023 (block 5): m1 and h2 (= m1 + hurricane hits, no waves/wind,
+#     because the ERA5 wave and wind files only cover what 02 builds), plus
+#     measured years only, second lag, and 1983-2009 / 2010-2023 splits
+#   Heat intensity (block 6): heatwave days in raw units, bins, quadratic,
+#     cumulative and maximum intensity
+#
+# Outcomes (files from 05_extensions_data.py, cell 1):
+#   nearshore, offshore_pelagic, total_marine  same as the original fish_*.csv
+#   nearshore_broad      nearshore + "marine fishes not identified"
+#   total_ex_tuna        total marine without tunas and billfishes
+#   nearshore_finfish    reef / coastal / demersal fish only
+#   nearshore_shellfish  conch, lobster, crab and other nearshore shellfish
+
+library(pacman)
+
+p_load(
+  tidyverse,
+  data.table,
+  fixest
+)
+
+rm(list = ls())
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir  <- "G:/My Drive/ECON740 Research Project"
+raw_dir   <- file.path(data_dir, "Raw Data")
+final_dir <- file.path(data_dir, "Final Data")
+
+base   <- readRDS(file.path(final_dir, "fish_long_base.rds"))
+coords <- readRDS(file.path(final_dir, "coords.rds"))
+ctry   <- unique(coords$Country)
+mhw    <- fread(file.path(raw_dir, "mhw_country_year.csv"))
+hits   <- fread(file.path(raw_dir, "hits_carib.csv"))
+
+no_breaks <- c(
+  "Belize",
+  "Saint Kitts and Nevis",
+  "Saint Vincent and the Grenadines"
+)
+
+outcomes <- c(
+  "nearshore", "nearshore_finfish", "nearshore_shellfish", "nearshore_broad",
+  "total_ex_tuna", "total_marine", "offshore_pelagic"
+)
+
+```
+
+```{r Catch Loader}
+
+# BLOCK 2: Catch loader (Caribbean files built by 05_extensions_data.py)
+# filled = value repeats the previous year, or continues a straight line
+#          (typical of FAO estimates rather than measured catch)
+
+load_catch <- function(o, long = FALSE) {
+  f <- if (long) paste0("fish_", o, "_carib_1980_2023.csv") else paste0("fish_", o, "_carib.csv")
+  read.csv(file.path(final_dir, f), check.names = FALSE) %>%
+    pivot_longer(-c(Country, Unit), names_to = "year", values_to = "catch") %>%
+    mutate(year = as.integer(year)) %>%
+    arrange(Country, year) %>%
+    group_by(Country) %>%
+    mutate(
+      filled = (catch == lag(catch)) |
+        (abs((catch - lag(catch)) - (lag(catch) - lag(catch, 2))) < 0.5 & catch != lag(catch))
+    ) %>%
+    ungroup() %>%
+    mutate(filled = coalesce(filled, FALSE)) %>%
+    select(Country, year, catch, filled)
+}
+
+```
+
+```{r Nearshore Data Quality}
+
+# BLOCK 3: Which countries have a usable nearshore series (2010-2023)?
+# Unusable if any zero year, more than 9 of 13 year-on-year values repeated,
+# or under 20 tonnes a year on average.
+
+quality <- load_catch("nearshore") %>%
+  filter(year >= 2010) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  summarise(
+    mean_t = mean(catch),
+    zero_years = sum(catch <= 0),
+    repeat_years = sum(diff(catch) == 0),
+    .groups = "drop"
+  ) %>%
+  mutate(usable = zero_years == 0 & repeat_years <= 9 & mean_t >= 20)
+
+quality
+
+bad_near <- quality$Country[!quality$usable]
+
+```
+
+```{r Short Panel Checks}
+
+# BLOCK 4: Short panel (2010-2023) checks for m1 and f2
+
+w_short <- base %>%
+  select(Country, year, diff, max_wind) %>%
+  full_join(mhw %>% filter(year >= 2009, year <= 2024) %>% select(Country, year, mhw_days),
+            by = c("Country", "year")) %>%
+  left_join(hits %>% select(Country, year, hit64), by = c("Country", "year")) %>%
+  filter(Country %in% unique(base$Country), year >= 2009) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(mhw_l1_full = lag(mhw_days), mhw_f1 = lead(mhw_days), hit_l1_full = lag(hit64)) %>%
+  ungroup()
+
+run_short <- function(o, spec = "m1", drop = character(0), lagfull = FALSE,
+                      trend = FALSE, placebo = FALSE) {
+  d <- load_catch(o) %>%
+    inner_join(w_short, by = c("Country", "year")) %>%
+    filter(!Country %in% drop, year >= 2010, !is.na(catch), catch > 0)
+  m <- mean(d$mhw_days, na.rm = TRUE); s <- sd(d$mhw_days, na.rm = TRUE)
+  d <- d %>%
+    arrange(Country, year) %>%
+    group_by(Country) %>%
+    mutate(mhw_l1_in = lag(mhw_days), hit_l1_in = lag(hit64)) %>%
+    ungroup() %>%
+    mutate(
+      mhw_z = (mhw_days - m) / s,
+      mhw_z_l1 = ((if (lagfull) mhw_l1_full else mhw_l1_in) - m) / s,
+      mhw_z_f1 = (mhw_f1 - m) / s,
+      hit64_z = as.numeric(scale(hit64)),
+      hit64_z_l1 = as.numeric(scale(if (lagfull) hit_l1_full else hit_l1_in)),
+      diff_z = as.numeric(scale(diff)),
+      wind_z = as.numeric(scale(max_wind)),
+      t = year - 2010
+    )
+  x <- c("mhw_z", "mhw_z_l1")
+  if (spec == "f2") x <- c(x, "hit64_z", "hit64_z_l1", "diff_z", "wind_z")
+  if (placebo) x <- c(x, "mhw_z_f1")
+  fe <- if (trend) "Country[t] + year" else "Country + year"
+  f <- feols(as.formula(paste("log(catch) ~", paste(x, collapse = " + "), "|", fe)),
+             data = d, cluster = ~Country)
+  ct <- coeftable(f)
+  V <- vcov(f)[c("mhw_z", "mhw_z_l1"), c("mhw_z", "mhw_z_l1")]
+  b_sum <- sum(coef(f)[c("mhw_z", "mhw_z_l1")])
+  g <- function(v, k) if (v %in% rownames(ct)) ct[v, k] else NA_real_
+  data.table(
+    b_now = g("mhw_z", 1), p_now = g("mhw_z", 4),
+    b_lag = g("mhw_z_l1", 1), p_lag = g("mhw_z_l1", 4),
+    b_sum = b_sum, p_sum = 2 * pt(-abs(b_sum / sqrt(sum(V))), fixest::degrees_freedom(f, "t")),
+    b_lead = g("mhw_z_f1", 1), p_lead = g("mhw_z_f1", 4),
+    sd_days = s, n = nobs(f), countries = n_distinct(d$Country)
+  )
+}
+
+cases_short <- list(
+  "1 baseline (as in script 04)" = list(),
+  "2 2010 lag from 2009 data" = list(lagfull = TRUE),
+  "3 + country linear trends" = list(lagfull = TRUE, trend = TRUE),
+  "4 drop unreliable nearshore countries" = list(lagfull = TRUE, drop = bad_near),
+  "5 placebo: next year's heat" = list(lagfull = TRUE, placebo = TRUE),
+  "6 no_breaks sample" = list(lagfull = TRUE, drop = no_breaks)
+)
+
+short <- list()
+for (o in outcomes) for (sp in c("m1", "f2")) for (k in names(cases_short)) {
+  short[[length(short) + 1]] <- cbind(
+    data.table(outcome = o, model = sp, check = k),
+    do.call(run_short, c(list(o = o, spec = sp), cases_short[[k]]))
+  )
+}
+short <- rbindlist(short, fill = TRUE)
+fwrite(short, file.path(final_dir, "robustness_short_panel.csv"))
+
+short[outcome %in% c("nearshore", "nearshore_finfish", "nearshore_shellfish"),
+      .(outcome, model, check, b_lag = round(b_lag, 3), p_lag = round(p_lag, 3),
+        b_lead = round(b_lead, 3), p_lead = round(p_lead, 3), n, countries)]
+
+```
+
+```{r Long Panel Checks}
+
+# BLOCK 5: Long panel (1983-2023): m1 and h2 (= m1 + hurricane hits)
+
+w_long <- mhw %>%
+  select(Country, year, mhw_days) %>%
+  filter(Country %in% ctry) %>%
+  left_join(hits %>% select(Country, year, hit64), by = c("Country", "year")) %>%
+  mutate(hit64 = coalesce(hit64, 0)) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(mhw_l1 = lag(mhw_days), mhw_l2 = lag(mhw_days, 2), mhw_f1 = lead(mhw_days), hit_l1 = lag(hit64)) %>%
+  ungroup()
+
+run_long <- function(o, spec = "m1", drop = character(0), yrs = c(1983, 2023), trend = FALSE,
+                     placebo = FALSE, lag2 = FALSE, measured = FALSE) {
+  d <- load_catch(o, long = TRUE) %>%
+    inner_join(w_long, by = c("Country", "year")) %>%
+    filter(!Country %in% drop, year >= yrs[1], year <= yrs[2], !is.na(catch), catch > 0, !is.na(mhw_l1))
+  if (measured) d <- d %>% filter(!filled)
+  m <- mean(d$mhw_days); s <- sd(d$mhw_days); z <- function(v) (v - m) / s
+  d <- d %>% mutate(
+    mhw_z = z(mhw_days), mhw_z_l1 = z(mhw_l1), mhw_z_l2 = z(mhw_l2), mhw_z_f1 = z(mhw_f1),
+    hit64_z = as.numeric(scale(hit64)), hit64_z_l1 = (hit_l1 - mean(hit64)) / sd(hit64),
+    t = year - 2000
+  )
+  x <- c("mhw_z", "mhw_z_l1")
+  if (lag2) x <- c(x, "mhw_z_l2")
+  if (spec == "h2") x <- c(x, "hit64_z", "hit64_z_l1")
+  if (placebo) x <- c(x, "mhw_z_f1")
+  f <- feols(as.formula(paste("log(catch) ~", paste(x, collapse = " + "), "|",
+                              if (trend) "Country[t] + year" else "Country + year")),
+             data = d, cluster = ~Country, notes = FALSE)
+  ct <- coeftable(f)
+  g <- function(v, k) if (v %in% rownames(ct)) ct[v, k] else NA_real_
+  data.table(
+    b_now = g("mhw_z", 1), p_now = g("mhw_z", 4), b_lag = g("mhw_z_l1", 1), p_lag = g("mhw_z_l1", 4),
+    b_lag2 = g("mhw_z_l2", 1), p_lag2 = g("mhw_z_l2", 4), b_lead = g("mhw_z_f1", 1), p_lead = g("mhw_z_f1", 4),
+    b_hit = g("hit64_z", 1), p_hit = g("hit64_z", 4), sd_days = s, n = nobs(f), countries = n_distinct(d$Country)
+  )
+}
+
+cases_long <- list(
+  "1 baseline 1983-2023" = list(),
+  "2 + country linear trends" = list(trend = TRUE),
+  "3 no_breaks sample" = list(drop = no_breaks),
+  "4 drop unreliable nearshore countries" = list(drop = bad_near),
+  "5 measured years only" = list(measured = TRUE),
+  "6 placebo: next year's heat" = list(placebo = TRUE),
+  "7 second lag" = list(lag2 = TRUE),
+  "8 1983-2009 only" = list(yrs = c(1983, 2009)),
+  "9 2010-2023 only" = list(yrs = c(2010, 2023))
+)
+
+long <- list()
+for (o in outcomes) for (sp in c("m1", "h2")) for (k in names(cases_long)) {
+  long[[length(long) + 1]] <- cbind(
+    data.table(outcome = o, model = sp, check = k),
+    do.call(run_long, c(list(o = o, spec = sp), cases_long[[k]]))
+  )
+}
+long <- rbindlist(long, fill = TRUE)
+fwrite(long, file.path(final_dir, "robustness_long_panel.csv"))
+
+long[outcome %in% c("nearshore", "nearshore_finfish", "nearshore_shellfish") & model == "m1",
+     .(outcome, check, b_lag = round(b_lag, 3), p_lag = round(p_lag, 3),
+       b_lead = round(b_lead, 3), p_lead = round(p_lead, 3), n, countries)]
+
+# Leave one country out (nearshore, m1), without and with country trends
+loo <- sapply(ctry, function(c) tryCatch(run_long("nearshore", drop = c)$b_lag, error = function(e) NA))
+loo_trend <- sapply(ctry, function(c) tryCatch(run_long("nearshore", drop = c, trend = TRUE)$b_lag, error = function(e) NA))
+range(loo, na.rm = TRUE)
+range(loo_trend, na.rm = TRUE)
+
+```
+
+```{r Country Trends}
+
+# BLOCK 6: Which countries pair falling catch with rising heat (2010-2023)?
+
+trend_tab <- load_catch("nearshore") %>%
+  filter(year >= 2010, catch > 0, Country %in% ctry) %>%
+  left_join(mhw %>% select(Country, year, mhw_days), by = c("Country", "year")) %>%
+  group_by(Country) %>%
+  summarise(
+    catch_trend_pct_per_year = 100 * coef(lm(log(catch) ~ year))[2],
+    heat_trend_days_per_year = coef(lm(mhw_days ~ year))[2],
+    .groups = "drop"
+  ) %>%
+  arrange(catch_trend_pct_per_year)
+
+trend_tab
+
+```
+
+```{r Heat Intensity}
+
+# BLOCK 7: Does the effect depend on how big last year's heatwave was?
+# Heat in raw units (per 30 days) so before/after-2010 slopes are comparable.
+
+w_int <- mhw %>%
+  filter(Country %in% ctry) %>%
+  arrange(Country, year) %>%
+  group_by(Country) %>%
+  mutate(l1 = lag(mhw_days), cum_l1 = lag(mhw_cum_int), max_l1 = lag(mhw_max_int)) %>%
+  ungroup()
+
+intensity <- list()
+for (o in c("nearshore", "nearshore_finfish", "nearshore_shellfish")) {
+  d <- load_catch(o, long = TRUE) %>%
+    inner_join(w_int, by = c("Country", "year")) %>%
+    filter(year >= 1983, catch > 0, !is.na(l1)) %>%
+    mutate(
+      l1_30 = l1 / 30, now_30 = mhw_days / 30, post = as.integer(year >= 2010),
+      bin = cut(l1, c(-1, 30, 60, 120, 400), labels = c("0-30", "30-60", "60-120", "120+")),
+      cum_z = as.numeric(scale(cum_l1)), max_z = as.numeric(scale(max_l1))
+    )
+  fits <- list(
+    "A linear, per 30 days" = feols(log(catch) ~ now_30 + l1_30 | Country + year, d, cluster = ~Country),
+    "B pre/post-2010 slopes" = feols(log(catch) ~ now_30 + l1_30 + l1_30:post | Country + year, d, cluster = ~Country),
+    "C bins (vs 0-30 days)" = feols(log(catch) ~ now_30 + i(bin, ref = "0-30") | Country + year, d, cluster = ~Country),
+    "D quadratic" = feols(log(catch) ~ now_30 + l1_30 + I(l1_30^2) | Country + year, d, cluster = ~Country),
+    "E cumulative intensity" = feols(log(catch) ~ cum_z | Country + year, d, cluster = ~Country),
+    "F max intensity" = feols(log(catch) ~ max_z | Country + year, d, cluster = ~Country)
+  )
+  intensity[[o]] <- rbindlist(lapply(names(fits), function(k) {
+    ct <- coeftable(fits[[k]])
+    data.table(outcome = o, model = k, term = rownames(ct), coef = ct[, 1], p = ct[, 4])
+  }))
+}
+intensity <- rbindlist(intensity)
+fwrite(intensity, file.path(final_dir, "robustness_heat_intensity.csv"))
+
+intensity[!grepl("^now", term), .(outcome, model, term, coef = round(coef, 3), p = round(p, 3))]
+
+# Big heatwaves (120+ days) by period: almost all are after 2009
+table(w_int$year >= 2009, cut(w_int$mhw_days, c(-1, 30, 60, 120, 400)))
+
+```

@@ -22,6 +22,8 @@ Every script sets the data folder once at the top (`data_dir` in R,
 | 2 | `02_build_panel.Rmd` | Raw Data CSVs, `Final Data/fish_total_marine.csv`, IBTrACS hurricane tracks | `Final Data/fish_long_base.rds`, `Final Data/coords.rds` |
 | 3 | `03_models_waves_wind.Rmd` | `fish_long_base.rds` | regression tables (models c1–c7, wild bootstrap) |
 | 4 | `04_models_heat_hurricanes.Rmd` | `fish_long_base.rds`, `coords.rds`, `sst_monthly_cells.csv`, `mhw_country_year.csv`, `ibtracs_NA.csv`, `fish_<outcome>.csv` | `Final Data/results_all_runs.csv` |
+| 5 | `05_extensions_data.py` (Python) | FAO FishStat, Marine Regions EEZs, IBTrACS (all basins), NOAA OISST (all downloaded by the script) | Final Data: `fish_<outcome>_<group>[_1980_2023].csv`; Raw Data: `coords_sids_tier1/2.csv`, `hits_<group>.csv`, `mhw_country_year_sids_tier1/2.csv` |
+| 6 | `06_robustness_and_extensions.Rmd` | step 2 and step 5 outputs, `mhw_country_year.csv` | Final Data: `robustness_short_panel.csv`, `robustness_long_panel.csv`, `robustness_heat_intensity.csv` |
 
 Step 1 is slow (downloads) and only needs re-running if the weather data changes.
 Steps 3 and 4 both start from step 2's output, so run step 2 first.
@@ -35,8 +37,35 @@ following Hobday et al. (2016). Computed at each grid point, then averaged over 
 `mhw_days` (days in a heatwave), `mhw_events` (heatwaves starting that year),
 `mhw_cum_int` (°C × days above normal during heatwaves), `mhw_max_int` (peak °C above normal).
 
+## Catch data (FAO FishStat)
+
+The catch files come from the FAO global capture production database (FishStat,
+2026.1.0 release, tonnes live weight). `05_extensions_data.py` cell 1 rebuilds them;
+it reproduces the original `fish_total_marine.csv`, `fish_nearshore.csv` and
+`fish_offshore_pelagic.csv` to within 0.03 t. The split is by ISSCAAP species group
+(FAO does not classify catch as nearshore or offshore, so this is a judgment call):
+
+- **Nearshore** — abalones/winkles/conchs, lobsters, crabs, misc. coastal fishes,
+  misc. demersal fishes, clams/cockles, oysters, sea-urchins/echinoderms,
+  misc. marine crustaceans, misc. marine molluscs (plus coastal fishes FAO lists under inland waters)
+- **Offshore pelagic** — misc. pelagic fishes, herrings/sardines/anchovies, tunas/bonitos/billfishes
+- **Total marine** — the above plus unidentified marine fishes, sharks/rays, shrimps,
+  squids/octopuses, flounders/soles, cods/hakes. Freshwater groups, turtles, corals,
+  sponges and pearls are excluded.
+- Robustness outcomes: `nearshore_broad` (nearshore + unidentified marine fishes),
+  `total_ex_tuna`, `nearshore_finfish` (coastal + demersal fishes only),
+  `nearshore_shellfish` (the other nearshore groups).
+
+Country groups: `carib` (the original Caribbean countries), `sids_tier1` (16 small
+island states: Pacific, Indian Ocean, West Africa), `sids_tier2` (10 island territories).
+Their EEZ grid points (`coords_sids_tier*.csv`) follow the same rules as
+`swh_coordinates.csv` (0.5° points inside the EEZ, land points dropped).
+
 ## Notes / to do
 
-- `fish_total_marine.csv`, `fish_nearshore.csv`, `fish_offshore_pelagic.csv` are not created by any script here.
-  Record where they came from.
+- For many Pacific states FAO reports almost no nearshore catch by species (reef fish
+  are lumped into "marine fishes not identified" and most catch is tuna). Block 3 of
+  step 6 flags countries whose nearshore series is unusable.
+- Waves and wind (ERA5) cover the Caribbean only, so the long 1983–2023 panel and the
+  SIDS models use heatwaves and hurricane hits without waves and wind.
 - `old/` holds earlier scripts kept for reference; they are not part of the current workflow.
