@@ -1,0 +1,97 @@
+---
+title: "Nutrients and upwelling: is the El Nino catch drop heat, or less food for fish?"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 17, 24 and 34 first. Upwelling index (wind-driven, 1982-2023) and satellite chlorophyll
+# (log10 mg/m3, 1998-2023) at the near-coast EEZ points, averaged by country and year.
+# Caution: warm water itself suppresses nutrients (a warm surface layer acts as a lid), so chlorophyll
+# is partly an OUTCOME of heat. Controlling for it asks "how much of the heat effect is left besides the
+# food-supply channel", not "what is the true heat effect". The split in N3 avoids this problem.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+mhw <- fread(file=file.path(raw,"mhw_country_year_global.csv")); reg <- fread(file=file.path(raw,"country_region_global.csv"))
+nino <- fread(file=file.path(raw,"nino34_annual.csv"))
+up <- fread(file=file.path(raw,"upwelling_country_year_global.csv")); chl <- fread(file=file.path(raw,"chlorophyll_country_year_global.csv"))
+w <- mhw %>% left_join(nino, by="year") %>% left_join(reg, by="Country") %>% left_join(up, by=c("Country","year")) %>%
+  left_join(chl, by=c("Country","year")) %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z), u=upwelling, ul=shift(upwelling),
+  c=log_chl, cl=shift(log_chl)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
+fmt <- function(f,v){ct<-coeftable(f); if(v %in% rownames(ct)) sprintf("%6.3f (p=%.3f)",ct[v,1],ct[v,4]) else "n/a"}
+iv <- function(d, ctrl="1") feols(as.formula(paste("y ~", ctrl, "| Country + year | h + hl ~ Z + Zl")), d, cluster=~Country)
+ep <- "EPacific"   # ocean region name in country_region_global.csv
+cat("Regions:", paste(sort(unique(w$region)), collapse=" | "), "\n")
+cat(sprintf("Upwelling index (mN/m2): mean %.1f, within-country SD %.1f | log10 chlorophyll: mean %.2f, within-country SD %.3f\n",
+  mean(w$u, na.rm=TRUE), sd(w[, u - mean(u, na.rm=TRUE), by=Country]$V1, na.rm=TRUE),
+  mean(w$c, na.rm=TRUE), sd(w[, c - mean(c, na.rm=TRUE), by=Country]$V1, na.rm=TRUE)))
+
+```
+
+```{r N1 Does El Nino heat cut upwelling and plankton?}
+
+# Coefficients per 30 days of El Nino-predicted heat. Chlorophyll in log10: 10^b - 1 = proportional change.
+n1 <- list()
+for (s in c("all", "East Pacific", "rest")) {
+  d <- if (s=="all") w else if (s=="East Pacific") w[region %in% ep] else w[!region %in% ep]
+  a <- feols(u ~ Z | Country + year, d[year>=1983], cluster=~Country)
+  b <- feols(c ~ Z | Country + year, d[year>=1998], cluster=~Country)
+  n1[[s]] <- data.table(sample=s, upwelling=fmt(a,"Z"), log10_chl=fmt(b,"Z"), chl_pct=sprintf("%.1f%%", 100*(10^coef(b)["Z"]-1)))
+}
+print(rbindlist(n1))
+
+```
+
+```{r N2 El Nino 2SLS with upwelling and chlorophyll controls}
+
+res <- list()
+for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) { d <- panel(o)
+  d98 <- d[year>=1999 & !is.na(cl) & !is.na(c)]
+  res[[o]] <- data.table(outcome=o, countries=uniqueN(d$Country),
+    main=fmt(iv(d[!is.na(ul) & !is.na(u)]),"fit_h"),
+    with_upwelling=fmt(iv(d[!is.na(ul) & !is.na(u)], "u + ul"),"fit_h"),
+    main_1999on=fmt(iv(d98),"fit_h"),
+    with_chlorophyll_1999on=fmt(iv(d98, "c + cl"),"fit_h"),
+    with_both_1999on=fmt(iv(d98, "c + cl + u + ul"),"fit_h"))
+}
+res <- rbindlist(res); print(t(res))
+
+```
+
+```{r N3 Split: places where El Nino does or does not cut plankton}
+
+# Each country's own chlorophyll response to El Nino (slope of log10 chlorophyll on the Nino 3.4 index, 1998-2023).
+# If catch still falls where El Nino warms the water but does NOT reduce plankton, heat itself matters.
+cs <- w[year>=1998 & !is.na(c), .(chl_slope = if (.N >= 15) coef(lm(c ~ nino_cal))[2] else NA_real_), by=Country]
+us <- w[year>=1983 & !is.na(u), .(up_slope = coef(lm(u ~ nino_cal))[2]), by=Country]
+w2 <- merge(merge(w, cs, by="Country"), us, by="Country")
+cat(sprintf("Countries where El Nino lowers chlorophyll: %d of %d; lowers upwelling: %d of %d\n",
+  sum(cs$chl_slope < 0, na.rm=TRUE), sum(!is.na(cs$chl_slope)), sum(us$up_slope < 0), nrow(us)))
+n3 <- list()
+for (o in c("nearshore","nearshore_finfish","total_ex_tuna")) {
+  d <- merge(merge(panel(o), cs, by="Country"), us, by="Country")
+  for (g in c("chl_down","chl_flat_or_up","up_down","up_flat_or_up")) {
+    dd <- switch(g, chl_down=d[chl_slope < 0], chl_flat_or_up=d[chl_slope >= 0], up_down=d[up_slope < 0], up_flat_or_up=d[up_slope >= 0])
+    f <- iv(dd)
+    n3[[paste(o,g)]] <- data.table(outcome=o, group=g, countries=uniqueN(dd$Country), elnino_2sls=fmt(f,"fit_h"),
+      first_stage_F=round(fitstat(f,"ivwald1")[[1]]$stat, 1))
+  }
+}
+n3 <- rbindlist(n3); print(n3)
+fwrite(rbind(melt(res, id.vars=c("outcome","countries"), variable.name="spec", value.name="estimate")[, group:="all"],
+             n3[, .(outcome, countries, spec="elnino_2sls", estimate=elnino_2sls, group)]), file.path(fin, "results_nutrients.csv"))
+
+```
