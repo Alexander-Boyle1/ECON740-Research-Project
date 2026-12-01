@@ -262,15 +262,18 @@
 \begin{frame}{Assumption 2: exclusion}
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}
-      \renewcommand{\arraystretch}{1.3}
+      \renewcommand{\arraystretch}{1.15}
       \begin{tabular}{@{}lr@{}}
-        \multicolumn{2}{@{}l}{\muted{\small Effect of heatwave days on catch, controlling for:}} \\
+        \multicolumn{2}{@{}l}{\muted{\small Effect on all sea catch (no tuna), controlling for:}} \\
         \toprule
         Baseline & $-6.8\%$\se{2.5}$^{***}$ \\
         + rain and cyclones & $-7.1\%$\se{2.7}$^{***}$ \\
         + rough seas & $-7.1\%$\se{2.9}$^{**}$ \\
         + upwelling & $-6.9\%$\se{2.5}$^{***}$ \\
-        + plankton (1999--2023) & $-11.0\%$\se{5.1}$^{**}$ \\
+        \midrule
+        \multicolumn{2}{@{}l}{\muted{\small Plankton data start 1998, so 1999--2023 only:}} \\
+        \quad without plankton & $-10.6\%$\se{4.7}$^{**}$ \\
+        \quad + plankton & $-11.0\%$\se{5.1}$^{**}$ \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -281,9 +284,9 @@
       $-1.5\%$\se{2.7}, $p = 0.58$
     \end{column}
   \end{columns}
-  \vspace{0.6em}
+  \vspace{0.1em}
   \takeaway{\alert{\textbf{Caveat:}} El Ni\~no heat also cuts plankton: a \textbf{warm-ocean shock}}
-  \centering\stars\ \muted{\scriptsize All sea catch, no tuna.}
+  \centering\stars
 \end{frame}
 
 % =============================================================================
@@ -395,7 +398,7 @@
     \muted{Other channels} & + rain and cyclones & $-7.1$\se{2.7}$^{***}$ & $-7.6$\se{4.0}$^{*}$ \\
     & + rough-sea days & $-7.1$\se{2.9}$^{**}$ & $-7.9$\se{4.5}$^{*}$ \\
     & + upwelling & $-6.9$\se{2.5}$^{***}$ & $-7.1$\se{3.8}$^{*}$ \\
-    & + plankton (1999--2023) & $-11.0$\se{5.1}$^{**}$ & $-11.2$\se{5.6}$^{**}$ \\
+    & + plankton (1999--2023)$^{\dagger}$ & $-11.0$\se{5.1}$^{**}$ & $-11.2$\se{5.6}$^{**}$ \\
     \muted{Heat measure} & Heat vs.\ each place's own trend & $-7.8$\se{2.6}$^{***}$ & $-7.7$\se{4.2}$^{*}$ \\
     \muted{Instrument} & + Indian Ocean cycle & $-7.4$\se{2.5}$^{***}$ & $-6.9$\se{3.7}$^{*}$ \\
     \muted{Sample} & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
@@ -403,7 +406,7 @@
     & Drop 5 most influential countries & $-5.1$\se{1.9}$^{***}$ & $-3.4$\se{2.9} \\
     \bottomrule
   \end{tabular}\\[0.6em]
-  \stars
+  \stars\\ \muted{\scriptsize $^{\dagger}$Plankton data start 1998; same years without plankton: $-10.6$ / $-10.0$.}
 \end{frame}
 
 \begin{frame}{Robustness (2): where it weakens}
