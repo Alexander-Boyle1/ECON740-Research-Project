@@ -128,6 +128,26 @@ for (m in names(MEAS)) {
 
 ```
 
+```{r Driven by a few countries or years}
+
+# Leave one year out, drop the strongest El Nino years, and drop the most influential countries.
+yrs_cal <- w[, .(nino=first(nino_cal)), by=year][order(-nino)]
+cat("Strongest El Nino years (calendar Nino 3.4):", paste(head(yrs_cal$year, 6), collapse=", "), "\n")
+for (o in c("total_ex_tuna", "nearshore")) { d <- panel(o)
+  loy <- rbindlist(lapply(sort(unique(d$year)), function(yy) { f <- iv(d[year != yy]); data.table(year=yy, est=coef(f)["fit_h"], se=se(f)["fit_h"]) }))
+  cat(sprintf("%s: dropping one year at a time, estimate %.3f to %.3f (most influential year %d)\n", o, min(loy$est), max(loy$est), loy[which.max(abs(est - coef(iv(d))["fit_h"])), year]))
+  strong <- c(1983, 1987, 1992, 1998, 2010, 2016, 2023)   # years after a strong Dec-Feb El Nino peak
+  add(iv(d[!year %in% c(1983, 1998, 2016)]), "fit_h", "drivers", "Drop 1983, 1998, 2016 (three strongest El Nino years)", o)
+  add(iv(d[!year %in% strong]), "fit_h", "drivers", "Drop all 7 El Nino peak years", o)
+  add(iv(d[year <= 2002]), "fit_h", "drivers", "1983-2002 only", o)
+  add(iv(d[year >= 2003]), "fit_h", "drivers", "2003-2023 only", o)
+  loo <- rbindlist(lapply(unique(d$Country), function(cn) data.table(Country=cn, est=coef(iv(d[Country != cn]))["fit_h"])))[order(est)]
+  top <- loo[order(-abs(est - coef(iv(d))["fit_h"]))][1:5, Country]
+  add(iv(d[!Country %in% top]), "fit_h", "drivers", paste("Drop 5 most influential countries:", paste(top, collapse=", ")), o)
+}
+
+```
+
 ```{r Save}
 
 res <- rbindlist(out)[, `:=`(est=round(est,4), se=round(se,4), p=round(p,4))]

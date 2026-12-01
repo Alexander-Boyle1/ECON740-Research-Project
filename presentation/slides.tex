@@ -386,7 +386,7 @@
 % =============================================================================
 \begin{frame}{Robustness (1): the estimate holds}
   \small
-  \renewcommand{\arraystretch}{1.18}
+  \renewcommand{\arraystretch}{1.05}
   \centering
   \begin{tabular}{@{}llcc@{}}
     \toprule
@@ -401,6 +401,8 @@
     \muted{Inference} & Spatial SEs (Conley, 1{,}000 km) & $-6.8$\se{2.6}$^{***}$ & $-7.0$\se{3.7}$^{*}$ \\
     \muted{Instrument} & + Indian Ocean cycle & $-7.4$\se{2.5}$^{***}$ & $-6.9$\se{3.7}$^{*}$ \\
     \muted{Sample} & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
+    & Drop any one year & $-5.8$ to $-8.2$ & $-5.7$ to $-9.3$ \\
+    & Drop 5 most influential countries & $-5.1$\se{1.9}$^{***}$ & $-3.4$\se{2.9} \\
     \bottomrule
   \end{tabular}\\[0.6em]
   \stars
@@ -421,6 +423,7 @@
         Cleanest FAO series & $-4.2$\se{2.4}$^{*}$ & $+2.1$\se{3.8} \\
         Where plankton does not fall & $-2.0$\se{3.8} & $-3.7$\se{6.8} \\
         Where plankton falls & $-7.9$\se{3.6}$^{**}$ & $-8.4$\se{5.4} \\
+        Drop 3 strongest \Nino{} years & $-6.7$\se{4.0}$^{*}$ & $-8.8$\se{7.1} \\
         \midrule
         \muted{Placebo: next year} & $-1.5$\se{2.7} & $-4.9$\se{3.4} \\
         \bottomrule
@@ -431,7 +434,7 @@
       \begin{itemize}\setlength{\itemsep}{0.9em}
         \item Signs stay \textbf{negative}
         \item Driven by where \Nino{} hits \textbf{hardest}
-        \item Fewer countries $\Rightarrow$ less precision
+        \item Fewer countries or \Nino{} years $\Rightarrow$ less precision
       \end{itemize}
     \end{column}
   \end{columns}
