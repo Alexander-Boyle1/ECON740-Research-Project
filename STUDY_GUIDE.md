@@ -35,6 +35,8 @@ other food, so national food security is protected and the cost falls on fishing
   heatwave days a year (p = 0.008); −50% when controlling for changes in income, population,
   governance, tourism and fishers.
 - Robust to dropping any ocean region and to cleaner data. Not explained by earlier catch declines.
+- Only coastal species: for all sea catch without tuna the long-run change is zero (−0.00, SE 0.11). Faster-warming
+  countries lost coastal catch but not total catch, which suggests fleets adapted by shifting to other species (an interpretation, not tested).
 - Likely question: "Why isn't this causal?" Answer: it compares countries, and other things that
   changed over the same 20 years could differ between fast- and slow-warming countries. El Nino cannot
   help here because it does not trend.
