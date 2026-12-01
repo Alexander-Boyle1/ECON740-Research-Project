@@ -7,35 +7,34 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 | # | Slide | Time |
 |---|---|---|
 | 1 | Title | 0:10 |
-| 2 | The ocean is getting hotter, fast | 0:45 [0:55] |
-| 3 | Research questions | 0:30 [1:25] |
-| 4 | Literature: climate econometrics | 0:50 [2:15] |
-| 5 | Literature: oceans, fisheries and food | 0:50 [3:05] |
-| 6 | Contribution | 0:35 [3:40] |
-| 7 | Data | 0:30 [4:10] |
-| 8 | Variables | 0:40 [4:50] |
-| 9 | Identification: the problem | 0:45 [5:35] |
-| 10 | Identification: El Nino decides which years are hot | 0:40 [6:15] |
-| 11 | The instrument: a Bartik shift-share | 0:50 [7:05] |
-| 12 | Assumption 1: relevance | 0:35 [7:40] |
-| 13 | Assumption 2: exclusion | 0:50 [8:30] |
-| 14 | Result 1: heat cuts coastal catch | 0:55 [9:25] |
-| 15 | Result 2: faster-warming coasts lost more | 0:45 [10:10] |
-| 16 | Result 3: national food security is protected | 0:35 [10:45] |
-| 17 | Mechanism: heat reduces fish on reefs | 0:45 [11:30] |
-| 18 | Robustness (1): the estimate holds | 0:40 [12:10] |
-| 19 | Robustness (2): where it weakens | 0:45 [12:55] |
-| 20 | Limitations | 0:35 [13:30] |
-| 21 | Conclusion | 0:40 [14:10] |
-| 22 | Thank you | |
+| 2 | The ocean is getting hotter, fast | 0:50 [1:00] |
+| 3 | Research questions | 0:30 [1:30] |
+| 4 | Literature: climate econometrics | 0:50 [2:20] |
+| 5 | Literature: oceans, fisheries and food | 0:50 [3:10] |
+| 6 | Contribution | 0:40 [3:50] |
+| 7 | Data | 0:35 [4:25] |
+| 8 | Variables | 0:45 [5:10] |
+| 9 | Identification: the problem | 0:50 [6:00] |
+| 10 | Identification: El Nino decides which years are hot | 0:45 [6:45] |
+| 11 | The instrument: a Bartik shift-share | 0:55 [7:40] |
+| 12 | Assumption 1: relevance | 0:40 [8:20] |
+| 13 | Assumption 2: exclusion | 0:55 [9:15] |
+| 14 | Result 1: heat cuts coastal catch | 1:00 [10:15] |
+| 15 | Result 2: national food security is protected | 0:40 [10:55] |
+| 16 | Mechanism: heat reduces fish on reefs | 0:50 [11:45] |
+| 17 | Robustness (1): the estimate holds | 0:45 [12:30] |
+| 18 | Robustness (2): where it weakens | 0:45 [13:15] |
+| 19 | Limitations | 0:35 [13:50] |
+| 20 | Conclusion | 0:40 [14:30] |
+| 21 | Thank you | |
 
 ## What to say
 
 **2. The ocean is getting hotter, fast.** In the 1980s tropical coasts had about 15 heatwave days a year; recently over 100. The spikes are El Nino years (1998, 2010, 2016, 2023), which is the variation I use. Heat bleaches coral, and reefs are where most small-scale tropical fishing happens.
 
-**3. Research questions.** Four questions. The first is the main causal one. The second asks whether it is a one-year shock or a lasting decline. The third asks whether it reaches national food supply. The fourth asks whether heat reduces the fish themselves on reefs.
+**3. Research questions.** Three questions. The first is the main causal one. The second asks whether it reaches national food supply. The third asks whether heat reduces the fish themselves on reefs.
 
-**4. Literature: climate econometrics.** Deschênes and Greenstone use year-to-year weather shocks in US counties to estimate effects on agricultural profits: weather as a natural experiment. Dell, Jones and Olken do the same across 125 countries: a 1°C hotter year lowers GDP per capita growth by about 1.3 percentage points in poor countries. Burke and Emerick compare one-year and 20-year effects of heat on US corn yields and find similar losses, so little adaptation: that is my long-run comparison. Hsiang, Meng and Cane show El Nino years double civil-conflict risk in countries El Nino affects: the same "El Nino times exposure" idea I use. Bartik and Borusyak, Hull and Jaravel give the econometrics of this shift-share design.
+**4. Literature: climate econometrics.** Deschênes and Greenstone use year-to-year weather shocks in US counties to estimate effects on agricultural profits: weather as a natural experiment. Dell, Jones and Olken do the same across 125 countries: a 1°C hotter year lowers GDP per capita growth by about 1.3 percentage points in poor countries. Bartik and Borusyak, Hull and Jaravel give the econometrics of this shift-share design.
 
 **5. Literature: oceans, fisheries and food.** Free et al. show warming has already cut the maximum sustainable yield of 235 fish stocks by about 4%. Cheung et al. use ocean models to predict that heatwaves cut fish biomass and catch potential beyond slow warming, especially in the tropics; I measure this in real catch data. Smith et al. review fishery and aquaculture losses from heatwaves, event by event. Golden et al. show why it matters: falling catch puts about 845 million people at risk of nutrient deficiencies. Burgess and Donaldson show railroads in colonial India weakened the link from bad rainfall to famine: trade as insurance, which is what I find for food security.
 
@@ -59,30 +58,17 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **14. Result 1: heat cuts coastal catch.** One extra month of heatwave days in a year cuts that year's catch: all sea catch without tuna by 6.8% (SE 2.5), coastal fish by 8.6% (SE 4.1), coastal fish and shellfish by 7.0% (SE 3.8, significant at 10%). The lines are 95% confidence intervals, roughly the estimate plus or minus two standard errors; the stars give significance. The intervals are wide because 2SLS uses only El Nino-driven heat, so the size is uncertain (roughly −2% to −12% for the main estimate), but the direction is clear. Including tuna, the effect is −2.7% (SE 3.1), not significant: tuna is caught far offshore by industrial, often foreign fleets and recorded under the boat's flag, so it says little about a country's coastal fishery.
 
-**15. Result 2: faster-warming coasts lost more.** For each country I compare average coastal catch in 1995–2004 with 2014–2023, about 20 years apart, within the same ocean region. Countries whose coasts gained 30 more heatwave days a year than their neighbours had 0.37 log points, about 31%, less coastal catch by the later period (SE 0.13). It holds with controls for income, population, governance, tourism and fishers, and passes a pre-trend check, but it compares countries, so it is an association. For all sea catch without tuna, the long-run change is zero (−0.00, SE 0.11): those countries lost coastal species but not total catch. Fleets might have adapted by shifting to other species over 20 years; that is an interpretation, not tested. In a single El Nino year there is no time to adjust, which is why the broad total drops in Result 1.
+**15. Result 2: national food security is protected.** Every effect is under 1%, with small standard errors, so these are precise zeros, not just insignificant: for example, imports can be ruled out from changing by more than about 3%. Food prices relative to all prices are not higher; if anything slightly lower (p = 0.08). Coastal catch is a small part of national fish supply and fish a small part of the diet, so the loss is concentrated on fishing communities.
 
-*How Result 2 was computed (if asked):*
-1. Yearly data per country: coastal catch (FAO FishStat), heatwave days (NOAA satellite sea temperature, averaged over coastal points), and ocean region.
-2. Keep usable countries (no zero years, few repeated values, at least 20 t a year): 99 countries.
-3. Two 10-year averages per country, 1995–2004 and 2014–2023: average log catch and average heatwave days. A country needs at least 7 years in each window, so one odd year can't drive it.
-4. Differences: change in catch = later minus earlier average log catch; change in heat = (later minus earlier average heatwave days) / 30. Each country becomes one row.
-5. One regression across the 99 countries: `feols(change_in_catch ~ change_in_heat | region, vcov = "hetero")`. Region fixed effects mean countries are only compared within the same ocean region; robust standard errors. Result: −0.37 (SE 0.13), about −31%. No country fixed effects are needed: taking the difference already removes anything permanent about a country.
-6. Checks: adding 20-year changes in income, population, government quality, tourism and number of fishers leaves it at about −0.50; the pre-trend check (1985–94 to 1995–2004 catch change on later warming) shows no earlier decline; the same steps for all sea catch without tuna give 0 (the green box).
-7. The chart plots each country's change in heat against its change in catch, both relative to its region's average, with group averages (dark dots) and the fitted line.
+**16. Mechanism: heat reduces fish on reefs.** Divers count fish directly, so the counts do not depend on fishing or catch reporting. Each estimate is the effect of a heatwave at a different delay. A year after a heatwave, divers count 6.6% fewer of the species people usually target (SE 2.5) and 9.1% fewer herbivores (SE 2.2); small fish nobody targets do not change. Two years later the gap is gone, so a single heatwave's effect is temporary, consistent with fish moving to cooler water and returning. Heat also bleaches coral in the same year: +2.3 percentage points per 30 heatwave days (SE 0.65).
 
-One sentence: "For each country, I average coastal catch and heatwave days over 1995–2004 and 2014–2023, take the change in each, and regress the catch change on the heat change across 99 countries, comparing only within ocean regions."
+**17. Robustness (1): the estimate holds.** Weather, sea-state, upwelling and plankton controls (plankton only from 1999), heat measured against each place's own trend, the extra Indian Ocean instrument, and dropping any single country or year: the estimate stays between −5% and −8%. Dropping the five most influential countries at once (Ecuador, Marshall Islands, Peru, Northern Mariana Islands, Solomon Islands) still leaves −5.1% (SE 1.9) for all sea catch without tuna; the coastal estimate is more fragile (−3.4%, n.s.).
 
-**16. Result 3: national food security is protected.** Every effect is under 1%, with small standard errors, so these are precise zeros, not just insignificant: for example, imports can be ruled out from changing by more than about 3%. Food prices relative to all prices are not higher; if anything slightly lower (p = 0.08). Coastal catch is a small part of national fish supply and fish a small part of the diet, so the loss is concentrated on fishing communities.
+**18. Robustness (2): where it weakens.** Be upfront: without the East Pacific, with region-by-year fixed effects, or with only the cleanest FAO series, the estimate is smaller and not significant, though still negative. Without the three strongest El Nino years it is the same size (−6.7%) but less precise, as expected since those years carry much of the variation. Using only 2001–2023, years the instrument never saw, it is −5.7% (SE 3.2), similar size, less precise. The effect is concentrated where El Nino hits hardest. The placebo is not significant.
 
-**17. Mechanism: heat reduces fish on reefs.** Divers count fish directly, so the counts do not depend on fishing or catch reporting. Each estimate is the effect of a heatwave at a different delay. A year after a heatwave, divers count 6.6% fewer of the species people usually target (SE 2.5) and 9.1% fewer herbivores (SE 2.2); small fish nobody targets do not change. Two years later the gap is gone, so a single heatwave's effect is temporary, consistent with fish moving to cooler water and returning. Heat also bleaches coral in the same year: +2.3 percentage points per 30 heatwave days (SE 0.65).
+**19. Limitations.** Heat versus El Nino's nutrient effect. Catch is not fish stocks, and there is no data on fishing effort. FAO data quality: estimated and repeated values, catch recorded by boat flag. Costs to fishing communities are inferred, not measured.
 
-**18. Robustness (1): the estimate holds.** Weather, sea-state, upwelling and plankton controls (plankton only from 1999), heat measured against each place's own trend, the extra Indian Ocean instrument, and dropping any single country or year: the estimate stays between −5% and −8%. Dropping the five most influential countries at once (Ecuador, Marshall Islands, Peru, Northern Mariana Islands, Solomon Islands) still leaves −5.1% (SE 1.9) for all sea catch without tuna; the coastal estimate is more fragile (−3.4%, n.s.).
-
-**19. Robustness (2): where it weakens.** Be upfront: without the East Pacific, with region-by-year fixed effects, or with only the cleanest FAO series, the estimate is smaller and not significant, though still negative. Without the three strongest El Nino years it is the same size (−6.7%) but less precise, as expected since those years carry much of the variation. Using only 2001–2023, years the instrument never saw, it is −5.7% (SE 3.2), similar size, less precise. The effect is concentrated where El Nino hits hardest. The placebo is not significant.
-
-**20. Limitations.** Heat versus El Nino's nutrient effect. Catch is not fish stocks, and there is no data on fishing effort. FAO data quality: estimated and repeated values, catch recorded by boat flag. The long-run result compares countries, so other differences between fast- and slow-warming countries could explain part of it. Costs to fishing communities are inferred, not measured.
-
-**21. Conclusion.** Marine heat causes coastal catch to fall, about 7% for an extra month of heatwave days. Faster-warming coasts lost more coastal catch over 20 years. National food supply is protected. The cost lands on fishing communities: a local livelihood shock, not yet a national food crisis.
+**20. Conclusion.** Marine heat causes coastal catch to fall, about 7% for an extra month of heatwave days. National food supply is protected. The cost lands on fishing communities: a local livelihood shock, not yet a national food crisis.
 
 ## How the Bartik instrument works (background for slides 10–12)
 
@@ -144,8 +130,6 @@ The main 2SLS still uses all years 1983–2023; using only 2001–2023 gives −
 - **"Your confidence interval crosses zero."** For coastal fish and shellfish, yes (p = 0.07). For all sea catch without tuna, the main estimate, it does not (p = 0.007), and it survives every control.
 - **"Is the 7% per month or per year?"** It is the drop in a year's total catch when that year has 30 extra heatwave days.
 - **"Is it driven by a few countries or years?"** No single country or year: dropping any one keeps it between −5% and −8%. Dropping the five most influential countries still gives −5.1% (SE 1.9). Without the strongest El Nino years it is the same size, just less precise.
-- **"Why isn't the long-run result causal?"** It compares countries; anything else that changed differently in fast- versus slow-warming countries could explain part of it. El Nino cannot help because it does not trend.
-- **"Why does total catch not fall in the long run?"** Possibly adaptation: fleets shifting to open-water species. I cannot test that here.
 - **"So heat doesn't matter for food security?"** It matters for fishing communities; the national average hides them.
 - **"What is the Indian Ocean instrument?"** The Indian Ocean Dipole, a see-saw in Indian Ocean temperatures, built the same way as the El Nino instrument. It heats different coasts and gives the same answer; the overidentification test does not reject (p = 0.16).
 - **"Why FAO data?"** The only source consistent across 130 countries and 40 years.
