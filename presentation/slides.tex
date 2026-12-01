@@ -241,16 +241,16 @@
   \begin{columns}[c]
     \begin{column}{0.36\textwidth}
       \centering
-      \bignum{127}\\[0.4em]
+      \bignum{79}\\[0.4em]
       first-stage $F$
     \end{column}
     \begin{column}{0.62\textwidth}
       \small
       \renewcommand{\arraystretch}{1.5}
       \begin{tabular}{@{}ll@{}}
-        1 predicted day $\rightarrow$ actual days & $0.97$\se{0.09}$^{***}$ \\
-        Out of sample (2001--23) & $0.89$\se{0.18}$^{***}$ \\
-        \quad first-stage $F$, out of sample & $23.5$ \\
+        1 predicted day $\rightarrow$ actual days & $0.96$\se{0.09}$^{***}$ \\
+        Out of sample (2001--23) & $0.89$\se{0.19}$^{***}$ \\
+        \quad first-stage $F$, out of sample & $14.7$ \\
         Weak-instrument-robust test & $p = 0.001$ \\
         Fake instruments (shuffled) & 0 of 1{,}000 as large \\
         Second ocean cycle (Indian Ocean) & $-7.4\%$\se{2.5}$^{***}$ \\
@@ -258,7 +258,7 @@
     \end{column}
   \end{columns}
   \vspace{1.2em}
-  \centering\stars
+  \centering\stars\\ \muted{\scriptsize First stage of the main 2SLS: all sea catch, no tuna; 114 countries.}
 \end{frame}
 
 % =============================================================================
@@ -427,6 +427,7 @@
         Where plankton does not fall & $-2.0$\se{3.8} & $-3.7$\se{6.8} \\
         Where plankton falls & $-7.9$\se{3.6}$^{**}$ & $-8.4$\se{5.4} \\
         Drop 3 strongest \Nino{} years & $-6.7$\se{4.0}$^{*}$ & $-8.8$\se{7.1} \\
+        Only 2001--2023 (out of sample) & $-5.7$\se{3.2}$^{*}$ & $-8.7$\se{5.6} \\
         \midrule
         \muted{Placebo: next year} & $-1.5$\se{2.7} & $-4.9$\se{3.4} \\
         \bottomrule
