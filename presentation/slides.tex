@@ -251,8 +251,6 @@
         1 predicted day $\rightarrow$ actual days & $0.96$\se{0.09}$^{***}$ \\
         Out of sample (2001--23) & $0.89$\se{0.19}$^{***}$ \\
         \quad first-stage $F$, out of sample & $14.7$ \\
-        Weak-instrument-robust test & $p = 0.001$ \\
-        Fake instruments (shuffled) & 0 of 1{,}000 as large \\
         Second ocean cycle (Indian Ocean) & $-7.4\%$\se{2.5}$^{***}$ \\
       \end{tabular}
     \end{column}
@@ -273,7 +271,7 @@
         + rain and cyclones & $-7.1\%$\se{2.7}$^{***}$ \\
         + rough seas & $-7.1\%$\se{2.9}$^{**}$ \\
         + upwelling & $-6.9\%$\se{2.5}$^{***}$ \\
-        + plankton control$^{\dagger}$ & $-11.0\%$\se{5.1}$^{**}$ \\
+        + plankton (1999--2023) & $-11.0\%$\se{5.1}$^{**}$ \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -285,8 +283,8 @@
     \end{column}
   \end{columns}
   \vspace{0.6em}
-  \takeaway{\alert{\textbf{Caveat:}} heat also cuts plankton; effect is larger where both fall}
-  \centering\stars\ \muted{\scriptsize All sea catch, no tuna. $^{\dagger}$Chlorophyll, 1999--2023 (main for those years: $-10.6$ (4.7)).}
+  \takeaway{\alert{\textbf{Caveat:}} El Ni\~no heat also cuts plankton: a \textbf{warm-ocean shock}}
+  \centering\stars\ \muted{\scriptsize All sea catch, no tuna.}
 \end{frame}
 
 % =============================================================================
@@ -340,7 +338,6 @@
         \toprule
         \textbf{\% per 30 heatwave days} & \textbf{Effect} \\
         \midrule
-        Fish production & $-0.66${}\se{0.84}$$ \\
         Fish imports & $-0.43${}\se{1.21}$$ \\
         Fish supply per person & $+0.06${}\se{0.48}$$ \\
         Fish protein per person & $-0.17${}\se{0.50}$$ \\
@@ -359,7 +356,7 @@
     \end{column}
   \end{columns}
   \vspace{0.8em}
-  \centering\stars\ \muted{\scriptsize Heat last year. Sources: FAO Food Balance Sheets (production, imports, supply, protein, calories); FAOSTAT consumer price indices.}
+  \centering\stars\ \muted{\scriptsize Heat last year. Sources: FAO Food Balance Sheets (imports, supply, protein, calories); FAOSTAT consumer price indices.}
 \end{frame}
 
 % =============================================================================
@@ -399,9 +396,7 @@
     \muted{Other channels} & + rain and cyclones & $-7.1$\se{2.7}$^{***}$ & $-7.6$\se{4.0}$^{*}$ \\
     & + rough-sea days & $-7.1$\se{2.9}$^{**}$ & $-7.9$\se{4.5}$^{*}$ \\
     & + upwelling & $-6.9$\se{2.5}$^{***}$ & $-7.1$\se{3.8}$^{*}$ \\
-    & + plankton (1999--2023) & $-11.0$\se{5.1}$^{**}$ & $-11.2$\se{5.6}$^{**}$ \\
     \muted{Heat measure} & Heat vs.\ each place's own trend & $-7.8$\se{2.6}$^{***}$ & $-7.7$\se{4.2}$^{*}$ \\
-    \muted{Inference} & Spatial SEs (Conley, 1{,}000 km) & $-6.8$\se{2.6}$^{***}$ & $-7.0$\se{3.7}$^{*}$ \\
     \muted{Instrument} & + Indian Ocean cycle & $-7.4$\se{2.5}$^{***}$ & $-6.9$\se{3.7}$^{*}$ \\
     \muted{Sample} & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
     & Drop any one year & $-5.8$ to $-8.2$ & $-5.7$ to $-9.3$ \\
@@ -424,8 +419,6 @@
         Without the East Pacific & $-2.5$\se{2.7} & $-3.6$\se{4.8} \\
         Region-by-year FE & $-4.3$\se{2.9} & $-4.6$\se{4.5} \\
         Cleanest FAO series & $-4.2$\se{2.4}$^{*}$ & $+2.1$\se{3.8} \\
-        Where plankton does not fall & $-2.0$\se{3.8} & $-3.7$\se{6.8} \\
-        Where plankton falls & $-7.9$\se{3.6}$^{**}$ & $-8.4$\se{5.4} \\
         Drop 3 strongest \Nino{} years & $-6.7$\se{4.0}$^{*}$ & $-8.8$\se{7.1} \\
         Only 2001--2023 (out of sample) & $-5.7$\se{3.2}$^{*}$ & $-8.7$\se{5.6} \\
         \midrule
@@ -444,25 +437,6 @@
   \end{columns}
   \vspace{0.8em}
   \centering\stars
-\end{frame}
-
-% =============================================================================
-\begin{frame}{Robustness (3): other ways to measure heat}
-  \centering\small
-  \renewcommand{\arraystretch}{1.35}
-  \begin{tabular}{@{}lcc@{}}
-    \toprule
-    \textbf{Heat measure} \muted{(per 1 SD)} & \textbf{All, no tuna} & \textbf{Coastal} \\
-    \midrule
-    Heatwave days \muted{(SD 49 days)} & $-11.0$\se{4.0}$^{***}$ & $-11.3$\se{6.3}$^{*}$ \\
-    Average heatwave \textbf{length} \muted{(SD 9 days)} & $-16.4$\se{5.1}$^{***}$ & $-10.8$\se{7.6} \\
-    Cumulative intensity \muted{(SD 68 $^\circ$C-days)} & $-10.4$\se{2.0}$^{***}$ & $-7.8$\se{3.9}$^{**}$ \\
-    Peak intensity \muted{(SD 0.8 $^\circ$C)} & $-7.7$\se{2.4}$^{***}$ & $-8.9$\se{3.6}$^{**}$ \\
-    Number of heatwaves \muted{(SD 2.2)} & $-4.4$\se{2.7} & $-7.8$\se{4.9} \\
-    \bottomrule
-  \end{tabular}\\[0.8em]
-  \takeaway{\textbf{Longer and stronger} heatwaves hurt most; more frequent ones less so}
-  \stars\\ \muted{\scriptsize Each measure has its own \Nino{} instrument; all first-stage $F > 30$.}
 \end{frame}
 
 % =============================================================================
