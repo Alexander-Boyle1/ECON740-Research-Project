@@ -166,7 +166,7 @@
     \toprule
     \textbf{Heatwave day} & A day in a run of \textbf{5+ days} when sea temperature is above the \textbf{90th percentile} for that place and calendar day (1982--2011 baseline) \\
     \textbf{HWdays}$_{it}$ & Heatwave days per year, averaged over a country's coastal points; in units of \textbf{30 days} (the treatment) \\
-    \textbf{Catch}$_{it}$ & Tonnes landed (log). \textbf{Nearshore} = reef and coastal fish, crustaceans, molluscs \\
+    \textbf{Catch}$_{it}$ & Tonnes landed (log). \textbf{Coastal} = reef/coastal fish and shellfish; \textbf{all, no tuna} adds open-water fish, shrimp, squid \\
     \textbf{Ni\~no}$_t$ & Average sea temperature anomaly ($^\circ$C) in the central tropical Pacific \\
     \textbf{Food security} & Fish supply (kg/person), protein, calories (per person per day), food prices relative to all prices \\
     \bottomrule
@@ -286,7 +286,7 @@
   \end{columns}
   \vspace{0.6em}
   \takeaway{\alert{\textbf{Caveat:}} heat also cuts plankton; effect is larger where both fall}
-  \centering\stars\ \muted{\scriptsize All except tuna. $^{\dagger}$Chlorophyll, 1999--2023 (main for those years: $-10.6$ (4.7)).}
+  \centering\stars\ \muted{\scriptsize All sea catch, no tuna. $^{\dagger}$Chlorophyll, 1999--2023 (main for those years: $-10.6$ (4.7)).}
 \end{frame}
 
 % =============================================================================
@@ -298,12 +298,12 @@
     \begin{column}{0.34\textwidth}
       \centering
       \bignum{$-$6.8\%}\\[0.3em]
-      all catch except tuna\\
+      all sea catch, no tuna\\
       \se{SE 2.5, $p = 0.007$}\\[1em]
       \raggedright\small
       \begin{itemize}\setlength{\itemsep}{0.4em}
         \item Lines = 95\% CIs
-        \item Light = crosses 0 \muted{(nearshore: $p = 0.07$)}
+        \item Light = crosses 0 \muted{(coastal fish \& shellfish: $p = 0.07$)}
       \end{itemize}
     \end{column}
   \end{columns}
@@ -320,7 +320,7 @@
       \bignum{$-$0.37}\\[0.3em]
       log points ($\approx -31\%$)\\
       \se{SE 0.13, $p = 0.008$}\\[0.8em]
-      nearshore catch, 1995--2004 vs.\ 2014--23\\[0.8em]
+      coastal fish \& shellfish, 1995--2004 vs.\ 2014--23\\[0.8em]
       \muted{\small association, not causal}
     \end{column}
   \end{columns}
@@ -389,7 +389,7 @@
   \centering
   \begin{tabular}{@{}llcc@{}}
     \toprule
-    & \textbf{Check} & \textbf{All except tuna} & \textbf{Nearshore} \\
+    & \textbf{Check} & \textbf{All, no tuna} & \textbf{Coastal} \\
     \midrule
     & Main estimate & $-6.8$\se{2.5}$^{***}$ & $-7.0$\se{3.8}$^{*}$ \\
     \muted{Other channels} & + rain and cyclones & $-7.1$\se{2.7}$^{***}$ & $-7.6$\se{4.0}$^{*}$ \\
@@ -414,7 +414,7 @@
       \renewcommand{\arraystretch}{1.35}
       \begin{tabular}{@{}lcc@{}}
         \toprule
-        \textbf{Check} & \textbf{All exc.\ tuna} & \textbf{Nearshore} \\
+        \textbf{Check} & \textbf{All, no tuna} & \textbf{Coastal} \\
         \midrule
         Main estimate & $-6.8$\se{2.5}$^{***}$ & $-7.0$\se{3.8}$^{*}$ \\
         Without the East Pacific & $-2.5$\se{2.7} & $-3.6$\se{4.8} \\
@@ -447,7 +447,7 @@
   \renewcommand{\arraystretch}{1.35}
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    \textbf{Heat measure} \muted{(effect per 1 SD)} & \textbf{All except tuna} & \textbf{Nearshore} \\
+    \textbf{Heat measure} \muted{(per 1 SD)} & \textbf{All, no tuna} & \textbf{Coastal} \\
     \midrule
     Heatwave days \muted{(SD 49 days)} & $-11.0$\se{4.0}$^{***}$ & $-11.3$\se{6.3}$^{*}$ \\
     Average heatwave \textbf{length} \muted{(SD 9 days)} & $-16.4$\se{5.1}$^{***}$ & $-10.8$\se{7.6} \\

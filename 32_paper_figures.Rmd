@@ -40,7 +40,7 @@ w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shif
 lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
 usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
 panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
-NAMES <- c(nearshore="Nearshore (reef + coastal)", nearshore_finfish="Reef finfish", nearshore_shellfish="Nearshore shellfish", total_ex_tuna="All catch except tuna", total_marine="All marine catch")
+NAMES <- c(nearshore="Coastal fish & shellfish", nearshore_finfish="Coastal fish", nearshore_shellfish="Coastal shellfish", total_ex_tuna="All sea catch, no tuna", total_marine="All sea catch")
 
 ```
 
