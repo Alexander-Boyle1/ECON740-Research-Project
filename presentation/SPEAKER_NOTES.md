@@ -50,7 +50,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **10. El Nino decides which years are hot.** Walk through the arrows. Blue: El Nino times sensitivity moves local heat (relevance), and heat moves catch (the effect). Purple: trends and fishing pressure affect both heat and catch, which is the bias. Green dotted: the assumption that El Nino reaches catch only through heat (exclusion). El Nino is set in the tropical Pacific, not by any country's fishing, and it goes up and down rather than trending.
 
-**11. The instrument: a Bartik shift-share.** Exposure times a common shock. Exposure is each country's sensitivity to El Nino, estimated only on 1982–2000. The shock is El Nino strength each year. Their product is predicted heatwave days. Then 2SLS with country and year fixed effects. Year fixed effects absorb El Nino itself, so the comparison is between countries El Nino heats more versus less in the same year.
+**11. The instrument: a Bartik shift-share.** Exposure times a common shock. Exposure is each country's sensitivity to El Nino, estimated only on 1982–2000. The shock is El Nino strength each year. Their product is predicted heatwave days. Then 2SLS with country and year fixed effects. Year fixed effects absorb El Nino itself, so the comparison is between countries El Nino heats more versus less in the same year. (Full explanation with real numbers: see "How the Bartik instrument works" below.)
 
 **12. Assumption 1: relevance.** First-stage F of 79, from the first stage of the main 2SLS (all sea catch without tuna, 114 countries). One predicted heatwave day means 0.96 actual days (SE 0.09). Out of sample: the sensitivities come from 1982–2000 only, so 2001–2023 is data the instrument never saw; the coefficient is nearly the same there (0.89, SE 0.19) and F = 14.7, lower mainly because there are about half as many years. The Anderson–Rubin test, valid even with a weak instrument, rejects zero (p = 0.001). Shuffling sensitivities across countries 1,000 times never gives an effect as large. Adding a second ocean cycle in the Indian Ocean as another instrument gives the same answer (−7.4%, SE 2.5).
 
@@ -73,6 +73,58 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 **21. Limitations.** Heat versus El Nino's nutrient effect. Catch is not fish stocks, and there is no data on fishing effort. FAO data quality: estimated and repeated values, catch recorded by boat flag. The long-run result compares countries, so other differences between fast- and slow-warming countries could explain part of it. Costs to fishing communities are inferred, not measured.
 
 **22. Conclusion.** Marine heat causes coastal catch to fall, about 7% for an extra month of heatwave days. Faster-warming coasts lost more coastal catch over 20 years. National food supply is protected. The cost lands on fishing communities: a local livelihood shock, not yet a national food crisis.
+
+## How the Bartik instrument works (background for slides 10–12)
+
+**The pieces**
+
+| Piece | What it is | How many values |
+|---|---|---|
+| Heatwave days (HWdays) | Actual heatwave days per country per year: the treatment | one per country per year |
+| Share (exposure, "who") | Each country's sensitivity to El Nino: extra heatwave days per 1°C of El Nino | one per country, fixed |
+| Shift (common shock, "when") | El Nino strength each year | one per year, same for every country |
+| Instrument Z | Share × shift = predicted heatwave days | one per country per year |
+
+The upward trend in heatwaves is not part of the instrument. El Nino goes up and down rather than trending, so the instrument picks up year-to-year jumps in heat, not the slow rise that may line up with overfishing and other trends.
+
+**The shift: how El Nino strength is measured.** NOAA's Nino 3.4 index: the monthly sea-surface temperature anomaly (°C, versus normal for that month) in the central-eastern tropical Pacific (5°N–5°S, 170°W–120°W). Positive = El Nino, negative = La Nina. The code downloads it from NOAA PSL and makes two yearly numbers: the December–February average (December of the previous year, around El Nino's usual peak) and the calendar-year average. Every year has a value, including neutral and La Nina years; it is continuous, not a dummy. Real values (Dec–Feb): 2016 +2.42, 1998 +2.22, 1983 +2.12; 1999 −1.50 and 2011 −1.35 (La Nina).
+
+**The share: how each country's sensitivity is measured.** For each country separately, using only its 19 years from 1982 to 2000 (all years, including neutral and La Nina ones):
+
+heatwave days_t = a + b_DJF × Nino(Dec–Feb)_t + b_cal × Nino(calendar)_t + error
+
+The two slopes are the share. Two slopes because timing matters: some coasts respond to El Nino's winter peak, others to the whole year. In the code: `lm(mhw_days ~ nino_djf + nino_cal)` run `by = Country` on `year <= 2000`. The slide shows a single slope to keep it simple.
+
+**The instrument:** predicted extra heatwave days = b_DJF × Nino(Dec–Feb) + b_cal × Nino(calendar), divided by 30 to match HWdays. Last year's value is used for last year's heat. Real examples for 2016 (Dec–Feb +2.42, calendar +0.51):
+
+| Country | b_DJF | b_cal | Predicted extra heatwave days, 2016 |
+|---|---|---|---|
+| Ecuador | 28.1 | 16.9 | about 77 |
+| Peru | 20.4 | 35.6 | about 68 |
+| Sri Lanka | 10.3 | −2.6 | about 24 |
+| Maldives | 9.4 | −0.5 | about 23 |
+| Indonesia | 10.5 | −12.2 | about 19 |
+| Jamaica | 8.4 | −7.0 | about 17 |
+| Bahamas | 6.1 | −0.1 | about 15 |
+| Fiji | 0.9 | −6.8 | about −1 (no extra heat) |
+
+Across all 130 countries the 2016 prediction ranges from about −25 to +77 days (median about 10). East Pacific countries are most exposed, which is why the result leans on the East Pacific; Indian Ocean countries are moderately exposed; the Caribbean less; some western Pacific countries get fewer heatwaves in El Nino years. Predictions are relative to each country's normal level (country fixed effects handle that).
+
+**Why only 1982–2000 for the share (the base period).**
+1. Exposure is fixed before most of the outcome years, so it is not tuned to later catch (standard for Bartik shares).
+2. It avoids overfitting: sensitivities estimated on all years would partly copy each year's actual heat, including noise, making the first stage look stronger than it is and pulling 2SLS toward the biased simple regression.
+3. It allows an out-of-sample check: the sensitivities still predict heat in 2001–2023 (0.89 actual days per predicted day, F = 14.7).
+4. Before 2000 the warming trend was weaker, so the slopes mostly capture the response to El Nino. The window includes the huge 1982–83 and 1997–98 El Ninos.
+
+The main 2SLS still uses all years 1983–2023; using only 2001–2023 gives −5.7% (SE 3.2).
+
+**How it identifies the effect.** Year fixed effects remove everything common to all countries in a year, including El Nino's global effect, world fish prices and recessions. Country fixed effects remove anything permanent about a country. What is left: in the same El Nino year, countries El Nino heats a lot (Ecuador) are compared with countries it barely heats (Fiji). If catch falls more where predicted heat is higher, that is the effect. It works like a difference-in-differences: El Nino versus normal years, crossed with high versus low exposure.
+
+**Why it is called Bartik.** Bartik (1991): a city's predicted job growth = its industry shares (fixed exposure) × national industry growth (common shock). Here: country sensitivity (exposure) × El Nino strength (shock). Borusyak, Hull and Jaravel (2022) show such instruments are valid when the shocks are as good as random; El Nino is set by Pacific ocean physics, not by any country's fishing.
+
+**The two assumptions.** Relevance: the instrument predicts real heat (F = 79; F = 14.7 in unseen years). Exclusion: El Nino affects catch only through heat; rain, storms, rough seas, upwelling and plankton are tested, and the East Pacific nutrient channel is the honest caveat.
+
+**30-second version.** "I can't just regress catch on heat, because heat trends up along with other pressures on fisheries. So I use a Bartik-style instrument: I measure how strongly each country's coast heats up when El Nino hits, using only 1982 to 2000, and multiply that by El Nino's strength each year. That gives predicted heat driven by the Pacific, not by anything a country does. With year fixed effects absorbing El Nino's global effect, the comparison is between countries El Nino heats a lot versus a little in the same year."
 
 ## Likely questions (short answers)
 
