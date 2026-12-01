@@ -40,7 +40,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **5. Literature: oceans, fisheries and food.** Free et al. show warming has already cut the maximum sustainable yield of 235 fish stocks by about 4%. Cheung et al. use ocean models to show heatwaves cut fish biomass and catch potential beyond slow warming, especially in the tropics. Smith et al. review fishery and aquaculture losses from heatwaves, event by event. Golden et al. show why it matters: falling catch puts about 845 million people at risk of nutrient deficiencies. Burgess and Donaldson show railroads in colonial India weakened the link from bad rainfall to famine: trade as insurance, which is what I find for food security.
 
-**6. Contribution.** The main contribution is a quasi-experimental, multi-country estimate for tropical coastal catch; most fisheries evidence is from models or single events. The design itself is not new: I apply the El Nino shift-share approach to fisheries. Two supporting pieces: following the shock to food security, and a mechanism check using divers' counts.
+**6. Contribution.** The main contribution is a quasi-experimental, multi-country estimate for tropical coastal catch; most fisheries evidence is from models or single events. The design itself is not new: I apply the El Nino shift-share approach to fisheries. Two supporting pieces: following the shock to food security, and showing why catch falls: divers' fish counts, a completely separate kind of data, show fewer fish on reefs after heatwaves, so the catch drop is real and not something in how catch is reported.
 
 **7. Data.** Read the rows quickly; the next slide defines the variables.
 
