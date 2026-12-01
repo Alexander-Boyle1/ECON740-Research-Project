@@ -135,18 +135,20 @@
 % =============================================================================
 \begin{frame}{Data}
   \vspace{0.6em}
+  \vspace{-0.6em}
   \centering\small
-  \renewcommand{\arraystretch}{1.55}
-  \begin{tabularx}{\textwidth}{@{}lXl@{}}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{@{}Xll@{}}
     \toprule
     \textbf{Data} & \textbf{Source} & \textbf{Coverage} \\
     \midrule
-    Daily sea surface temperature & NOAA OISST (satellite) & 17{,}047 coastal points \\
+    Daily sea surface temperature & NOAA OISST satellite & 17{,}047 coastal points \\
     Fish catch by species group & FAO FishStat & 130 countries \\
     \Nino{} index (Ni\~no 3.4) & NOAA & 1982--2023 \\
     Trade, diets, food prices & FAO & $\sim$100 countries \\
-    Rain, cyclones, waves, wind & NOAA GPCP, IBTrACS; ERA5 & 1982--2023 \\
-    Coral bleaching, fish counts & Bleaching database; Reef Life Survey & 10{,}000 / 2{,}100 sites \\
+    Rain, cyclones, waves, upwelling & NOAA; ERA5 & 1982--2023 \\
+    Plankton (chlorophyll) & ESA Ocean Colour & 1998--2023 \\
+    Coral bleaching, fish counts & NOAA; Reef Life Survey & 10{,}000 / 2{,}100 sites \\
     \bottomrule
   \end{tabularx}
 \end{frame}
@@ -158,7 +160,7 @@
   \begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
     \toprule
     \textbf{Heatwave day} & A day in a run of \textbf{5+ days} when sea temperature is above the \textbf{90th percentile} for that place and calendar day (1982--2011 baseline) \\
-    \textbf{Heat}$_{it}$ & Heatwave days per year, averaged over a country's coastal points; in units of \textbf{30 days} \\
+    \textbf{HWdays}$_{it}$ & Heatwave days per year, averaged over a country's coastal points; in units of \textbf{30 days} (the treatment) \\
     \textbf{Catch}$_{it}$ & Tonnes landed (log). \textbf{Nearshore} = reef and coastal fish, crustaceans, molluscs \\
     \textbf{Ni\~no}$_t$ & Average sea temperature anomaly ($^\circ$C) in the central tropical Pacific \\
     \textbf{Food security} & Fish supply (kg/person), protein, calories (per person per day), food prices relative to all prices \\
@@ -170,13 +172,14 @@
 \begin{frame}{Identification: the problem}
   \vspace{0.4em}
   \[
-    \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\text{Heat}_{it} + \varepsilon_{it}
+    \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\text{HWdays}_{it} + \varepsilon_{it}
   \]
   \vspace{0.4em}
-  \begin{itemize}\setlength{\itemsep}{1.1em}
-    \item Heat trends up \alert{together with} overfishing and development
-    \item $\Rightarrow$ Heat is \textbf{endogenous}; $\hat\beta$ is biased
-    \item Remove each place's warming trend $\rightarrow$ effect \textbf{disappears}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Heatwave days \textbf{trend up} almost everywhere
+    \item So do overfishing, coastal development and FAO reporting changes
+    \item \alert{Why endogenous:} these omitted trends move with heat and also cut catch $\Rightarrow$ $\hat\beta$ is biased
+    \item Test: remove each place's warming trend $\rightarrow$ effect \textbf{disappears}
   \end{itemize}
 \end{frame}
 
@@ -209,11 +212,11 @@
   \begin{columns}[c]
     \begin{column}{0.60\textwidth}
       \textbf{1. Exposure} (``share''): each country's sensitivity, 1982--2000 only
-      \[ \text{Heat}_{it} = a_i + b_i\,\text{Ni\~no}_t + e_{it} \]
+      \[ \text{HWdays}_{it} = a_i + b_i\,\text{Ni\~no}_t + e_{it} \]
       \textbf{2. Shock} (``shift''): \Nino{} strength each year
       \[ Z_{it} = \underbrace{\hat b_i}_{\text{exposure}} \times \underbrace{\text{Ni\~no}_t}_{\text{shock}} \]
       \textbf{3. 2SLS} with country and year fixed effects
-      \[ \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\widehat{\text{Heat}}_{it} + u_{it} \]
+      \[ \ln \text{Catch}_{it} = \alpha_i + \delta_t + \beta\,\widehat{\text{HWdays}}_{it} + u_{it} \]
     \end{column}
     \begin{column}{0.37\textwidth}
       \takeaway{\small Same logic as Bartik (1991): local exposure $\times$ a common shock}
@@ -260,13 +263,13 @@
     \begin{column}{0.56\textwidth}
       \renewcommand{\arraystretch}{1.3}
       \begin{tabular}{@{}lr@{}}
-        \multicolumn{2}{@{}l}{\muted{\small Control for what else \Nino{} brings:}} \\
+        \multicolumn{2}{@{}l}{\muted{\small Effect of heatwave days on catch, controlling for:}} \\
         \toprule
         Baseline & $-6.8\%$\se{2.5}$^{***}$ \\
         + rain and cyclones & $-7.1\%$\se{2.7}$^{***}$ \\
         + rough seas & $-7.1\%$\se{2.9}$^{**}$ \\
         + upwelling & $-6.9\%$\se{2.5}$^{***}$ \\
-        + plankton$^{\dagger}$ & $-11.0\%$\se{5.1}$^{**}$ \\
+        + plankton control$^{\dagger}$ & $-11.0\%$\se{5.1}$^{**}$ \\
         \bottomrule
       \end{tabular}
     \end{column}
@@ -348,11 +351,13 @@
     \end{column}
   \end{columns}
   \vspace{0.8em}
-  \centering\stars\ \muted{\footnotesize Heat last year.}
+  \centering\stars\ \muted{\scriptsize Heat last year. Sources: FAO Food Balance Sheets (supply, protein, calories); FAO FishStat (production, imports); FAOSTAT consumer price indices.}
 \end{frame}
 
 % =============================================================================
-\begin{frame}{Result 4: fewer fish on the reef}
+\begin{frame}{Mechanism: fewer fish, or less fishing?}
+  \centering\muted{\small Catch = fish in the water $\times$ fishing effort. Divers count fish without fishing, so a drop in counts means \textbf{fewer fish}.}\\[0.3em]
+  \raggedright
   \begin{columns}[c]
     \begin{column}{0.56\textwidth}
       \includegraphics[width=\linewidth]{slide_fig6_reef_fish.png}
@@ -430,6 +435,25 @@
 \end{frame}
 
 % =============================================================================
+\begin{frame}{Robustness (3): other ways to measure heat}
+  \centering\small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Heat measure} \muted{(effect per 1 SD)} & \textbf{All except tuna} & \textbf{Nearshore} \\
+    \midrule
+    Heatwave days \muted{(SD 49 days)} & $-11.0$\se{4.0}$^{***}$ & $-11.3$\se{6.3}$^{*}$ \\
+    Average heatwave \textbf{length} \muted{(SD 9 days)} & $-16.4$\se{5.1}$^{***}$ & $-10.8$\se{7.6} \\
+    Cumulative intensity \muted{(SD 68 $^\circ$C-days)} & $-10.4$\se{2.0}$^{***}$ & $-7.8$\se{3.9}$^{**}$ \\
+    Peak intensity \muted{(SD 0.8 $^\circ$C)} & $-7.7$\se{2.4}$^{***}$ & $-8.9$\se{3.6}$^{**}$ \\
+    Number of heatwaves \muted{(SD 2.2)} & $-4.4$\se{2.7} & $-7.8$\se{4.9} \\
+    \bottomrule
+  \end{tabular}\\[0.8em]
+  \takeaway{\textbf{Longer and stronger} heatwaves hurt most; more frequent ones less so}
+  \stars\\ \muted{\scriptsize Each measure has its own \Nino{} instrument; all first-stage $F > 30$.}
+\end{frame}
+
+% =============================================================================
 \begin{frame}{Limitations}
   \vspace{0.6em}
   \begin{itemize}\setlength{\itemsep}{1.2em}
@@ -463,48 +487,4 @@
 \end{frame}
 
 % =============================================================================
-\appendix
-\begin{frame}{Backup: catch estimates in detail}
-  \footnotesize
-  \setlength{\tabcolsep}{5pt}
-  \renewcommand{\arraystretch}{1.25}
-  \begin{center}
-  \begin{tabular}{@{}lccc@{}}
-    \toprule
-    \% per 30 heatwave days & \Nino{} 2SLS & Ordinary panel (OLS) & Countries \\
-    \midrule
-    Nearshore (reef + coastal) & $-7.0$\se{3.8}$^{*}$ & $-4.4$\se{1.7}$^{***}$ & 102 \\
-    Reef finfish & $-8.6$\se{4.1}$^{**}$ & $-3.6$\se{2.1}$^{*}$ & 85 \\
-    Nearshore shellfish & $-6.7$\se{4.5} & $-3.1$\se{2.3} & 77 \\
-    All catch except tuna & $-6.8$\se{2.5}$^{***}$ & $-1.5$\se{1.4} & 114 \\
-    All marine catch & $-2.7$\se{3.1} & $-2.6$\se{1.3}$^{**}$ & 117 \\
-    \midrule
-    Long difference, nearshore (log points) & \multicolumn{2}{c}{$-0.37$\se{0.13}$^{***}$; Conley SE 0.13} & 99 \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \begin{itemize}
-    \item Same-year heat; country and year fixed effects; instrument uses Dec--Feb and calendar-year Ni\~no 3.4, this and last year.
-    \item Why 2SLS intervals are wider: only \Nino{}-driven heat is used, so there is less variation to learn from.
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Backup: references}
-  \scriptsize
-  \begin{itemize}\setlength{\itemsep}{0.15em}
-    \item Bartik (1991), \textit{Who Benefits from State and Local Economic Development Policies?} W.E.\ Upjohn Institute.
-    \item Borusyak, Hull \& Jaravel (2022), Quasi-experimental shift-share research designs, \textit{Review of Economic Studies}.
-    \item Burgess \& Donaldson (2010), Can openness mitigate the effects of weather shocks? \textit{AER Papers \& Proceedings}.
-    \item Burke \& Emerick (2016), Adaptation to climate change: evidence from US agriculture, \textit{AEJ: Economic Policy}.
-    \item Cheung et al.\ (2021), Marine high temperature extremes amplify the impacts of climate change on fish and fisheries, \textit{Science Advances}.
-    \item Dell, Jones \& Olken (2012), Temperature shocks and economic growth, \textit{AEJ: Macroeconomics}.
-    \item Deschênes \& Greenstone (2007), The economic impacts of climate change: evidence from agricultural output and random fluctuations in weather, \textit{AER}.
-    \item Free et al.\ (2019), Impacts of historical warming on marine fisheries production, \textit{Science}.
-    \item Golden et al.\ (2016), Nutrition: fall in fish catch could threaten health of hundreds of millions, \textit{Nature}.
-    \item Hobday et al.\ (2016), A hierarchical approach to defining marine heatwaves, \textit{Progress in Oceanography}.
-    \item Hsiang, Meng \& Cane (2011), Civil conflicts are associated with the global climate, \textit{Nature}.
-    \item Smith et al.\ (2021), Socioeconomic impacts of marine heatwaves: global issues and opportunities, \textit{Science}.
-  \end{itemize}
-\end{frame}
-
 \end{document}

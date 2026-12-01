@@ -7,27 +7,28 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 | # | Slide | Time |
 |---|---|---|
 | 1 | Title | 0:10 |
-| 2 | Motivation | 0:50 [1:00] |
-| 3 | Research questions | 0:30 [1:30] |
-| 4 | Literature: climate econometrics | 0:50 [2:20] |
-| 5 | Literature: oceans, fisheries and food | 0:50 [3:10] |
-| 6 | Contribution | 0:35 [3:45] |
-| 7 | Data | 0:30 [4:15] |
-| 8 | Variables | 0:45 [5:00] |
-| 9 | Identification: the problem | 0:45 [5:45] |
-| 10 | Identification: diagram | 0:40 [6:25] |
-| 11 | The instrument (Bartik shift-share) | 0:50 [7:15] |
-| 12 | Relevance | 0:40 [7:55] |
-| 13 | Exclusion | 0:50 [8:45] |
-| 14 | Result 1 | 0:55 [9:40] |
-| 15 | Result 2 | 0:40 [10:20] |
-| 16 | Result 3 | 0:40 [11:00] |
-| 17 | Result 4 | 0:40 [11:40] |
-| 18 | Robustness (1): holds | 0:45 [12:25] |
-| 19 | Robustness (2): weakens | 0:45 [13:10] |
-| 20 | Limitations | 0:35 [13:45] |
-| 21 | Conclusion | 0:40 [14:25] |
-| 22–24 | Thank you; backup (only for questions) | |
+| 2 | Motivation | 0:45 [0:55] |
+| 3 | Research questions | 0:25 [1:20] |
+| 4 | Literature: climate econometrics | 0:45 [2:05] |
+| 5 | Literature: oceans, fisheries and food | 0:45 [2:50] |
+| 6 | Contribution | 0:35 [3:25] |
+| 7 | Data | 0:30 [3:55] |
+| 8 | Variables | 0:40 [4:35] |
+| 9 | Identification: the problem | 0:45 [5:20] |
+| 10 | Identification: diagram | 0:35 [5:55] |
+| 11 | The instrument (Bartik shift-share) | 0:45 [6:40] |
+| 12 | Relevance | 0:40 [7:20] |
+| 13 | Exclusion | 0:50 [8:10] |
+| 14 | Result 1 | 0:50 [9:00] |
+| 15 | Result 2 | 0:35 [9:35] |
+| 16 | Result 3 | 0:35 [10:10] |
+| 17 | Mechanism: fewer fish, or less fishing? | 0:40 [10:50] |
+| 18 | Robustness (1): holds | 0:40 [11:30] |
+| 19 | Robustness (2): weakens | 0:40 [12:10] |
+| 20 | Robustness (3): other heat measures | 0:40 [12:50] |
+| 21 | Limitations | 0:30 [13:20] |
+| 22 | Conclusion | 0:40 [14:00] |
+| 23 | Thank you | |
 
 ## What to say
 
@@ -51,25 +52,27 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **11. The instrument.** It is a Bartik shift-share: exposure times a common shock. Exposure is each country's sensitivity, estimated only on 1982–2000. The shock is El Nino strength. Their product is predicted heatwave days. Then 2SLS with country and year fixed effects. Year fixed effects absorb El Nino itself, so the comparison is between countries El Nino heats more vs. less in the same year.
 
-**12. Relevance.** First-stage F of 127, far above 10. One predicted heatwave day means 0.97 actual days (SE 0.09). Sensitivities learned before 2001 still predict heat after 2001 (F = 23.5). A test that stays valid even with a weak instrument rejects zero (p = 0.001). Shuffling sensitivities across countries 1,000 times never gives an effect as large. Using a second ocean climate cycle in the Indian Ocean as an extra instrument gives the same answer.
+**12. Relevance.** First-stage F of 127, far above 10. One predicted heatwave day means 0.97 actual days (SE 0.09). Out of sample: the sensitivities were estimated using only 1982–2000, so 2001–2023 is data the instrument never saw; it still predicts heat there (F = 23.5), so it is not just fitting noise in the years used to build it. A test that stays valid even with a weak instrument rejects zero (p = 0.001). Shuffling sensitivities across countries 1,000 times never gives an effect as large. Using a second ocean climate cycle in the Indian Ocean as an extra instrument gives the same answer.
 
 **13. Exclusion.** El Nino also changes rain, storms, waves and wind-driven upwelling. Controlling for each, the estimate stays at about −7% with similar standard errors. Satellite plankton (chlorophyll) is only available from 1998, so that row uses 1999–2023: the estimate is −10.6% for those years and −11.0% with plankton controlled, so it does not shrink. Placebo: next year's predicted heat does not predict this year's catch. The caveat: El Nino heat does lower plankton (about 6.5% per 30 predicted days), and the catch effect is bigger where plankton also falls, so heat and food supply cannot be fully separated. I call it a warm-ocean shock.
 
-**14. Result 1.** All catch except tuna falls 6.8% per 30 extra heatwave days (SE 2.5, p = 0.007). Reef finfish −8.6% (SE 4.1). The lines are 95% confidence intervals: estimate ± about 2 standard errors. Light lines cross zero, so they are not significant at 5%: nearshore is significant at 10% (p = 0.07). The intervals are wide because 2SLS uses only El Nino-driven heat, so there is less variation to learn from; the ordinary regression is more precise but biased (backup slide).
+**14. Result 1.** All catch except tuna falls 6.8% per 30 extra heatwave days (SE 2.5, p = 0.007). Including tuna (all marine catch) the effect is −2.7% (SE 3.1), not significant: tuna is caught far offshore by industrial, often foreign-flagged fleets that follow tuna across oceans and is recorded under the boat's flag, so it is not a good measure of a country's coastal fishery and it adds a lot of noise. Reef finfish −8.6% (SE 4.1). The lines are 95% confidence intervals: estimate ± about 2 standard errors. Light lines cross zero, so they are not significant at 5%: nearshore is significant at 10% (p = 0.07). The intervals are wide because 2SLS uses only El Nino-driven heat, so there is less variation to learn from; the ordinary regression is more precise but biased (backup slide).
 
 **15. Result 2.** Comparing 1995–2004 with 2014–2023, countries whose coasts gained 30 more heatwave days a year lost 0.37 log points (about 31%) more nearshore catch (SE 0.13). It holds with controls for income, population, governance, tourism and fishers. It compares countries, so it is an association.
 
 **16. Result 3.** Every food-security effect is under 1%, with small standard errors, so these are precise zeros, not just insignificant. Fish imports have a bigger standard error than production (1.2 vs. 0.8) because imports swing more from year to year, not because the effect is different. Food prices are marginally lower (p = 0.08), not higher.
 
-**17. Result 4.** Divers' fish counts do not depend on fishing. One year after a heatwave, fished species are 6.6% scarcer (SE 2.5) and herbivores 9.1% (SE 2.2); small non-target fish do not change; numbers recover within two years. Heat also bleaches coral: +2.3 percentage points per 30 heatwave days (SE 0.65).
+**17. Mechanism.** Catch is fish in the water times fishing effort. A fall in catch could mean fewer fish, or fishers going out less. Divers' fish counts measure the fish directly and do not depend on fishing, so if the counts fall, the fish really did fall. One year after a heatwave, fished species are 6.6% scarcer (SE 2.5) and herbivores 9.1% (SE 2.2); small non-target fish do not change; numbers recover within two years. Heat also bleaches coral: +2.3 percentage points per 30 heatwave days (SE 0.65).
 
 **18. Robustness (1).** Weather and sea-state controls, heat measured against each place's trend, spatial standard errors, the extra instrument, dropping any single country: the estimate stays between −5% and −8%.
 
 **19. Robustness (2).** Be upfront: without the East Pacific, with region-by-year fixed effects, or with only the cleanest FAO data, the estimate is smaller and not significant, though still negative. Splitting countries by whether El Nino lowers their plankton: −7.9% where it does, −2.0% where it does not, but the difference between the two is not statistically significant. The effect is concentrated where El Nino hits hardest. The placebo is not significant.
 
-**20. Limitations.** Heat vs. El Nino's nutrient effect; catch is not fish stocks; FAO data quality; the long run is cross-country; community costs are inferred.
+**20. Robustness (3).** Same El Nino design with other ways to measure heat, each with its own instrument, scaled per one standard deviation so they are comparable. Heatwave days: −11% per SD (49 days). The strongest is average heatwave length: one SD longer heatwaves (about 9 days) cut catch 16%. Total heat (cumulative intensity) and peak temperature also matter. The number of separate heatwaves matters least. So long, intense heatwaves do the damage, not many short ones.
 
-**21. Conclusion.** Marine heat causes coastal catch to fall, about 7% per month of extra heatwave days; faster-warming coasts lost more over 20 years; national food supply is protected; the cost lands on fishing communities.
+**21. Limitations.** Heat vs. El Nino's nutrient effect; catch is not fish stocks; FAO data quality; the long run is cross-country; community costs are inferred.
+
+**22. Conclusion.** Marine heat causes coastal catch to fall, about 7% per month of extra heatwave days; faster-warming coasts lost more over 20 years; national food supply is protected; the cost lands on fishing communities.
 
 ## Likely questions (short answers)
 

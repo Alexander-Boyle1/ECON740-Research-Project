@@ -106,6 +106,28 @@ for (yv in names(OUTS)) {
 
 ```
 
+```{r Other heat measures}
+
+# Same El Nino design with other ways of measuring marine heat. Each measure gets its own
+# El Nino sensitivity (1982-2000) and instrument; effects are per 1 standard deviation of the measure.
+w[, mhw_len := fifelse(mhw_events > 0, mhw_days / mhw_events, 0)]
+MEAS <- c(mhw_days="Heatwave days", mhw_events="Number of heatwaves", mhw_len="Average heatwave length (days)",
+          mhw_cum_int="Cumulative intensity (degree-days)", mhw_max_int="Peak intensity (degrees C)")
+for (m in names(MEAS)) {
+  sd_m <- sd(w[year >= 1983][[m]], na.rm=TRUE)
+  sm <- w[year <= 2000, .(bm1=coef(lm(get(m) ~ nino_djf + nino_cal))[2], bm2=coef(lm(get(m) ~ nino_djf + nino_cal))[3]), by=Country]
+  ww <- merge(w, sm, by="Country")[order(Country, year)][, `:=`(x=get(m)/sd_m, Zm=(bm1*nino_djf + bm2*nino_cal)/sd_m), by=Country][, `:=`(xl=shift(x), Zml=shift(Zm)), by=Country]
+  for (o in c("total_ex_tuna", "nearshore")) {
+    d <- merge(panel(o)[, .(Country, year, y)], ww[, .(Country, year, x, xl, Zm, Zml)], by=c("Country","year"))[!is.na(xl) & !is.na(Zml)]
+    f <- feols(y ~ 1 | Country + year | x + xl ~ Zm + Zml, d, cluster=~Country)
+    add(f, "fit_x", "heat_measures", MEAS[m], o)
+    cat(sprintf("%-36s %-14s per 1 SD (%.1f): %s, first-stage F %.1f\n", MEAS[m], o, sd_m,
+      sprintf("%.3f (SE %.3f, p=%.3f)", coef(f)["fit_x"], se(f)["fit_x"], pvalue(f)["fit_x"]), fitstat(f, "ivwald1")[[1]]$stat))
+  }
+}
+
+```
+
 ```{r Save}
 
 res <- rbindlist(out)[, `:=`(est=round(est,4), se=round(se,4), p=round(p,4))]
