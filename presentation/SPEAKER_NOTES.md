@@ -22,7 +22,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 | 14 | Result 1 | 0:50 [9:00] |
 | 15 | Result 2 | 0:35 [9:35] |
 | 16 | Result 3 | 0:35 [10:10] |
-| 17 | Mechanism: fewer fish, or less fishing? | 0:40 [10:50] |
+| 17 | Mechanism: heat reduces fish on reefs | 0:40 [10:50] |
 | 18 | Robustness (1): holds | 0:40 [11:30] |
 | 19 | Robustness (2): weakens | 0:40 [12:10] |
 | 20 | Robustness (3): other heat measures | 0:40 [12:50] |
@@ -62,7 +62,7 @@ Every estimate and standard error on the slides comes from `36_presentation_numb
 
 **16. Result 3.** Every food-security effect is under 1%, with small standard errors, so these are precise zeros, not just insignificant. Fish imports have a bigger standard error than production (1.2 vs. 0.8) because imports swing more from year to year, not because the effect is different. Food prices are marginally lower (p = 0.08), not higher.
 
-**17. Mechanism.** Catch is fish in the water times fishing effort. A fall in catch could mean fewer fish, or fishers going out less. Divers' fish counts measure the fish directly and do not depend on fishing, so if the counts fall, the fish really did fall. One year after a heatwave, fished species are 6.6% scarcer (SE 2.5) and herbivores 9.1% (SE 2.2); small non-target fish do not change; numbers recover within two years. Heat also bleaches coral: +2.3 percentage points per 30 heatwave days (SE 0.65).
+**17. Mechanism.** Why does catch fall? Because heat reduces the fish themselves. Catch data alone could also move for other reasons (reporting, fishing pressure), so I use divers' fish counts, which measure fish on the reef directly. One year after a heatwave, fished species are 6.6% scarcer (SE 2.5) and herbivores 9.1% (SE 2.2); small fish nobody targets do not change; counts recover within about two years, which looks like fish moving to cooler water and returning rather than dying. Heat also bleaches coral: +2.3 percentage points per 30 heatwave days (SE 0.65).
 
 **18. Robustness (1).** Weather and sea-state controls, heat measured against each place's trend, spatial standard errors, the extra instrument, dropping any single country: the estimate stays between −5% and −8%.
 
