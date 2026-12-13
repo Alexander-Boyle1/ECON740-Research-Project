@@ -326,7 +326,16 @@ Reading: with the instrument, domestic fish **production falls** (matching the c
 | Drop country-years more than half imputed | −7.0% (2.9)\*\* | −7.5% (4.3)\* | −10.3% (4.7)\*\* |
 Point estimates mostly hold but precision drops; the official-only series has holes wherever FAO filled in values, so it is noisy. Dropping heavily imputed country-years leaves the result intact.
 
-**(d) Inference.** Two-way clusters (country and year): −6.8% (1.6)\*\*\*; Driscoll–Kraay: −6.8% (2.6)\*\*. But the first-stage F falls to about 9 (two-way) and 8 (Driscoll–Kraay): when errors are allowed to be correlated within years, the instrument is borderline weak. Weak-IV-robust inference (Anderson–Rubin, p = 0.001 with country clusters) should be reported alongside; worth re-running AR with two-way clusters for the paper.
+**(d) Inference.** Two-way clusters (country and year): −6.8% (1.6)\*\*\*; Driscoll–Kraay: −6.8% (2.6)\*\*. But the first-stage F falls to about 9 (two-way) and 8 (Driscoll–Kraay): when errors are allowed to be correlated within years, the instrument is borderline weak. Weak-IV-robust inference (Anderson–Rubin) under all three error structures:
+| | SEs | Main estimate (F) | AR joint p | Just-identified estimate (F) | AR 95% set |
+|---|---|---|---|---|---|
+| All, no tuna | Country clusters | −6.8% (2.5), F 79 | 0.0007 | −7.5% (2.5), F 109 | [−13.2%, −3.0%] |
+| All, no tuna | Two-way | −6.8% (1.6), F 9.4 | < 0.001 | −7.5% (1.6), F 17.5 | [−13.5%, −5.2%] |
+| All, no tuna | Driscoll–Kraay | −6.8% (2.6), F 8.4 | 0.054 | −7.5% (2.9), F 16.6 | [−15.0%, −1.8%] |
+| Coastal | Country clusters | −7.0% (3.8), F 69 | 0.14 | −6.5% (3.8), F 97 | [−14.8%, +0.5%] |
+| Coastal | Two-way | −7.0% (3.2), F 9.1 | 0.005 | −6.5% (3.5), F 16.9 | [−16.0%, +0.3%] |
+| Coastal | Driscoll–Kraay | −7.0% (3.3), F 7.6 | 0.19 | −6.5% (3.8), F 15.1 | [−15.3%, +2.7%] |
+The low F comes from the second instrument (last year's exposure) and the two-endogenous-variable setup; with one instrument the F stays above 15 under every error structure. The Anderson–Rubin 95% set for all sea catch without tuna excludes zero under all three, so the main result does not depend on a strong first stage. Coastal: same size, the set just includes zero, as with the standard 2SLS test.
 
 **(e) Event study around the three strongest El Ninos** (reduced form, stacked, per 30 days of predicted exposure, reference = 2 years before): k = −4: +2.2% (9.4); −3: +3.1% (7.3); −1: +0.4% (5.8); **0: −12.0% (8.3), p = 0.15**; +1: +0.1% (8.1); +2: +9.8% (10.0); +3: +7.4% (10.0). No pre-trend, a drop in the El Nino year and recovery afterwards; imprecise with only three events.
 

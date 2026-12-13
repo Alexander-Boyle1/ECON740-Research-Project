@@ -115,6 +115,29 @@ ggsave(file.path(fin, "figures", "fig7_event_study.png"), p, width=7.5, height=4
 
 ```
 
+```{r E6 Weak-instrument-robust inference}
+
+# The first-stage F depends on the error structure: about 79 with country clusters, about 8-9 when errors may be
+# correlated across countries within a year (El Nino is one shock per year). Anderson-Rubin tests stay valid however
+# weak the instrument is: (i) joint test that the instruments predict catch in the reduced form; (ii) a confidence set
+# for the effect in the just-identified version (this year's heat instrumented by this year's El Nino exposure).
+VC <- list(`Country clusters` = ~Country, `Two-way (country, year)` = ~Country+year, `Driscoll-Kraay` = DK(2)~year)
+rows <- list()
+for (o in c("total_ex_tuna", "nearshore")) { d <- panel(o)
+  for (nm in names(VC)) { vc <- VC[[nm]]
+    f2 <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, vcov=vc)
+    ar <- wald(feols(y ~ Z + Zl | Country + year, d, vcov=vc), keep="^Z", print=FALSE)
+    F1 <- fitstat(feols(h ~ Z | Country + year, d, vcov=vc), "wald")[[1]]$stat
+    f1 <- feols(y ~ 1 | Country + year | h ~ Z, d, vcov=vc)
+    grid <- seq(-0.40, 0.20, by=0.0025)
+    keep <- sapply(grid, function(b) { d[, yb := y - b*h]; pvalue(feols(yb ~ Z | Country + year, d, vcov=vc))["Z"] > 0.05 })
+    ci <- if (any(keep)) sprintf("[%.1f%%, %.1f%%]%s", 100*min(grid[keep]), 100*max(grid[keep]), ifelse(keep[1] | keep[length(keep)], " (open)", "")) else "empty"
+    rows[[length(rows)+1]] <- data.table(outcome=o, se=nm, main_est=fmt(f2,"fit_h"), main_F=round(fitstat(f2,"ivwald1")[[1]]$stat,1),
+      AR_joint_p=signif(ar$p, 2), just_id_est=fmt(f1,"fit_h"), just_id_F=round(F1,1), AR_95ci=ci) } }
+wiv <- rbindlist(rows); print(wiv); fwrite(wiv, file.path(fin, "results_weak_iv.csv"))
+
+```
+
 ```{r Save}
 
 res <- rbindlist(out); print(res); fwrite(res, file.path(fin, "results_paper_robustness.csv"))
