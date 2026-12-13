@@ -1,0 +1,73 @@
+---
+title: "Paper tables generated from the data (summary statistics, main estimates)"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 10, 17, 24, 26 first. Writes LaTeX table bodies to the repo folder paper/tables/.
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir and tab_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+tab_dir <- "paper/tables"                       # relative to the repo folder
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+dir.create(tab_dir, showWarnings = FALSE, recursive = TRUE)
+
+rd <- function(f) fread(file=file.path(raw, f))
+w <- rd("mhw_country_year_global.csv") %>% left_join(rd("nino34_annual.csv"), by="year") %>%
+  left_join(rd("country_region_global.csv"), by="Country") %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o) lc(o) %>% filter(Country %in% usable(o), catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
+st <- function(p) ifelse(p < .01, "^{***}", ifelse(p < .05, "^{**}", ifelse(p < .1, "^{*}", "")))
+cell <- function(f, v) { ct <- coeftable(f); sprintf("$%.1f%s$", 100*ct[v,1], st(ct[v,4])) }
+secell <- function(f, v) sprintf("(%.1f)", 100*coeftable(f)[v,2])
+
+```
+
+```{r Table 1 Summary statistics}
+
+NAMES <- c(nearshore="Coastal fish \\& shellfish", nearshore_finfish="Coastal fish", nearshore_shellfish="Coastal shellfish",
+           total_ex_tuna="All sea catch, no tuna", total_marine="All sea catch")
+d0 <- w[year >= 1983 & year <= 2023]
+rows <- c(sprintf("Heatwave days per year & %.1f & %.1f & %.0f & %.0f & %d \\\\", mean(d0$mhw_days), sd(d0$mhw_days), min(d0$mhw_days), max(d0$mhw_days), nrow(d0)),
+          sprintf("\\quad 1983--1992 average & %.1f & %.1f & & & \\\\", mean(d0[year<=1992]$mhw_days), sd(d0[year<=1992]$mhw_days)),
+          sprintf("\\quad 2014--2023 average & %.1f & %.1f & & & \\\\", mean(d0[year>=2014]$mhw_days), sd(d0[year>=2014]$mhw_days)),
+          sprintf("Ni\\~no 3.4, Dec--Feb ($^\\circ$C) & %.2f & %.2f & %.2f & %.2f & %d \\\\", mean(unique(d0[,.(year,nino_djf)])$nino_djf), sd(unique(d0[,.(year,nino_djf)])$nino_djf), min(d0$nino_djf), max(d0$nino_djf), uniqueN(d0$year)),
+          sprintf("Predicted heatwave days (instrument $\\times 30$) & %.1f & %.1f & %.0f & %.0f & %d \\\\", mean(d0$Z*30), sd(d0$Z*30), min(d0$Z*30), max(d0$Z*30), nrow(d0)))
+for (o in names(NAMES)) { d <- panel(o); x <- exp(d$y)/1000
+  rows <- c(rows, sprintf("%s (1,000 t) & %.1f & %.1f & %.2f & %.0f & %d \\\\", NAMES[o], mean(x), sd(x), min(x), max(x), nrow(d))) }
+writeLines(rows, file.path(tab_dir, "t1_summary_body.tex"))
+
+```
+
+```{r Table 2 Main estimates}
+
+res <- list(); for (o in names(NAMES)) { d <- panel(o)
+  ols <- feols(y ~ h + hl | Country + year, d, cluster=~Country)
+  ivm <- feols(y ~ 1 | Country + year | h + hl ~ Z + Zl, d, cluster=~Country)
+  ar <- wald(feols(y ~ Z + Zl | Country + year, d, cluster=~Country), keep="^Z", print=FALSE)
+  res[[o]] <- list(n=nobs(ivm), c=uniqueN(d$Country), F=fitstat(ivm,"ivwald1")[[1]]$stat, ar=ar$p, ols=ols, iv=ivm) }
+r <- function(lbl, f) paste(lbl, paste(sapply(names(NAMES), f), collapse=" & "), "\\\\")
+body <- c(
+  "\\multicolumn{6}{@{}l}{\\textit{Panel A. Ordinary panel regression (OLS)}} \\\\",
+  r("Heatwave days, this year &", function(o) cell(res[[o]]$ols, "h")), r("&", function(o) secell(res[[o]]$ols, "h")),
+  r("Heatwave days, last year &", function(o) cell(res[[o]]$ols, "hl")), r("&", function(o) secell(res[[o]]$ols, "hl")),
+  "\\midrule", "\\multicolumn{6}{@{}l}{\\textit{Panel B. El Ni\\~no shift-share instrument (2SLS)}} \\\\",
+  r("Heatwave days, this year &", function(o) cell(res[[o]]$iv, "fit_h")), r("&", function(o) secell(res[[o]]$iv, "fit_h")),
+  r("Heatwave days, last year &", function(o) cell(res[[o]]$iv, "fit_hl")), r("&", function(o) secell(res[[o]]$iv, "fit_hl")),
+  r("First-stage $F$ &", function(o) sprintf("%.0f", res[[o]]$F)),
+  r("Anderson--Rubin $p$ &", function(o) sprintf("%.3f", res[[o]]$ar)),
+  "\\midrule",
+  r("Countries &", function(o) as.character(res[[o]]$c)), r("Observations &", function(o) format(res[[o]]$n, big.mark=",")))
+writeLines(body, file.path(tab_dir, "t2_main_body.tex"))
+print(body)
+
+```
