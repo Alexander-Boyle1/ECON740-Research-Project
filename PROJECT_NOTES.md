@@ -281,6 +281,20 @@ Divers' fish counts do not depend on how much people fished that year. Data: Ree
 - **First 120+ day year** [19]: 96 of 102 countries are eventually treated; pre-period flat, **no drop after** (nearshore ATT +0.07, n.s.); finfish trends upward through the event. The design fits poorly (continuous, near-universal, trending treatment). Appendix only.
 - **Stacked event study** [23] (43 isolated extreme heatwaves after 5 calm years vs. calm same-region neighbors; 19 from the 2005 eastern Caribbean): nearshore pre flat (+0.04, p = 0.63), post −0.09 to −0.14 (n.s.); reef finfish post about −0.22 (p = 0.04 average) but noisy pre unless 2005 is dropped (then pre +0.02, post −0.20, p = 0.12). Consistent direction and size, underpowered.
 
+
+### 4.3e Timing: why catch falls "in the El Nino year" but reef fish "the year after" [37], [38]
+Daily heatwave flags were rebuilt for all 17,047 points (identical to the published yearly totals) to (a) measure heat in the months before each dated reef survey and (b) see when in the calendar year El Nino heat arrives.
+- **El Nino heat straddles two calendar years.** In the 33 most exposed countries, strong El Ninos (1983, 1998, 2016) add about 27 heatwave days in Jul–Dec of the year *before* (rising to +7 days in December) and about 55 days in the El Nino year itself, concentrated in Jan–May (+7 to +8 days a month), fading by October. The year after is normal. So the catch drop "in the El Nino year" comes roughly 6–18 months after the heat starts.
+- **The reef delay is not a calendar artifact.** 5,796 dated Reef Life Survey surveys, 1,731 sites (65% surveyed Jul–Dec). With heat measured relative to each survey's date:
+| Heat window before survey | Fished species | Herbivores | Non-target |
+|---|---|---|---|
+| Last 12 months | −2.8% (3.7) | +2.2% (3.1) | −1.9% (4.3) |
+| 12–24 months before | **−6.5% (3.2)\*\*** | **−8.5% (2.5)\*\*\*** | +2.4% (3.3) |
+| 24–36 months before | **+9.4% (2.1)\*\*\*** | **+10.2% (2.2)\*\*\*** | −4.0% (3.4) |
+| Placebo: next 12 months | −4.2% (3.4) | +1.9% (3.4) | −0.2% (2.6) |
+  Calendar-year version on the same surveys: fished −6.6% (3.3) same year, −8.2% (2.7) year before, +7.8% (3.8) two years before. Splitting by survey timing, last year's heat lowers counts for surveys early *and* late in the year (fished −9.5% and −7.6%; herbivores −15.3% and −6.9%), so the delay does not come from survey dates.
+- **Reading.** Both datasets point to a lag of roughly a year between heat and fewer fish: reef counts fall 12–24 months after the heat; El Nino heat begins in the second half of the year before the catch drop. The "same year" label on the catch result is relative to the El Nino year, not to when the heat started. The significant rebound 24–36 months later (+9–10%) fits fish moving away and returning, or a recruitment pulse, rather than lasting losses. Remaining differences: catch includes non-reef species that react faster, the simple catch regression shows effects in both years (−5.1% now, −4.6% next year), and reef sites are mostly Australia and the US.
+
 ### 4.4 Alternative explanations (Caribbean) [09]
 The heat effect is unchanged or larger after controlling for coral bleaching stress (DHW), sargassum (2010–2018), lionfish establishment, and dropping conch-dominated fisheries; it holds in 2010–2018 before coral disease (SCTLD) reached the Caribbean; it survives dropping FAO-imputed values. Lionfish has its own effect (≈ −6% per year since arrival, p ≈ 0.05). Economy controls: uninformative (small sample).
 
