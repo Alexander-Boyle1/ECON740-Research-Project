@@ -96,7 +96,22 @@ ev <- rbindlist(lapply(c(1983, 1998, 2016), function(E) {
   d[, `:=`(k = year - E, event = E)] }))
 es <- feols(y ~ i(k, expo, ref = -2) | Country^event + year^event, ev, cluster=~Country)
 print(coeftable(es)); fwrite(as.data.table(coeftable(es), keep.rownames="term"), file.path(fin, "results_event_study.csv"))
-iplot(es, main="Catch around strong El Ninos, per 30 days of exposure (ref: 2 years before)")
+ct <- as.data.table(coeftable(es), keep.rownames="term")[, k := as.integer(sub("k::(-?[0-9]+):expo", "\\1", term))]
+ct <- rbind(ct[, .(k, est=Estimate, se=`Std. Error`)], data.table(k=-2L, est=0, se=0))
+p <- ggplot(ct, aes(k, est*100)) + annotate("rect", xmin=-1.5, xmax=0.5, ymin=-Inf, ymax=Inf, fill="#257de0", alpha=0.08) +
+  geom_hline(yintercept=0, colour="#666666", linewidth=0.4) +
+  geom_errorbar(aes(ymin=(est-1.96*se)*100, ymax=(est+1.96*se)*100), width=0, linewidth=0.9, colour="#257de0") +
+  geom_point(size=3, colour="#257de0") + geom_line(colour="#257de0", linewidth=0.5, alpha=0.5) +
+  annotate("text", x=-0.5, y=max((ct$est+1.96*ct$se)*100)*0.95, label="El Nino heat\n(Jul of year -1 to Jun of year 0)", colour="#666666", size=3.3) +
+  scale_x_continuous(breaks=-4:3, labels=c("-4","-3","-2\n(ref)","-1","0\nEl Nino year","+1","+2","+3")) +
+  labs(title="Catch around the three strongest El Ninos (1983, 1998, 2016)",
+       subtitle="% change in catch (all sea catch, no tuna) per 30 days of predicted El Nino heat, relative to 2 years before; 95% CIs",
+       x="Years relative to the El Nino year", y="% change in catch",
+       caption="Stacked event study (reduced form). Country-by-event and year-by-event fixed effects; SEs clustered by country.") +
+  theme_minimal(base_size=12) + theme(plot.title=element_text(face="bold"), plot.subtitle=element_text(colour="#666666", size=9.5),
+  plot.caption=element_text(colour="#666666", size=8, hjust=0), panel.grid.minor=element_blank(), plot.title.position="plot", plot.caption.position="plot")
+dir.create(file.path(fin, "figures"), showWarnings=FALSE)
+ggsave(file.path(fin, "figures", "fig7_event_study.png"), p, width=7.5, height=4.6, dpi=200, bg="white")
 
 ```
 
