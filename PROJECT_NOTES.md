@@ -295,6 +295,41 @@ Daily heatwave flags were rebuilt for all 17,047 points (identical to the publis
   Calendar-year version on the same surveys: fished −6.6% (3.3) same year, −8.2% (2.7) year before, +7.8% (3.8) two years before. Splitting by survey timing, last year's heat lowers counts for surveys early *and* late in the year (fished −9.5% and −7.6%; herbivores −15.3% and −6.9%), so the delay does not come from survey dates.
 - **Reading.** Both datasets point to a lag of roughly a year between heat and fewer fish: reef counts fall 12–24 months after the heat; El Nino heat begins in the second half of the year before the catch drop. The "same year" label on the catch result is relative to the El Nino year, not to when the heat started. The significant rebound 24–36 months later (+9–10%) fits fish moving away and returning, or a recruitment pulse, rather than lasting losses. Remaining differences: catch includes non-reef species that react faster, the simple catch regression shows effects in both years (−5.1% now, −4.6% next year), and reef sites are mostly Australia and the US.
 
+
+### 4.3f Paper robustness round [39], [40]
+**(a) Food security with the El Nino instrument** (per 30 heatwave days; this year / last year; SEs clustered by country)
+| Outcome | This year | Last year |
+|---|---|---|
+| Fish production (balance sheets) | −5.5% (2.1)\*\*\* | −5.9% (1.8)\*\*\* |
+| Fish exports (balance sheets, t) | −6.2% (2.7)\*\* | −10.3% (2.3)\*\*\* |
+| Fish imports (balance sheets, t) | −5.5% (2.9)\* | −4.3% (6.5) |
+| Fish supply per person | −0.6% (1.0) | −1.8% (1.8) |
+| Fish protein per person | −0.1% (1.0) | −2.0% (1.9) |
+| Total protein per person | +0.3% (0.4) | −0.8% (0.3)\*\*\* |
+| Calories per person | +0.3% (0.2) | −0.0% (0.2) |
+| Food prices relative to CPI | −0.8% (0.5)\* | +1.7% (1.1) (F = 13) |
+| Export value, USD (trade data) | +5.0% (5.7) | +5.5% (3.8) |
+| Export volume, t (trade data) | −1.8% (3.7) | +1.6% (4.5) |
+| Export price, USD per t | +2.0% (2.1) | +5.1% (1.8)\*\*\* |
+| Nearshore-species exports, t | −9.9% (8.2) | −11.4% (7.9) |
+| Import value, USD | −7.4% (4.7) | +2.6% (3.8) |
+Reading: with the instrument, domestic fish **production falls** (matching the catch result) while supply per person, protein and calories stay flat, so national food security is protected. Balance-sheet exports fall strongly, which fits "countries export less to keep domestic supply", **but FAO trade data (product weight) do not show a fall in export volume or value**; export prices rise about 5% a year later. The export story is suggestive, not settled: the two FAO sources disagree (balance sheets convert to live weight and include re-estimation). Imports do not rise.
+
+**(b) Freshwater placebo fails, because of El Nino drought, not sea heat.** El Nino-driven heat predicts lower inland (lake and river) catch: −6.0% (2.8), 51 countries; with coastal rain controls −6.6% (2.9). But local sea heat alone (simple regression, no El Nino) has no effect on inland catch (−2.3%, 2.9); rainfall raises inland catch (+5.7% per SD); and the largest inland fisheries are monsoon countries where El Nino brings drought (India, Bangladesh, Myanmar, Cambodia, Indonesia). So El Nino reaches freshwater fisheries through drought. For the marine result: controlling for inland catch moves it only from −7.3% (3.4) to −6.0% (3.2) in the 51 countries with both. Implication for the paper: El Nino has non-heat effects on fisheries on land; rain controls do not change the marine estimate, but this strengthens the case for calling it an El Nino warm-ocean shock and for the rain/storm/sea-state controls.
+
+**(c) FAO data quality.** FAO estimated or imputed some catch in 40% of country-years (mean 28% of tonnes).
+| | All, no tuna | Coastal | Coastal fish |
+|---|---|---|---|
+| Main | −6.8% (2.5)\*\*\* | −7.0% (3.8)\* | −8.6% (4.1)\*\* |
+| Official FAO values only | +0.4% (5.2); last year −8.4% (4.3)\* | −6.7% (5.8) | −10.3% (5.8)\* |
+| Drop country-years with any imputation | −6.3% (3.9) | −2.3% (4.2) | −4.2% (3.6) |
+| Drop country-years more than half imputed | −7.0% (2.9)\*\* | −7.5% (4.3)\* | −10.3% (4.7)\*\* |
+Point estimates mostly hold but precision drops; the official-only series has holes wherever FAO filled in values, so it is noisy. Dropping heavily imputed country-years leaves the result intact.
+
+**(d) Inference.** Two-way clusters (country and year): −6.8% (1.6)\*\*\*; Driscoll–Kraay: −6.8% (2.6)\*\*. But the first-stage F falls to about 9 (two-way) and 8 (Driscoll–Kraay): when errors are allowed to be correlated within years, the instrument is borderline weak. Weak-IV-robust inference (Anderson–Rubin, p = 0.001 with country clusters) should be reported alongside; worth re-running AR with two-way clusters for the paper.
+
+**(e) Event study around the three strongest El Ninos** (reduced form, stacked, per 30 days of predicted exposure, reference = 2 years before): k = −4: +2.2% (9.4); −3: +3.1% (7.3); −1: +0.4% (5.8); **0: −12.0% (8.3), p = 0.15**; +1: +0.1% (8.1); +2: +9.8% (10.0); +3: +7.4% (10.0). No pre-trend, a drop in the El Nino year and recovery afterwards; imprecise with only three events.
+
 ### 4.4 Alternative explanations (Caribbean) [09]
 The heat effect is unchanged or larger after controlling for coral bleaching stress (DHW), sargassum (2010–2018), lionfish establishment, and dropping conch-dominated fisheries; it holds in 2010–2018 before coral disease (SCTLD) reached the Caribbean; it survives dropping FAO-imputed values. Lionfish has its own effect (≈ −6% per year since arrival, p ≈ 0.05). Economy controls: uninformative (small sample).
 

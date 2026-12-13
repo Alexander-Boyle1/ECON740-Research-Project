@@ -1,0 +1,107 @@
+---
+title: "Paper robustness: food security with the El Nino instrument, freshwater placebo, FAO data quality, event study, inference"
+output: html_document
+---
+
+```{r Setup}
+
+# Run 10, 17, 24, 39 first. Same El Nino shift-share design as the main result (36_presentation_numbers.Rmd).
+library(pacman)
+p_load(tidyverse, data.table, fixest)
+rm(list = ls())
+setFixest_notes(FALSE)
+
+# Data folder on Google Drive. If you switch computers, change data_dir only.
+data_dir <- "G:/My Drive/ECON740 Research Project"
+raw <- file.path(data_dir, "Raw Data"); fin <- file.path(data_dir, "Final Data")
+
+rd <- function(f) fread(file=file.path(raw, f))
+w <- rd("mhw_country_year_global.csv") %>% left_join(rd("nino34_annual.csv"), by="year") %>%
+  left_join(rd("country_region_global.csv"), by="Country") %>% as.data.table()
+sens <- w[year <= 2000, { f <- lm(mhw_days ~ nino_djf + nino_cal); .(b_djf=coef(f)[2], b_cal=coef(f)[3]) }, by=Country]
+w <- merge(w, sens, by="Country")[, Z := (b_djf*nino_djf + b_cal*nino_cal)/30]
+w <- w[order(Country,year)][, `:=`(h=mhw_days/30, hl=shift(mhw_days)/30, Zl=shift(Z)), by=Country]
+lc <- function(o) read.csv(file.path(fin,paste0("fish_",o,"_global_1980_2023.csv")),check.names=FALSE) %>% pivot_longer(-c(Country,Unit), names_to="year", values_to="catch") %>% mutate(year=as.integer(year))
+usable <- function(o) lc(o) %>% filter(year>=2010) %>% arrange(Country,year) %>% group_by(Country) %>% summarise(ok=sum(catch<=0)==0 & sum(diff(catch)==0)<=9 & mean(catch)>=20, .groups="drop") %>% filter(ok) %>% pull(Country)
+panel <- function(o, keep=usable(o)) lc(o) %>% filter(Country %in% keep, catch>0, year>=1983) %>% inner_join(as.data.frame(w), by=c("Country","year")) %>% filter(!is.na(hl), !is.na(Zl)) %>% mutate(y=log(catch)) %>% as.data.table()
+iv <- function(d, fe="Country + year", vc=~Country) feols(as.formula(paste("y ~ 1 |", fe, "| h + hl ~ Z + Zl")), d, vcov=vc)
+st <- function(p) ifelse(p < .01, "***", ifelse(p < .05, "**", ifelse(p < .1, "*", "")))
+fmt <- function(f, v) { ct <- coeftable(f); if (v %in% rownames(ct)) sprintf("%6.1f%% (%.1f)%s", 100*ct[v,1], 100*ct[v,2], st(ct[v,4])) else "" }
+out <- list(); add <- function(section, label, f, n=NA) out[[length(out)+1]] <<- data.table(section, label,
+  this_year=fmt(f,"fit_h"), last_year=fmt(f,"fit_hl"), countries=n, F=round(fitstat(f,"ivwald1")[[1]]$stat,1))
+
+```
+
+```{r E1 Food security and trade with the El Nino instrument}
+
+fb <- fread(file.path(fin,"fish_supply_panel_global.csv")); diet <- fread(file.path(fin,"food_total_panel.csv"))
+prices <- fread(file.path(fin,"food_prices_panel.csv")); tr <- fread(file.path(fin,"trade_panel_global.csv"))
+tr[, `:=`(E_unit_value = E_usd1000_food / E_t_food, I_unit_value = I_usd1000_food / I_t_food)]
+OUTS <- list(
+  list("aquatic_prod_kt","Fish production (t)", fb), list("aquatic_exp_kt","Fish exports (t, balance sheets)", fb),
+  list("aquatic_imp_kt","Fish imports (t, balance sheets)", fb), list("aquatic_kgcap","Fish supply per person", fb),
+  list("fish_protein","Fish protein per person", diet), list("total_protein","Total protein per person", diet),
+  list("total_kcal","Calories per person", diet), list("food_rel_price","Food prices relative to CPI", prices),
+  list("E_usd1000_food","Export value (USD)", tr), list("E_t_food","Export volume (t, trade data)", tr),
+  list("E_unit_value","Export price (USD per t)", tr), list("E_t_nearshore","Nearshore-species exports (t)", tr),
+  list("E_t_tuna_pelagic","Tuna and pelagic exports (t)", tr), list("I_usd1000_food","Import value (USD)", tr))
+for (o in OUTS) { yv <- o[[1]]; src <- o[[3]]
+  keepc <- intersect(c("Country","year","fbs_method", yv), names(src))
+  dd <- merge(w, src[, ..keepc], by=c("Country","year"))[year >= 1983 & !is.na(hl) & !is.na(Zl)]
+  dd <- dd[is.finite(get(yv)) & get(yv) > 0][, y := log(get(yv))]
+  fe <- if ("fbs_method" %in% names(dd)) "Country^fbs_method + year" else "Country + year"
+  add("food_security_iv", o[[2]], iv(dd, fe), uniqueN(dd$Country)) }
+
+```
+
+```{r E2 Freshwater placebo}
+
+# Sea heat should not change lake and river catch. Same usability rule as the marine outcomes.
+d <- panel("inland"); add("placebo", "Freshwater (inland) catch", iv(d), uniqueN(d$Country))
+
+```
+
+```{r E3 FAO data quality}
+
+imp <- fread(file.path(fin, "fao_imputed_share_global.csv"))
+for (o in c("total_ex_tuna", "nearshore", "nearshore_finfish")) {
+  d <- panel(o); add("data_quality", paste(o, "- main"), iv(d), uniqueN(d$Country))
+  do <- panel(paste0(o, "_official"), keep=usable(o)); add("data_quality", paste(o, "- official FAO values only"), iv(do), uniqueN(do$Country))
+  dn <- merge(d, imp, by=c("Country","year"))[!is.na(imputed_share) & imputed_share == 0]
+  add("data_quality", paste(o, "- drop country-years with any imputed catch"), iv(dn), uniqueN(dn$Country))
+  di <- merge(d, imp, by=c("Country","year"))[!is.na(imputed_share) & imputed_share < 0.5]
+  add("data_quality", paste(o, "- drop country-years more than half imputed"), iv(di), uniqueN(di$Country))
+}
+
+```
+
+```{r E4 Inference}
+
+for (o in c("total_ex_tuna", "nearshore")) { d <- panel(o)
+  add("inference", paste(o, "- country clusters (main)"), iv(d), uniqueN(d$Country))
+  add("inference", paste(o, "- two-way clusters, country and year"), iv(d, vc=~Country+year), uniqueN(d$Country))
+  add("inference", paste(o, "- Driscoll-Kraay (serial and cross-country correlation)"), iv(d, vc=DK(2)~year), uniqueN(d$Country))
+}
+
+```
+
+```{r E5 Event study around the strongest El Ninos}
+
+# Stacked event study, reduced form. For each strong El Nino (Dec-Feb peaks 1983, 1998, 2016), take years E-4 to E+3.
+# Exposure = each country's predicted extra heatwave days in that event (sensitivity x that event's El Nino values) / 30.
+# Coefficient k = how much more catch changes in year E+k for each 30 days of exposure, relative to year E-2.
+ev <- rbindlist(lapply(c(1983, 1998, 2016), function(E) {
+  ex <- w[year == E, .(Country, expo = Z)]
+  d <- merge(panel("total_ex_tuna"), ex, by="Country")[year >= E-4 & year <= E+3]
+  d[, `:=`(k = year - E, event = E)] }))
+es <- feols(y ~ i(k, expo, ref = -2) | Country^event + year^event, ev, cluster=~Country)
+print(coeftable(es)); fwrite(as.data.table(coeftable(es), keep.rownames="term"), file.path(fin, "results_event_study.csv"))
+iplot(es, main="Catch around strong El Ninos, per 30 days of exposure (ref: 2 years before)")
+
+```
+
+```{r Save}
+
+res <- rbindlist(out); print(res); fwrite(res, file.path(fin, "results_paper_robustness.csv"))
+
+```
