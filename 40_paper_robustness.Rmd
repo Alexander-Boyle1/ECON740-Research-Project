@@ -138,6 +138,29 @@ wiv <- rbindlist(rows); print(wiv); fwrite(wiv, file.path(fin, "results_weak_iv.
 
 ```
 
+```{r E7 Long run: species shift or efficiency?}
+
+# Faster-warming countries lost coastal catch. Was it offset by other species (non-coastal catch should rise)
+# or by more effective fishing (catch per fisher should rise)? Long differences 1995-2004 -> 2014-2023, region FE.
+keep <- intersect(usable("total_ex_tuna"), usable("nearshore"))
+cc <- merge(lc("total_ex_tuna") %>% as.data.table() %>% .[, .(Country, year, tot=catch)],
+            lc("nearshore") %>% as.data.table() %>% .[, .(Country, year, coast=catch)], by=c("Country","year"))[Country %in% keep]
+cc[, `:=`(other = tot - coast, share = coast/tot)]
+cc <- merge(cc, w[, .(Country, year, mhw_days, region)], by=c("Country","year"))
+fi <- merge(fread(file.path(raw,"fishers_panel.csv"))[marine > 0, .(Country, year, fishers = marine)], w[, .(Country, year, mhw_days, region)], by=c("Country","year"))
+cc <- merge(cc, fi[, .(Country, year, fishers)], by=c("Country","year"), all.x=TRUE)[, `:=`(cpf_c = coast/fishers, cpf_t = tot/fishers)]
+win <- function(dd, v) dd[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year<=2004,"e","l")][, .(x=mean(get(v)), m=mean(mhw_days), n=.N), by=.(Country, region, p)][n>=7] %>%
+  pivot_wider(names_from=p, values_from=c(x,m,n)) %>% filter(!is.na(x_e), !is.na(x_l)) %>% mutate(dm=(m_l-m_e)/30) %>% as.data.table()
+ldr <- function(lbl, dd, lg=TRUE) { dd[, dy := if (lg) log(x_l) - log(x_e) else x_l - x_e]; f <- feols(dy ~ dm | region, dd, vcov="hetero")
+  data.table(outcome=lbl, estimate=sprintf("%.3f (%.3f)%s", coef(f)[1], se(f)[1], st(pvalue(f)[1])), countries=nrow(dd)) }
+lr <- rbind(ldr("log coastal catch", win(cc[coast>0], "coast")), ldr("log non-coastal catch, no tuna", win(cc[other>0], "other")),
+            ldr("coastal share of catch", win(cc, "share"), FALSE), ldr("log all sea catch, no tuna (same countries)", win(cc, "tot")),
+            ldr("log number of marine fishers", win(fi, "fishers")), ldr("log coastal catch per fisher", win(cc[cpf_c>0], "cpf_c")),
+            ldr("log all catch (no tuna) per fisher", win(cc[cpf_t>0], "cpf_t")))
+print(lr); fwrite(lr, file.path(fin, "results_long_run_offset.csv"))
+
+```
+
 ```{r Save}
 
 res <- rbindlist(out); print(res); fwrite(res, file.path(fin, "results_paper_robustness.csv"))

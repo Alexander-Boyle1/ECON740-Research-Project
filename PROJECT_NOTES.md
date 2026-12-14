@@ -339,6 +339,9 @@ The low F comes from the second instrument (last year's exposure) and the two-en
 
 **(e) Event study around the three strongest El Ninos** (reduced form, stacked, per 30 days of predicted exposure, reference = 2 years before): k = −4: +2.2% (9.4); −3: +3.1% (7.3); −1: +0.4% (5.8); **0: −12.0% (8.3), p = 0.15**; +1: +0.1% (8.1); +2: +9.8% (10.0); +3: +7.4% (10.0). No pre-trend, a drop in the El Nino year and recovery afterwards; imprecise with only three events.
 
+
+**(g) Long run: was the coastal loss offset?** [40] Long differences 1995–2004 → 2014–23, region FE, same countries. Coastal catch −0.355 (0.134)\*\*\*, 99 countries; **non-coastal catch (no tuna) +0.015 (0.141)**; coastal share of catch −0.049 (0.024)\*\*; all sea catch no tuna on the same countries −0.097 (0.119); **marine fishers +0.072 (0.084)**; **coastal catch per fisher −0.430 (0.165)\*\***; all catch per fisher −0.165 (0.141). Reading: neither species switching (other catch did not rise) nor more efficient fishing (catch per fisher fell) offset the coastal loss. The earlier "total catch unchanged" (−0.00, 113 countries) was on a broader sample; on matched countries the total falls about 10%, roughly what a one-third coastal share implies, but imprecisely.
+
 ### 4.4 Alternative explanations (Caribbean) [09]
 The heat effect is unchanged or larger after controlling for coral bleaching stress (DHW), sargassum (2010–2018), lionfish establishment, and dropping conch-dominated fisheries; it holds in 2010–2018 before coral disease (SCTLD) reached the Caribbean; it survives dropping FAO-imputed values. Lionfish has its own effect (≈ −6% per year since arrival, p ≈ 0.05). Economy controls: uninformative (small sample).
 
