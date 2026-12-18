@@ -71,3 +71,53 @@ writeLines(body, file.path(tab_dir, "t2_main_body.tex"))
 print(body)
 
 ```
+
+```{r Figure Sample map}
+
+# Map of the sample: coastal points where heat is measured, colored by whether the country's
+# catch series is used for the main outcome (all sea catch excluding tuna). Land of sample
+# countries is shaded the same way; small islands show up through their points.
+p_load(maps)
+pts <- rd("coords_tropical_nearcoast.csv")
+kept <- intersect(usable("total_ex_tuna"), unique(w$Country))
+pts[, status := ifelse(Country %in% kept, "In the sample", "Dropped (catch series unusable)")]
+# FAO names that differ from the map's country names
+rename <- c("Bahamas"="Bahamas", "Brunei Darussalam"="Brunei", "Cabo Verde"="Cape Verde",
+  "Congo"="Republic of Congo", "Côte d'Ivoire"="Ivory Coast", "Iran (Islamic Republic of)"="Iran",
+  "Micronesia (Federated States of)"="Micronesia", "Taiwan Province of China"="Taiwan",
+  "United Republic of Tanzania"="Tanzania", "Venezuela (Bolivarian Republic of)"="Venezuela",
+  "Viet Nam"="Vietnam", "Trinidad and Tobago"="Trinidad", "Antigua and Barbuda"="Antigua",
+  "Saint Kitts and Nevis"="Saint Kitts", "Saint Vincent and the Grenadines"="Saint Vincent",
+  "Democratic Republic of the Congo"="Democratic Republic of the Congo", "Timor-Leste"="Timor-Leste",
+  "United States Virgin Islands"="Virgin Islands", "British Virgin Islands"="Virgin Islands",
+  "Curaçao"="Curacao", "Reunion"="Reunion", "Saint Martin (French part)"="Saint Martin",
+  "Sint Maarten (Dutch part)"="Sint Maarten", "Saint Barthélemy"="Saint Barthelemy",
+  "Bonaire, Sint Eustatius and Saba"="Bonaire")
+cs <- unique(pts[, .(Country, status)])[, region := ifelse(Country %in% names(rename), rename[Country], Country)]
+# Names with accents are matched by a fragment, which avoids text-encoding differences across computers
+acc <- c("Ivoire"="Ivory Coast", "Cura"="Curacao", "Barth"="Saint Barthelemy")
+for (k in names(acc)) cs[grepl(k, Country), region := acc[k]]
+world <- map_data("world") %>% left_join(cs[, .(region, status)], by="region", relationship="many-to-many") %>%
+  mutate(status = ifelse(is.na(status), "Outside the sample", status))
+# Center the map on the Pacific so its islands are not split at the date line: move everything
+# west of 26W to the right-hand side (polygons crossing 26W, i.e. Greenland, are out of view and dropped)
+cut <- -26
+world <- world %>% group_by(group) %>% filter(!(min(long) < cut & max(long) >= cut)) %>%
+  mutate(long = long + 360 * (max(long) < cut)) %>% ungroup()
+pts[longitude < cut, longitude := longitude + 360]
+cols <- c("In the sample"="#257de0", "Dropped (catch series unusable)"="#c43fd6", "Outside the sample"="#e6e6e6")
+fill <- c("In the sample"="#a9cdf5", "Dropped (catch series unusable)"="#e9b3f0", "Outside the sample"="#e6e6e6")
+m <- ggplot() +
+  geom_polygon(data=world, aes(long, lat, group=group, fill=status), colour="white", linewidth=0.1) +
+  geom_point(data=pts[status != "In the sample"], aes(longitude, latitude), colour=cols[2], size=0.3) +
+  geom_point(data=pts[status == "In the sample"], aes(longitude, latitude), colour=cols[1], size=0.05, alpha=0.5) +
+  geom_hline(yintercept=c(-30, 30), linetype="dashed", colour="#666666", linewidth=0.3) +
+  scale_fill_manual(values=fill, breaks=names(cols)[1:2], name=NULL) +
+  coord_quickmap(xlim=c(cut, cut + 360), ylim=c(-48, 45), expand=FALSE) +
+  labs(x=NULL, y=NULL) + theme_minimal(base_size=11) +
+  theme(legend.position="bottom", panel.grid=element_blank(), axis.text=element_blank())
+ggsave("figures/fig0_sample_map.png", m, width=9, height=3.6, dpi=300, bg="white")
+cat(length(kept), "kept;", uniqueN(pts$Country) - length(kept), "dropped\n")
+cat("Not matched on the map (shown by points only):", setdiff(cs$region, unique(map_data("world")$region)), "\n")
+
+```
