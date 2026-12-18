@@ -172,7 +172,12 @@ I then estimate Equation~\eqref{eq:ols} by two-stage least squares (2SLS) on the
 H_{it} = \mu_i + \lambda_t + \pi_0 Z_{it} + \pi_1 Z_{i,t-1} + v_{it},
 \label{eq:fs}
 \end{equation}
-and likewise for $H_{i,t-1}$. The second stage replaces $H_{it}$ and $H_{i,t-1}$ in Equation~\eqref{eq:ols} with their predicted values from the first stage. The coefficient $\beta_0$ on this year's heat is the main estimate reported throughout the paper. All regressions include country and year fixed effects, and standard errors are clustered by country.
+and likewise for $H_{i,t-1}$. The second stage replaces $H_{it}$ and $H_{i,t-1}$ in Equation~\eqref{eq:ols} with their predicted values from the first stage, $\hat H_{it}$ and $\hat H_{i,t-1}$:
+\begin{equation}
+\ln C_{it} = \alpha_i + \delta_t + \beta_0 \hat H_{it} + \beta_1 \hat H_{i,t-1} + \varepsilon_{it}.
+\label{eq:ss}
+\end{equation}
+The coefficient $\beta_0$ on this year's heat is the main estimate reported throughout the paper. All regressions include country and year fixed effects, and standard errors are clustered by country.
 
 This is a shift-share design: fixed exposure ($\hat b_i$) times a common shock ($N_t$). Because year fixed effects absorb the shock itself, identification comes from differences in exposure within a year, comparing high- and low-exposure countries in strong and weak \Nino{} years. \citet{borusyak2022} show that such designs are valid when the shocks are as good as random; \Nino{} is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences. Estimating exposure on an early base period fixes it before most of the outcome years, avoids building the instrument from the same noise it is used to predict, and allows an out-of-sample check.
 
