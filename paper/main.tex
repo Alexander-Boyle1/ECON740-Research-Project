@@ -47,7 +47,7 @@ This paper asks three questions. Do marine heatwaves cause coastal fish catch to
 
 A simple regression of catch on heatwave days, with country and year fixed effects, compares each country's hotter and cooler years. But heatwave days have trended upward in 129 of the 130 countries, at different speeds, and catch may have trends of its own from overfishing, coastal development and changes in how catch is recorded. If those trends move with heat, the simple estimate is biased. In the data this concern is real: when heat is measured against each place's own warming trend, the simple-regression effect disappears.
 
-I therefore use \Nino{} as a source of variation in local marine heat that has nothing to do with any country's fishing. The instrument is a Bartik-style shift-share \citep{bartik1991, goldsmith2020, borusyak2022}: each country's sensitivity of heatwave days to \Nino{}, estimated only on 1982--2000 (the ``share'' or exposure), times the strength of \Nino{} in each year (the ``shift'' or common shock). Year fixed effects absorb \Nino{}'s global effect, so identification comes from comparing countries that \Nino{} heats a lot with countries it barely heats in the same year.
+I therefore use \Nino{} as a source of variation in local marine heat that has nothing to do with any country's fishing. The instrument is a Bartik-style shift-share \citep{bartik1991}: each country's sensitivity of heatwave days to \Nino{}, estimated only on 1982--2000 (the ``share'' or exposure), times the strength of \Nino{} in each year (the ``shift'' or common shock). Year fixed effects absorb \Nino{}'s global effect, so identification comes from comparing countries that \Nino{} heats a lot with countries it barely heats in the same year.
 
 First, marine heat causes coastal catch to fall: an extra month of heatwave days lowers that year's sea catch by roughly 7\%. The estimate survives a range of checks on the instrument and on \Nino{}'s other effects, though it is concentrated where \Nino{} is strongest, and the type of heatwave matters for how much damage it does. Second, the losses do not reach national food security. Domestic production falls, but the food available to people does not. Fish exports recorded in the food balance sheets fall, which is consistent with countries protecting domestic supply by exporting less, but FAO's separate trade statistics do not confirm this, so this channel is only suggestive. Third, divers' counts on reefs show that heat reduces the fish themselves, likely in part through damage to coral habitat. Finally, over two decades, countries whose coasts warmed more than their regional neighbors lost about 31\% more coastal catch, and neither other species nor more intensive fishing made up the loss. This comparison is across countries and is an association rather than a causal estimate.
 
@@ -68,7 +68,7 @@ The paper contributes a quasi-experimental, multi-country estimate of how marine
 
 \textbf{Marine heatwaves and fisheries.} Ecological and modeling studies show that ocean warming has already reduced sustainable fish yields \citep{free2019} and project that marine heatwaves will cut fish biomass and catch potential beyond the effect of slow warming, especially in the tropics \citep{cheung2021}. Heatwaves also bleach coral reefs on a large scale \citep{hughes2018}. Evidence on economic losses comes mostly from case studies of single events \citep{smith2021}. I provide a multi-country estimate from observed catch rather than model projections or individual episodes.
 
-\textbf{\Nino{} and shift-share designs.} \citet{hsiang2011} use \Nino{} as a global natural experiment, comparing countries whose climate it affects with those it does not, and \citet{hsiang2010} documents the economic effects of temperature and storms in the Caribbean. My instrument combines a fixed measure of each country's exposure to \Nino{} with \Nino{}'s strength each year, the structure of a Bartik shift-share instrument \citep{bartik1991}. Such instruments identify causal effects when the common shock is as good as random \citep{borusyak2022}, which fits \Nino{}: it is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences.
+\textbf{\Nino{} and shift-share designs.} \citet{hsiang2011} use \Nino{} as a global natural experiment, comparing countries whose climate it affects with those it does not, and \citet{hsiang2010} documents the economic effects of temperature and storms in the Caribbean. My instrument combines a fixed measure of each country's exposure to \Nino{} with \Nino{}'s strength each year, the structure of a Bartik shift-share instrument \citep{bartik1991}. Such instruments identify causal effects when the common shock is as good as random, which fits \Nino{}: it is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences.
 
 \textbf{Trade, food security and nutrition.} Fish are an important source of nutrients in many tropical countries, and falling catch could threaten health \citep{golden2016}. At the same time, trade can protect places from local shocks \citep{burgess2010}, and \citet{costinot2016} show that trade reallocates production as climate changes. I test whether marine heat reaches national food supply, diets and prices, and find that it largely does not.
 
@@ -512,11 +512,6 @@ Behrenfeld, M.~J., O'Malley, R.~T., Siegel, D.~A., McClain, C.~R., Sarmiento,
 \newblock Climate-driven trends in contemporary ocean productivity.
 \newblock {\em Nature}, 444:752--755.
 
-\bibitem[Borusyak et~al., 2022]{borusyak2022}
-Borusyak, K., Hull, P., and Jaravel, X. (2022).
-\newblock Quasi-experimental shift-share research designs.
-\newblock {\em Review of Economic Studies}, 89(1):181--213.
-
 \bibitem[Burgess and Donaldson, 2010]{burgess2010}
 Burgess, R. and Donaldson, D. (2010).
 \newblock Can openness mitigate the effects of weather shocks? evidence from
@@ -625,11 +620,6 @@ Golden, C.~D., Allison, E.~H., Cheung, W. W.~L., Dey, M.~M., Halpern, B.~S.,
   McCauley, D.~J., Smith, M., Vaitla, B., Zeller, D., and Myers, S.~S. (2016).
 \newblock Nutrition: Fall in fish catch threatens human health.
 \newblock {\em Nature}, 534:317--320.
-
-\bibitem[Goldsmith-Pinkham et~al., 2020]{goldsmith2020}
-Goldsmith-Pinkham, P., Sorkin, I., and Swift, H. (2020).
-\newblock Bartik instruments: What, when, why, and how.
-\newblock {\em American Economic Review}, 110(8):2586--2624.
 
 \bibitem[Hersbach et~al., 2020]{hersbach2020}
 Hersbach, H. et~al. (2020).
