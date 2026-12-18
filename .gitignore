@@ -22,3 +22,4 @@
 
 # Exception: small hand-coded policy table (sources in the file); not downloaded data
 !data/parrotfish_policy.csv
+build_styled.log

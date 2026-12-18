@@ -1,0 +1,745 @@
+% Marine heatwaves, tropical fisheries and food security
+% Build: cd paper && latexmk -pdf main.tex   (figures from ../figures, table bodies from tables/ via 41_paper_tables.Rmd)
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{threeparttable}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{catchfile}
+\CatchFileDef{\tabsummary}{tables/t1_summary_body.tex}{}
+\CatchFileDef{\tabmain}{tables/t2_main_body.tex}{}
+\usepackage[authoryear,round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setstretch{1.25}
+\renewcommand{\refname}{Bibliography}
+\newcommand{\Nino}{El Ni\~no}
+\newcommand{\sym}[1]{\ensuremath{^{#1}}}
+\newcommand{\notes}[1]{\par\vspace{0.3em}\begin{minipage}{\linewidth}\footnotesize\textit{Notes:} #1\end{minipage}}
+
+\title{Marine Heatwaves, Tropical Fisheries and Food Security:\\Evidence from \Nino{}}
+\author{Alexander Boyle\thanks{San Diego State University. ECON 740.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Marine heatwaves have become several times more common in tropical coastal waters since the 1980s, yet little is known about what they mean for the people who fish there. This paper studies 130 tropical coastal countries from 1983 to 2023, measuring heatwave days from daily satellite sea temperature. Because heat trends upward alongside other pressures on fisheries, I isolate shocks driven by \Nino{}, using a shift-share instrument that combines each country's sensitivity to \Nino{} with \Nino{}'s strength each year. An extra month of heatwave days lowers that year's sea catch by about 7\%, an effect concentrated where \Nino{} is strongest. On reefs, divers find targeted fish thinning out about a year after the heat and recovering within three years. National food supply, however, holds steady even as domestic production falls, suggesting that marine heatwaves are a local livelihood shock rather than a national food crisis.
+\end{abstract}
+
+\newpage
+% =============================================================================
+\section{Introduction}
+
+Marine heatwaves---periods when the ocean is unusually hot for a given place and time of year---have become longer and more frequent as the ocean warms \citep{oliver2018, frolicher2018}. Across the coastal waters of 130 countries, the average number of heatwave days rose from about 9 a year in 1983--1992 to about 90 a year in 2014--2023 (Figure~\ref{fig:trend}). These events can have large effects on ocean ecosystems: heat bleaches coral \citep{hughes2018}, and ecosystem models predict losses in fish biomass and catch \citep{cheung2021}. The stakes are highest in the tropics, where coral reefs and small-scale fisheries are concentrated and hundreds of millions of people depend on fish for income and nutrition \citep{golden2016}. Yet evidence on how marine heatwaves affect what fishers actually catch, and whether those losses reach national food security, remains thin and comes mostly from single events \citep{smith2021}.
+
+This paper takes up three related questions. The first is whether marine heatwaves cause coastal fish catch to fall. The second is whether any such loss carries through to national food security, and the third is whether heat reduces the fish themselves or only what fishers bring in.
+
+A natural starting point is a panel regression of catch on heatwave days with country and year fixed effects, which compares each country's hotter and cooler years. The difficulty is that heatwave days have trended upward in 129 of the 130 countries, at different speeds, while catch may follow trends of its own driven by overfishing, coastal development and changes in how catch is recorded. If those trends happen to move with heat, the simple estimate will be biased, and the data suggest the concern is real: once heat is measured against each place's own warming trend, the simple-regression effect disappears.
+
+To get around this, I use \Nino{} as a source of variation in local marine heat that is unrelated to any country's fishing. The instrument follows a Bartik-style shift-share design \citep{bartik1991}, multiplying each country's sensitivity of heatwave days to \Nino{}, estimated only on 1982--2000 (the ``share'', or exposure), by the strength of \Nino{} in each year (the ``shift'', or common shock). Because year fixed effects absorb \Nino{}'s global effect, identification comes from comparing, within the same year, countries that \Nino{} heats strongly with countries it barely touches.
+
+Four findings emerge. First, marine heat causes coastal catch to fall: an extra month of heatwave days lowers that year's sea catch by roughly 7\%. The estimate holds up across a range of checks on the instrument and on \Nino{}'s other effects, although it is concentrated where \Nino{} is strongest, and the kind of heatwave matters for how much damage it does. Second, the losses do not reach national food security; domestic production falls, but the food available to people does not. Fish exports recorded in the food balance sheets do fall, consistent with countries protecting domestic supply by exporting less, but because FAO's separate trade statistics do not confirm this, the channel remains suggestive. Third, divers' counts on reefs show that heat reduces the fish themselves, likely in part through damage to coral habitat. Finally, over two decades, countries whose coasts warmed more than their regional neighbors lost about 31\% more coastal catch, and neither other species nor more intensive fishing made up the difference, although this comparison is across countries and should be read as an association rather than a causal estimate.
+
+The paper contributes a quasi-experimental, multi-country estimate of how marine heatwaves affect tropical coastal catch, a question studied mostly with ecosystem models or case studies \citep{free2019, cheung2021, smith2021}. The method itself is not new; rather, the paper brings the climate-econometrics approach of comparing places with themselves under weather shocks \citep{deschenes2007, dell2012, dell2014}, together with an established shift-share design, to the study of fisheries. Beyond the main estimate, the paper follows the shock from catch to trade, diets and prices, connecting to work on trade as insurance against local shocks \citep{burgess2010, costinot2016}, and pairs catch data with divers' fish counts, which measure fish abundance directly and do not depend on fishing effort or reporting.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\linewidth]{fig1_heatwave_days.png}
+  \caption{Marine heatwave days per year in tropical coastal waters, 1982--2023}
+  \label{fig:trend}
+  \notes{Average across 130 countries (line) and the middle half of countries (band). Heatwave days follow \citet{hobday2016} at 17,047 near-coast points, averaged by country. Peaks are \Nino{} years.}
+\end{figure}
+
+% =============================================================================
+\section{Related literature}\label{sec:lit}
+
+\textbf{Weather shocks and economic outcomes.} A large literature estimates the effects of climate by comparing the same place in hotter and cooler years, treating year-to-year weather as a natural experiment \citep{dell2014}. \citet{deschenes2007} apply this idea to agricultural profits in US counties, and \citet{dell2012} show that unusually hot years lower economic growth in poor countries. \citet{burke2016} compare short-run and long-run effects of heat on crop yields to ask how much farmers adapt. This paper applies the same logic to the ocean, where marine heat is measured as precisely as temperature on land but has received far less attention from economists.
+
+\textbf{Marine heatwaves and fisheries.} Ecological and modeling studies show that ocean warming has already reduced sustainable fish yields \citep{free2019} and project that marine heatwaves will cut fish biomass and catch potential beyond the effect of slow warming, especially in the tropics \citep{cheung2021}. Heatwaves also bleach coral reefs on a large scale \citep{hughes2018}, but evidence on economic losses comes mostly from case studies of single events \citep{smith2021}. This paper complements that work with a multi-country estimate based on observed catch rather than model projections or individual episodes.
+
+\textbf{\Nino{} and shift-share designs.} \citet{hsiang2011} use \Nino{} as a global natural experiment, comparing countries whose climate it affects with those it does not, and \citet{hsiang2010} documents the economic effects of temperature and storms in the Caribbean. My instrument combines a fixed measure of each country's exposure to \Nino{} with \Nino{}'s strength each year, the structure of a Bartik shift-share instrument \citep{bartik1991}. Such instruments identify causal effects when the common shock is as good as random, which fits \Nino{}: it is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences.
+
+\textbf{Trade, food security and nutrition.} Fish are an important source of nutrients in many tropical countries, and falling catch could threaten health \citep{golden2016}. At the same time, trade can protect places from local shocks \citep{burgess2010}, and \citet{costinot2016} show that trade reallocates production as climate changes. Building on this work, I test whether marine heat reaches national food supply, diets and prices, and find that it largely does not.
+
+% =============================================================================
+\section{Background}\label{sec:background}
+
+\textbf{Marine heatwaves and fish.} Warm water stresses both fish and the habitats they depend on. On coral reefs, prolonged heat causes bleaching: corals expel the symbiotic algae (zooxanthellae) they rely on for energy, and many then die \citep{hughes2018}. This matters for fisheries because reefs are important habitat, especially as shelter for young fish. Coral reefs support roughly a quarter of all known marine species \citep{noaa_coral}, and about six million people fish on them worldwide \citep{teh2013}. Heat beyond a species' tolerance range can also impair growth and reproduction and raise mortality. In addition, a marine heatwave places a layer of warm water at the surface that acts as a lid, limiting the rise of nutrients from colder, deeper water and reducing plankton, the base of the food chain \citep{behrenfeld2006}. More mobile species can instead move to cooler or deeper water. Whether through mortality, habitat loss, scarcer food or movement, heat can reduce what fishers catch.
+
+\textbf{\Nino{}.} \Nino{} is the warm phase of the El Ni\~no--Southern Oscillation (ENSO), a recurring warming of the central and eastern tropical Pacific. Its strength is usually measured by the Ni\~no 3.4 index, the sea-surface temperature anomaly in that region. Events occur every two to seven years, typically last nine to twelve months, and shift winds, rainfall and atmospheric circulation around the world \citep{mcphaden2006}. The strongest events in the sample period occurred in 1982--83, 1997--98 and 2015--16. Climate models project more frequent extreme \Nino{} events under continued warming \citep{cai2014, cai2018}, although whether \Nino{} has already become stronger is still debated \citep{ipcc2021}. The event under way in 2026, after the end of the sample, had already pushed the Ni\~no 3.4 anomaly to about 2.7\,$^\circ$C by October, above the peak of the 2015--16 event \citep{noaa_psl}. Through changes in winds and atmospheric circulation, \Nino{} warms some distant oceans and not others: the East Pacific coasts of Ecuador and Peru warm directly and strongly, the Indian Ocean warms a few months later, and much of the Caribbean responds weakly. In the East Pacific, \Nino{} also deepens the warm surface layer and weakens the upwelling that normally brings nutrients to the surface, so heat and nutrient loss arrive together.
+
+% =============================================================================
+\section{Data}\label{sec:data}
+
+The unit of analysis is a country-year, for 130 tropical coastal countries and territories from 1983 to 2023. Table~\ref{tab:data} lists the sources and Table~\ref{tab:summary} reports summary statistics.
+
+\textbf{Sample.} The sample includes every country and territory with ocean points on a 0.5-degree grid inside its exclusive economic zone and within 200 km of its coast, and whose coastal waters lie mostly in low latitudes, defined as a median absolute latitude of these points of 30 degrees or less. This gives 130 countries and territories and 17,047 ocean points; 87\% of the points lie within the tropics proper, and the rest belong to subtropical coasts such as southern Australia, southern China and the Persian Gulf. Figure~\ref{fig:map} maps the sample.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_sample_map.png}
+  \caption{Countries and coastal points in the sample}
+  \label{fig:map}
+  \notes{Dots are the 17,047 near-coast ocean points where heat is measured; land is shaded for countries in the sample. Blue: the 114 countries and territories whose catch series is used for the main outcome. Purple: the 16 dropped because their catch series cannot be used. Gray: outside the sample. Dashed lines mark 30 degrees north and south.}
+\end{figure}
+
+\textbf{Marine heatwaves.} Heat comes from NOAA's daily Optimum Interpolation Sea Surface Temperature, version 2.1, at 0.25-degree resolution, measured at the 17,047 sample points. At each point, following \citet{hobday2016}, a day is a heatwave day if it belongs to a run of at least five days with temperature above the 90th percentile for that point and calendar day, using a 1982--2011 baseline. The sample begins in 1982 because the daily satellite record starts in September 1981, and marine heatwaves are defined from daily temperatures; regressions start in 1983 because they include the previous year's heat. FAO catch data extend back to 1950, but there is no comparable measure of marine heat before the satellite era. Each country's yearly value is the average across its points, expressed in units of 30 heatwave days so that coefficients give the effect of roughly one extra month of heatwave days in a year.
+
+\textbf{Fish catch.} Catch comes from FAO FishStat global capture production \citep{fao_fishstat}, in metric tons of live weight per country and year. I group FAO's species categories into five outcomes: \emph{coastal fish and shellfish} (coastal and demersal fish, lobster, crab, conch, clams, oysters, sea urchins and other molluscs and crustaceans); its two parts, \emph{coastal fish} and \emph{coastal shellfish}; \emph{all sea catch excluding tuna}, which adds open-water fish such as sardines and jacks, shrimp, squid, sharks and unidentified marine fish; and \emph{all sea catch}. Tuna is excluded from the main measure because it is caught far offshore by industrial, often foreign-flagged fleets, is recorded under the vessel's flag rather than where it was caught, and migrates across ocean basins, so it says little about a country's coastal waters.
+
+For each outcome I keep only country series that can be used in a log-catch panel: no zero years, at most nine unchanged year-to-year values, and at least 20 metric tons a year over 2010--2023. For all sea catch excluding tuna, this drops 16 of the 130 countries and territories, for one of three reasons: FAO reports their catch under an administering country (Christmas Island, the Cocos (Keeling) Islands, Norfolk Island, the US Minor Outlying Islands and Western Sahara); they have years of zero catch, mostly from reporting changes when the Netherlands Antilles were dissolved in 2010 (Bonaire, Sint Eustatius and Saba; Cura\c{c}ao; Sint Maarten) and from Sudan's partition, plus Niue; or they report the same figure year after year, a sign that FAO is carrying forward an estimate rather than recording catch (the British Virgin Islands, the Cayman Islands, Pitcairn, Saint Barth\'elemy, Saint Martin and Tokelau). FAO fills gaps with its own estimates in about 40\% of country-years \citep[on under-reporting more generally, see][]{pauly2016}, although the results hold without heavily imputed values.
+
+\textbf{\Nino{}.} The monthly Ni\~no 3.4 index comes from NOAA's Physical Sciences Laboratory \citep{noaa_psl}. I use two yearly measures: the December--February average (December of the previous year), around \Nino{}'s usual peak, and the calendar-year average. For a robustness check I also use the Dipole Mode Index of the Indian Ocean Dipole \citep{saji1999}, from the same source, as calendar-year and September--November averages.
+
+\textbf{Food security and trade.} FAO Food Balance Sheets give, for aquatic products, domestic production, imports and exports, and food supply per person, along with fish protein, total protein and calories per person per day. Relative food prices are the food consumer price index divided by the overall index \citep{fao_fbs}. FAO FishStat trade statistics give export and import volumes and values by product \citep{fao_fishstat}.
+
+\textbf{Controls.} All controls are averaged over each country's near-coast points. Rainfall comes from GPCP. Cyclone hits, from IBTrACS, count the days on which a storm of hurricane strength (winds of 64 knots or more) passes within 150 km of a point. From the ERA5 reanalysis, rough-sea days are days on which the maximum wave height exceeds 2.5 meters or wind speed exceeds 10 meters per second, and the upwelling index is the offshore, wind-driven transport of surface water computed from monthly wind stress (positive values mean cold, nutrient-rich water is drawn up). Satellite chlorophyll from the European Space Agency's Climate Change Initiative ocean color data, available from 1998, measures plankton. For the long-run comparison, GDP per capita, population and tourist arrivals come from the World Bank's World Development Indicators, government effectiveness from the Worldwide Governance Indicators, and the number of fishers from FAO. Each country is also assigned to one of seven ocean regions (East Pacific, West Pacific, East Indian, West Indian, Caribbean, West Atlantic and East Atlantic), used for region fixed effects.
+
+\textbf{Reef surveys.} Divers' fish counts come from the Reef Life Survey and NOAA's reef fish monitoring programs (Florida, Puerto Rico, the US Virgin Islands, Hawaii, American Samoa, Guam and the Northern Mariana Islands, the Pacific Remote Islands, and earlier Caribbean surveys), for about 2,100 sites from 2001 to 2025, mostly in Australia. I convert counts to fish per 100 m\textsuperscript{2} and group families into targeted species (snappers, groupers, grunts, emperors, jacks, parrotfish, surgeonfish), herbivores (parrotfish, surgeonfish, rabbitfish, chubs) and small non-target fish (damselfish, wrasses, gobies, blennies, cardinalfish). Coral bleaching comes from the Global Coral Bleaching Database, about 15,000 site-surveys at 10,000 sites in 88 countries.
+
+\begin{table}[t]
+\centering\small
+\caption{Data sources}\label{tab:data}
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+Variable & Source & Coverage \\
+\midrule
+Heatwave days & NOAA OISST v2.1 daily, 0.25$^\circ$; \citet{hobday2016} definition & 17,047 points, 1982--2023 \\
+Fish catch & FAO FishStat capture production 2026.1.0 & 130 countries, 1983--2023 \\
+\Nino{} & NOAA PSL, Ni\~no 3.4 index & 1982--2023 \\
+Food security & FAO Food Balance Sheets; FAOSTAT consumer prices & $\sim$100 countries \\
+Trade & FAO FishStat trade (volume and value by product) & 114 countries \\
+Weather and ocean & GPCP rain; IBTrACS cyclones; ERA5 waves, wind, upwelling & 1982--2023 \\
+Plankton & ESA Climate Change Initiative ocean color (chlorophyll) & 1998--2023 \\
+Indian Ocean Dipole & NOAA PSL, Dipole Mode Index & 1982--2023 \\
+Long-run controls & World Bank WDI and WGI; FAO fisher employment & 1995--2023 \\
+Reef fish & Reef Life Survey; NOAA reef fish monitoring & $\sim$2,100 sites, 2001--2025 \\
+Coral bleaching & Global Coral Bleaching Database & $\sim$10,000 sites \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Summary statistics, country-years 1983--2023}\label{tab:summary}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & Mean & SD & Min & Max & N \\
+\midrule
+\tabsummary
+\bottomrule
+\end{tabular}
+\notes{Heatwave days are country averages over near-coast points. Catch statistics use the country series kept under the usability rule described above. The Ni\~no 3.4 row is one value per year.}
+\end{table}
+
+% =============================================================================
+\section{Empirical strategy}\label{sec:design}
+
+\subsection{The problem with a simple regression}
+The simple panel regression is
+\begin{equation}
+\ln C_{it} = \alpha_i + \delta_t + \beta_0 H_{it} + \beta_1 H_{i,t-1} + \varepsilon_{it},
+\label{eq:ols}
+\end{equation}
+where $C_{it}$ is catch in country $i$ and year $t$, $H_{it}$ is heatwave days divided by 30, $\alpha_i$ are country fixed effects and $\delta_t$ year fixed effects. Last year's heat, $H_{i,t-1}$, is included because heat may lower catch with a delay: fish can die or leave over the following months, and fewer young fish may survive to be caught. The reef surveys below show such a delay, so $\beta_0$ measures the effect of this year's heat holding last year's heat fixed, and $\beta_1$ any additional delayed effect. Year fixed effects remove anything common to all countries in a year, including the global average rise in heat. They do not remove country-specific trends: heatwave days rise in 129 of 130 countries at rates from about $-2$ to $+42$ days per decade, and unobserved trends in fishing pressure, coastal development or catch recording may differ across countries in ways correlated with warming. Two tests suggest this matters. When heat is recomputed after removing each point's linear temperature trend, the simple estimate for coastal catch the year after heat falls from $-4.6\%$ to $-0.9\%$; adding country-specific linear trends to Equation~\eqref{eq:ols} gives $-1.3\%$. In both cases the remaining effect is not significant.
+
+\subsection{An \Nino{} shift-share instrument}
+For each country I estimate its exposure to \Nino{} using only 1982--2000:
+\begin{equation}
+H_{it} = a_i + b^{\mathrm{DJF}}_i\, N^{\mathrm{DJF}}_t + b^{\mathrm{cal}}_i\, N^{\mathrm{cal}}_t + e_{it}, \qquad t = 1982,\dots,2000,
+\label{eq:sens}
+\end{equation}
+where $N^{\mathrm{DJF}}_t$ and $N^{\mathrm{cal}}_t$ are the December--February and calendar-year Ni\~no 3.4 averages. Two slopes allow each coast to respond to \Nino{}'s peak and to its timing within the year. This step only builds the instrument. The instrument is predicted heat,
+\begin{equation}
+Z_{it} = \hat b^{\mathrm{DJF}}_i\, N^{\mathrm{DJF}}_t + \hat b^{\mathrm{cal}}_i\, N^{\mathrm{cal}}_t ,
+\label{eq:z}
+\end{equation}
+in the same 30-day units. Exposure varies widely: for the 2016 event, predicted extra heatwave days range from about 77 in Ecuador and 68 in Peru, through 20--25 in Indian Ocean countries such as Sri Lanka and the Maldives, to about zero in Fiji. The two slopes are not two separate effects. They only describe how heat in each country responds to \Nino{}, and Equation~\eqref{eq:z} combines them into one number, predicted heatwave days, for each country and year. There is therefore a single instrument for each heat variable: this year's predicted heat $Z_{it}$ for this year's heat and last year's predicted heat $Z_{i,t-1}$ for last year's heat.
+
+I then estimate Equation~\eqref{eq:ols} by two-stage least squares (2SLS) on the full sample, 1983--2023. The first stage regresses each heat variable on both instruments,
+\begin{equation}
+H_{it} = \mu_i + \lambda_t + \pi_0 Z_{it} + \pi_1 Z_{i,t-1} + v_{it},
+\label{eq:fs}
+\end{equation}
+and likewise for $H_{i,t-1}$. The second stage replaces $H_{it}$ and $H_{i,t-1}$ in Equation~\eqref{eq:ols} with their predicted values from the first stage, $\hat H_{it}$ and $\hat H_{i,t-1}$:
+\begin{equation}
+\ln C_{it} = \alpha_i + \delta_t + \beta_0 \hat H_{it} + \beta_1 \hat H_{i,t-1} + \varepsilon_{it}.
+\label{eq:ss}
+\end{equation}
+The coefficient $\beta_0$ on this year's heat is the main estimate reported throughout the paper. All regressions include country and year fixed effects, and standard errors are clustered by country.
+
+This is a shift-share design: fixed exposure ($\hat b^{\mathrm{DJF}}_i$, $\hat b^{\mathrm{cal}}_i$) times a common shock ($N^{\mathrm{DJF}}_t$, $N^{\mathrm{cal}}_t$). Because year fixed effects absorb the shock itself, identification comes from differences in exposure within a year, comparing high- and low-exposure countries in strong and weak \Nino{} years. Estimating exposure on an early base period fixes it before most of the outcome years, and because \Nino{} is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences, the instrument is as good as random.
+
+\subsection{Identifying assumptions}
+\emph{Relevance.} Predicted heat strongly predicts actual heat. In the first stage of the main specification, one predicted heatwave day corresponds to 0.96 actual days (s.e.\ 0.09), with a first-stage $F$-statistic of 79. In 2001--2023, years not used to estimate exposure, the coefficient is 0.89 (s.e.\ 0.18).
+
+\emph{Exclusion.} The instrument is valid only if \Nino{} affects catch through local marine heat and not through other channels. Although this cannot be tested directly, the main alternatives can be examined, and they fall into three groups.
+
+First, \Nino{} changes the ocean in ways other than temperature. It shifts rainfall and storm tracks, alters wave heights and the number of days too rough for small boats, weakens wind-driven upwelling along some coasts, and reduces plankton, any of which could lower catch even without heat. I add controls for coastal rainfall, cyclone hits, rough-sea days, an upwelling index and satellite chlorophyll; none changes the estimate meaningfully. \Nino{} years are, if anything, slightly calmer (about two fewer rough-sea days a year per 30 days of predicted heat), which would make fishing easier, not harder. Second, \Nino{} affects economies on land, most visibly through drought in South and Southeast Asia, which could change fishing effort, labor or demand. Consistent with this, \Nino{} lowers freshwater catch while local sea heat does not. Controlling for freshwater catch barely changes the marine estimate, and this year's catch does not respond to next year's predicted heat in a placebo test. Third, anything common to all countries in a given \Nino{} year, such as world fish prices or global demand, is absorbed by year fixed effects, so it cannot drive the estimate.
+
+The channel that cannot be separated from heat is nutrients in the East Pacific, where \Nino{} warms the surface and shuts off the upwelling of nutrient-rich water at the same time. Because heat itself also suppresses plankton, controlling for plankton cannot fully separate the two, and the estimate falls when the East Pacific is excluded. I therefore interpret the results as the effect of \Nino{}-driven warm-ocean shocks, acknowledging that hotter water depresses food for fish. This is the form in which the largest marine heatwaves arrive, so it is the relevant shock for fisheries, even if it is not temperature alone.
+
+% =============================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Marine heat and catch}
+Table~\ref{tab:main} presents the main results. In the simple regression (Panel A), heat is associated with lower coastal catch by about 4\% both in the same year and, through the coefficient on last year's heat, in the following year. With the \Nino{} instrument (Panel B), an extra 30 heatwave days lowers that year's catch by 6.8\% for all sea catch excluding tuna (s.e.\ 2.5), 8.6\% for coastal fish (s.e.\ 4.1) and 7.0\% for coastal fish and shellfish (s.e.\ 3.8, significant at 10\%). Coastal shellfish move by a similar amount, though imprecisely, while including tuna shrinks the effect to $-2.7\%$ and makes it insignificant, as expected for catch landed far offshore. Last year's heat has no additional significant effect ($-3.0\%$, s.e.\ 1.9, for all sea catch excluding tuna), so the loss shows up in the year of the heat. Figure~\ref{fig:main} shows the instrumented estimates.
+
+The instrumented estimates are larger than the simple ones, which is not surprising: the simple regression mixes \Nino{}-driven shocks with slow local warming and with measurement error in a country-average heat index, which biases it toward zero; the instrument isolates large, ocean-wide shocks. Confidence intervals are wide because only \Nino{}-driven variation is used: for the main outcome, the 95\% interval runs from about $-12\%$ to $-2\%$.
+
+\begin{table}[t]
+\centering\small
+\caption{Effect of marine heatwaves on catch}\label{tab:main}
+\begin{threeparttable}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & Coastal fish & Coastal & Coastal & All sea catch, & All sea \\
+ & \& shellfish & fish & shellfish & no tuna & catch \\
+\midrule
+\tabmain
+\bottomrule
+\end{tabular}
+\end{threeparttable}
+\notes{Dependent variable: log catch. Coefficients $\times 100$ are approximately the \% change in catch per 30 extra heatwave days. Panel B instruments this year's and last year's heatwave days with \Nino{} exposure (estimated on 1982--2000) times this year's and last year's Ni\~no 3.4. All columns include country and year fixed effects. Standard errors clustered by country in parentheses. The Anderson--Rubin $p$-value tests that both instruments are jointly zero in the reduced form. \sym{*}$p<0.10$, \sym{**}$p<0.05$, \sym{***}$p<0.01$.}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{fig3_main_estimates.png}
+  \caption{\Nino{}-driven heat and catch}
+  \label{fig:main}
+  \notes{2SLS estimates of the effect of 30 extra heatwave days this year on log catch, with 95\% confidence intervals. Labels give the estimate, standard error and significance. Specification as in Table~\ref{tab:main}, Panel B.}
+\end{figure}
+
+\subsection{Food security and trade}
+Table~\ref{tab:food} applies the same instrument to food-security outcomes. Domestic fish production falls by 5.5\% in the year of the heat and by a similar amount the next year, in line with the catch result. Yet fish supply per person, fish protein and calories per person do not change; the estimates are small and precise. Total protein per person falls slightly the year after (0.8\%), and relative food prices do not rise. In other words, national food supply appears to be protected.
+
+How is supply maintained when production falls? In the food balance sheets, fish exports fall by 6.2\% in the year of the heat and 10.3\% the next year, while imports do not rise. This suggests that countries kept fish at home by exporting less. FAO's trade statistics, however, show no significant fall in export volume or value, and export prices per metric ton rise by about 5\% the year after. The two sources also differ in coverage and in how they convert product weight to live weight, so the export channel is only suggestive.
+
+\begin{table}[t]
+\centering\small
+\caption{Food security and trade, \Nino{} instrument}\label{tab:food}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\% change per 30 heatwave days & This year & Last year & Countries \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Food balance sheets}} \\
+Fish production & $-5.5$\sym{***} (2.1) & $-5.9$\sym{***} (1.8) & 94 \\
+Fish exports & $-6.2$\sym{**} (2.7) & $-10.3$\sym{***} (2.3) & 88 \\
+Fish imports & $-5.5$\sym{*} (2.9) & $-4.3$ (6.5) & 92 \\
+Fish supply per person & $-0.6$ (1.0) & $-1.8$ (1.8) & 94 \\
+Fish protein per person & $-0.1$ (1.0) & $-2.0$ (1.9) & 94 \\
+Total protein per person & $0.3$ (0.4) & $-0.8$\sym{***} (0.3) & 94 \\
+Calories per person & $0.3$ (0.2) & $0.0$ (0.2) & 94 \\
+Food prices relative to all prices & $-0.8$\sym{*} (0.5) & $1.7$ (1.1) & 105 \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Trade statistics}} \\
+Export volume & $-1.8$ (3.7) & $1.6$ (4.5) & 114 \\
+Export value (USD) & $5.0$ (5.7) & $5.5$ (3.8) & 114 \\
+Export price (USD per metric ton) & $2.0$ (2.1) & $5.1$\sym{***} (1.8) & 114 \\
+Import value (USD) & $-7.4$ (4.7) & $2.6$ (3.8) & 113 \\
+\bottomrule
+\end{tabular}
+\notes{2SLS as in Table~\ref{tab:main}, Panel B, with log outcomes. Food balance sheet regressions use country-by-method fixed effects for FAO's 2010 change in method. The first-stage $F$ is 78--104 except for food prices (13). Standard errors clustered by country. \sym{*}$p<0.10$, \sym{**}$p<0.05$, \sym{***}$p<0.01$.}
+\end{table}
+
+\subsection{Mechanism: coral and reef fish}
+If heat lowers catch because there are fewer fish, those fish should be visibly scarcer on reefs. Divers' counts offer a direct test, since they measure fish in the water and do not depend on fishing effort or catch reporting. For each fish group I estimate
+\begin{equation}
+\ln(1 + D_{st}) = \alpha_s + \delta_{a(s)t} + \beta_0 H_{st} + \beta_1 H_{s,t-1} + \beta_2 H_{s,t-2} + \varepsilon_{st},
+\end{equation}
+where $D_{st}$ is fish per 100 m\textsuperscript{2} at site $s$ in year $t$, $\alpha_s$ are site fixed effects, $\delta_{a(s)t}$ are region-by-year fixed effects (marine ecoregion or survey program), and $H$ is heatwave days at the site's own grid cell. Standard errors are clustered by heat grid cell. This is a regression on local heat; at the site level the \Nino{} instrument is too weak to use, so this evidence is supporting rather than causal.
+
+Table~\ref{tab:reef} and Figure~\ref{fig:reef} show the results. Coral bleaching rises by 2.3 percentage points per 30 heatwave days in the same year. The year after a heatwave, targeted species are 6.6\% scarcer and herbivores 9.1\% scarcer, while small non-target fish do not change, which argues against a pure survey artifact. By two years later, targeted species and herbivores are no longer below normal, a pattern consistent with fish leaving hot reefs, or fewer young fish surviving, followed by recovery.
+
+\begin{table}[t]
+\centering\small
+\caption{Coral bleaching and reef fish}\label{tab:reef}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & Same year & One year later & Two years later \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Reef fish density, \% per 30 heatwave days}} \\
+Targeted species & $-4.8$\sym{*} (2.9) & $-6.6$\sym{***} (2.5) & $4.1$ (3.4) \\
+Herbivores & $-0.5$ (2.7) & $-9.1$\sym{***} (2.2) & $4.0$ (2.6) \\
+Small non-target fish & $-0.5$ (3.4) & $2.3$ (2.5) & $-1.1$ (3.4) \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Coral bleached, percentage points per 30 heatwave days}} \\
+Share of coral bleached & $2.3$\sym{***} (0.65) & $-0.5$ (0.71) & \\
+\bottomrule
+\end{tabular}
+\notes{Reef fish: log(1 + fish per 100 m\textsuperscript{2}) on heatwave days this year, last year and two years ago, with site and region-by-year fixed effects; about 2,100 sites, 2001--2025; standard errors clustered by heat grid cell. Coral bleaching: percent of coral bleached at about 10,000 sites, with country and region-by-year fixed effects. \sym{*}$p<0.10$, \sym{**}$p<0.05$, \sym{***}$p<0.01$.}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{fig4_reef_fish.png}
+  \caption{Reef fish counts after a heatwave}
+  \label{fig:reef}
+  \notes{Coefficients from Table~\ref{tab:reef} with 95\% confidence intervals.}
+\end{figure}
+
+\subsection{Timing: why catch falls in the \Nino{} year but reef fish a year later}
+One puzzle is that catch falls in the year of the heat, while reef fish decline only the year after. Two explanations are possible: a mechanical one, because both are grouped by calendar year, and an ecological one, a genuine delay. To separate them I rebuilt heatwave days day by day at every point (reproducing the yearly totals exactly).
+
+First, \Nino{} heat straddles two calendar years. In the 33 most exposed countries (the top quarter by predicted heat), strong \Nino{} events add about 27 heatwave days in July--December of the year \emph{before} the \Nino{} year and about 55 days in the \Nino{} year, concentrated in January--May (Table~\ref{tab:timing}, Panel A). The catch drop ``in the \Nino{} year'' therefore comes roughly six to eighteen months after the heat begins.
+
+Second, the reef delay is not just a calendar artifact. Measuring heat in windows before each survey's date (5,796 dated surveys at 1,731 sites), heat in the last 12 months has no effect, heat 12--24 months before lowers targeted species by 6.5\% and herbivores by 8.5\%, and heat 24--36 months before is followed by counts 9--10\% above normal (Panel B). Last year's heat lowers counts whether the survey took place early or late in the year, and heat in the 12 months after the survey has no effect.
+
+Together these results imply that fish decline roughly a year after heat in both data sources, with recovery, and possibly a rebound, by the third year. The remaining differences are that the catch measure includes open-water species that react faster and that the reef surveys are concentrated in Australia and the United States.
+
+\begin{table}[t]
+\centering\small
+\caption{Timing of heat and fish declines}\label{tab:timing}
+\textit{Panel A. Extra heatwave days per month in strong \Nino{} years (33 most exposed countries)}\\[0.3em]
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & Jan & Mar & May & Jul & Sep & Nov & Dec \\
+\midrule
+Year before & $-1.0$ & $-0.5$ & $0.3$ & $2.1$ & $3.7$ & $4.3$ & $7.2$ \\
+\Nino{} year & $8.4$ & $7.7$ & $6.6$ & $4.5$ & $2.8$ & $0.4$ & $-0.2$ \\
+Year after & $0.0$ & $0.3$ & $-0.4$ & $0.0$ & $0.5$ & $0.1$ & $-1.6$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+\textit{Panel B. Reef fish density by heat window before each survey (\% per 30 heatwave days)}\\[0.3em]
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Heat window & Targeted species & Herbivores & Non-target \\
+\midrule
+Last 12 months & $-2.8$ (3.7) & $2.2$ (3.1) & $-1.9$ (4.3) \\
+12--24 months before & $-6.5$\sym{**} (3.2) & $-8.5$\sym{***} (2.5) & $2.4$ (3.3) \\
+24--36 months before & $9.4$\sym{***} (2.1) & $10.2$\sym{***} (2.2) & $-4.0$ (3.4) \\
+Placebo: next 12 months & $-4.2$ (3.4) & $1.9$ (3.4) & $-0.2$ (2.6) \\
+\bottomrule
+\end{tabular}
+\notes{Panel A: monthly heatwave days in 1983, 1998 and 2016 (the years after the three strongest December--February \Nino{} peaks), the years before and after, minus the same month in other years; countries in the top quarter of \Nino{} exposure. Panel B: Reef Life Survey surveys with dates on the main heat grid; heat summed over windows ending at the survey date; site and region-by-year fixed effects; standard errors clustered by heat grid cell. \sym{*}$p<0.10$, \sym{**}$p<0.05$, \sym{***}$p<0.01$.}
+\end{table}
+
+\subsection{The long run}
+Because \Nino{} does not trend, it cannot identify the effect of slow warming. To describe the long run I compare, across countries, the change in average coastal catch between 1995--2004 and 2014--2023 with the change in average heatwave days, within ocean regions:
+\begin{equation}
+\Delta \ln C_i = \alpha_{r(i)} + \gamma\, \Delta H_i + u_i .
+\end{equation}
+Differencing removes anything permanent about a country; region fixed effects remove trends common to a region. A country that gained 30 more heatwave days a year than its neighbors had 0.37 log points (about 31\%) less coastal catch by 2014--2023 (s.e.\ 0.13, 99 countries; Figure~\ref{fig:longrun}). The estimate is unchanged by controls for changes in income, population, government effectiveness, tourism and the number of fishers ($-0.50$ to $-0.54$ on the 72 countries with all controls), and earlier catch changes do not predict later warming.
+
+For all sea catch excluding tuna, the long-run change is smaller and not statistically significant ($-0.10$, s.e.\ 0.12, on the same countries), roughly what the coastal loss alone would imply given that coastal species make up about a third of the total. There is no sign that the coastal loss was offset: catch of non-coastal species did not rise in faster-warming countries ($0.02$, s.e.\ 0.14), the number of fishers did not change, and coastal catch per fisher fell ($-0.43$, s.e.\ 0.17). Because the comparison is across countries, other differences between fast- and slow-warming countries may explain part of it, which makes the result an association rather than a causal estimate.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\linewidth]{fig5_long_run.png}
+  \caption{Long-run change in coastal catch and heatwave days, 1995--2004 to 2014--2023}
+  \label{fig:longrun}
+  \notes{Each light dot is a country; dark dots average ten equal-sized groups; both axes relative to the ocean-region average. Slope $-0.37$ (s.e.\ 0.13), 99 countries.}
+\end{figure}
+
+% =============================================================================
+\section{Robustness}\label{sec:robust}
+
+\textbf{Other channels of \Nino{}.} Table~\ref{tab:exclusion} adds controls for \Nino{}'s other effects. Rain and cyclone hits (this year and last), rough-sea days, and wind-driven upwelling leave the estimate between $-6.9\%$ and $-7.1\%$. Plankton data begin in 1998; for 1999--2023 the effect is $-10.6\%$ without the plankton control and $-11.0\%$ with it, so plankton levels do not explain the drop. \Nino{} heat does lower plankton, by about 6.5\%, and the effect is larger in countries where plankton falls ($-7.9\%$ versus $-2.0\%$, a difference that is not statistically significant). Because plankton is itself partly caused by heat, controlling for it is an imperfect test; the safer reading is that heat and nutrient loss arrive together. Next year's predicted heat does not predict this year's catch ($-1.5\%$, s.e.\ 2.7).
+
+\textbf{Heat measures, instruments and samples.} Measuring heatwaves against each point's own warming trend leaves the estimate at $-7.8\%$. The Indian Ocean Dipole is a second climate cycle, a temperature seesaw between the western and eastern Indian Ocean \citep{saji1999}, which heats partly different coasts in partly different years. I build an instrument from it exactly as for \Nino{} (each country's sensitivity of heatwave days to the Dipole Mode Index on 1982--2000, times the index each year) and add it, this year and last, to the two \Nino{} instruments, which gives an estimate of $-7.4\%$. With more instruments than heat variables, a Sargan overidentification test checks whether the instruments imply the same effect; it does not reject ($p = 0.16$), which supports both being valid, although it cannot detect a bias the two instruments share. Dropping any single country yields estimates between $-5.1\%$ and $-7.7\%$, dropping any single year between $-5.8\%$ and $-8.2\%$, and dropping at once the five countries whose individual removal moves the estimate most (Ecuador, the Marshall Islands, Peru, the Northern Mariana Islands and the Solomon Islands) $-5.1\%$ (s.e.\ 1.9). Using only 2001--2023, years not used to estimate exposure, gives $-5.7\%$ (s.e.\ 3.2). Dropping country-years in which FAO imputed more than half of the catch gives $-7.0\%$ (s.e.\ 2.9).
+
+\textbf{Where it weakens.} Without the East Pacific the estimate falls to $-2.5\%$ and is not significant; with region-by-year fixed effects (one for each ocean region in each year) it is $-4.3\%$ (s.e.\ 2.9); keeping only the cleanest FAO series (at most four unchanged years and at most two year-to-year changes larger than a doubling or halving), $-4.2\%$. The point estimates remain negative, but the effect is concentrated where \Nino{} heat is strongest.
+
+\textbf{Inference.} Because \Nino{} is a single shock each year, errors may be correlated across countries in the same year, which country-clustered standard errors ignore. I therefore also cluster by both country and year, and use Driscoll--Kraay standard errors \citep{driscoll1998}, which allow correlation across countries and over time. The estimate stays significant, but with two instruments the first-stage $F$ falls to about 9, close to the usual threshold of 10. With one instrument (this year's heat instrumented by this year's predicted heat), $F$ is above 15 in every case. I also report Anderson--Rubin confidence sets \citep{anderson1949}, which remain valid even when an instrument is weak; they exclude zero under all three error structures (Table~\ref{tab:inference}). Spatial standard errors that allow correlation between countries within 1,000 km \citep{conley1999} give $p = 0.009$.
+
+\textbf{Heat intensity and duration.} Building a separate instrument for each heatwave measure, the effect per standard deviation is largest for average heatwave length ($-16.4\%$), followed by heatwave days ($-11.0\%$) and cumulative intensity ($-10.4\%$), while the number of separate heatwaves matters least ($-4.4\%$, not significant). In short, it is long, intense heatwaves that do the damage (Appendix Table~\ref{tab:measures}).
+
+\textbf{A freshwater placebo and \Nino{} drought.} Sea heat should not, in principle, affect lake and river catch. \Nino{}-driven heat does predict lower inland catch ($-6.0\%$, s.e.\ 2.8, 51 countries), but local sea heat on its own does not ($-2.3\%$, s.e.\ 2.9), rainfall raises inland catch, and the largest inland fisheries are in monsoon countries where \Nino{} brings drought. The placebo therefore picks up \Nino{}'s drought effect on land rather than a flaw in the marine result, and controlling for inland catch changes the marine estimate only from $-7.3\%$ to $-6.0\%$ in countries with both. It reinforces the interpretation of the marine estimate as an \Nino{} shock and the importance of the controls in Table~\ref{tab:exclusion}.
+
+\textbf{Event study.} Appendix Figure~\ref{fig:event} stacks the three strongest \Nino{} events. Catch in exposed countries shows no change in the four years before, a drop in the \Nino{} year ($-12\%$ per 30 days of predicted heat, s.e.\ 8.3) and recovery afterwards. With three events the estimates are imprecise, so the figure mainly serves as a check on pre-existing trends, which it passes.
+
+\begin{table}[t]
+\centering\small
+\caption{Robustness of the \Nino{} estimate}\label{tab:exclusion}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+ & & All sea catch, no tuna & Coastal fish \& shellfish \\
+\midrule
+ & Main estimate & $-6.8$\sym{***} (2.5) & $-7.0$\sym{*} (3.8) \\
+Other channels & + rain and cyclones & $-7.1$\sym{***} (2.7) & $-7.6$\sym{*} (4.0) \\
+ & + rough-sea days & $-7.1$\sym{**} (2.9) & $-7.9$\sym{*} (4.5) \\
+ & + upwelling & $-6.9$\sym{***} (2.5) & $-7.1$\sym{*} (3.8) \\
+ & 1999--2023, no plankton control & $-10.6$\sym{**} (4.7) & $-10.0$\sym{**} (4.9) \\
+ & 1999--2023, + plankton & $-11.0$\sym{**} (5.1) & $-11.2$\sym{**} (5.6) \\
+Heat measure & Heat vs.\ each place's own trend & $-7.8$\sym{***} (2.6) & $-7.7$\sym{*} (4.2) \\
+Instrument & + Indian Ocean Dipole & $-7.4$\sym{***} (2.5) & $-6.9$\sym{*} (3.7) \\
+Sample & Drop any one country & $-5.1$ to $-7.7$ & $-4.3$ to $-8.4$ \\
+ & Drop any one year & $-5.8$ to $-8.2$ & $-5.7$ to $-9.3$ \\
+ & Drop 5 most influential countries & $-5.1$\sym{***} (1.9) & $-3.4$ (2.9) \\
+ & 2001--2023 only & $-5.7$\sym{*} (3.2) & $-8.7$ (5.6) \\
+ & Drop country-years $>$50\% imputed & $-7.0$\sym{**} (2.9) & $-7.5$\sym{*} (4.3) \\
+\midrule
+Weaker & Without the East Pacific & $-2.5$ (2.7) & $-3.6$ (4.8) \\
+ & Region-by-year fixed effects & $-4.3$ (2.9) & $-4.6$ (4.5) \\
+ & Cleanest FAO series & $-4.2$\sym{*} (2.4) & $2.1$ (3.8) \\
+ & Drop 3 strongest \Nino{} years & $-6.7$\sym{*} (4.0) & $-8.8$ (7.1) \\
+\midrule
+Placebo & Next year's predicted heat & $-1.5$ (2.7) & $-4.9$ (3.4) \\
+\bottomrule
+\end{tabular}
+\notes{2SLS as in Table~\ref{tab:main}, Panel B; \% change per 30 heatwave days in the same year. Standard errors clustered by country. \sym{*}$p<0.10$, \sym{**}$p<0.05$, \sym{***}$p<0.01$.}
+\end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Weak-instrument-robust inference}\label{tab:inference}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+ & & 2SLS & & Just-identified & Anderson--Rubin \\
+Outcome & Standard errors & (two instruments) & $F$ & $F$ & 95\% set \\
+\midrule
+All sea catch, & Country clusters & $-6.8$ (2.5) & 79 & 109 & $[-13.2, -3.0]$ \\
+no tuna & Two-way & $-6.8$ (1.6) & 9.4 & 17.5 & $[-13.5, -5.2]$ \\
+ & Driscoll--Kraay & $-6.8$ (2.6) & 8.4 & 16.6 & $[-15.0, -1.8]$ \\
+\midrule
+Coastal fish & Country clusters & $-7.0$ (3.8) & 69 & 97 & $[-14.8, 0.5]$ \\
+\& shellfish & Two-way & $-7.0$ (3.2) & 9.1 & 16.9 & $[-16.0, 0.3]$ \\
+ & Driscoll--Kraay & $-7.0$ (3.3) & 7.6 & 15.1 & $[-15.3, 2.7]$ \\
+\bottomrule
+\end{tabular}
+\notes{Two-way: clustered by country and year. Driscoll--Kraay: robust to correlation across countries within a year and over two years. The just-identified version instruments this year's heat with this year's exposure; the Anderson--Rubin set is computed for it by test inversion. \% per 30 heatwave days.}
+\end{table}
+
+% =============================================================================
+\section{Discussion and limitations}\label{sec:discussion}
+
+The main estimate is causal in a specific sense: it relies on heat driven by \Nino{}, which no country can influence, and compares more and less exposed countries in the same year. Four limitations shape how it should be read.
+
+First, \Nino{} heat arrives with other ocean changes. Controls for rain, storms, waves, upwelling and plankton leave the estimate unchanged, but in the East Pacific heat and nutrient loss occur together and drive much of the result. The estimate is therefore best read as the effect of \Nino{}-driven warm-ocean shocks, which is nonetheless the form in which the largest marine heatwaves arrive.
+
+Second, catch is not abundance, and there is no global measure of fishing effort. The reef surveys measure fish directly, but they are concentrated in Australia and the United States and rely on local heat rather than the instrument.
+
+Third, FAO catch data are imperfect: many values are estimated, catch is recorded under the vessel's flag, and much reef catch is unidentified. The results hold when heavily imputed values are dropped, but precision falls under stricter quality filters. The export channel also rests on one of two FAO sources that disagree, and the long-run comparison is across countries rather than causal.
+
+Fourth, national data cannot show who bears the loss. Stable food supply at the national level is consistent with real income losses for fishing households, which these data do not measure.
+
+% =============================================================================
+\section{Conclusion}\label{sec:conclusion}
+
+Using \Nino{} as a natural experiment, this paper shows that marine heatwaves reduce tropical fish catch, that reef surveys point to fewer fish in the water as a reason, and that a single event's losses fade within a few years. National food supply holds steady, and over two decades the coasts that warmed fastest lost coastal catch that was not made up elsewhere.
+
+Marine heat is therefore best treated as a local livelihood shock rather than, so far, a national food crisis. Policy should focus on fishing communities and reef fisheries: income support in heatwave years, protection of cooler refuge reefs, and limits on fishing pressure while stocks recover. As heatwaves become more frequent, recovery windows may shrink and losses may accumulate, a question that sub-national data on catch, effort and household income could answer.
+
+% =============================================================================
+\newpage
+\appendix
+\section{Additional results}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figA1_event_study.png}
+  \caption{Catch around the three strongest \Nino{} events}
+  \label{fig:event}
+  \notes{Stacked event study around 1983, 1998 and 2016 (reduced form). For each event, years $-4$ to $+3$; exposure is predicted heatwave days for that event divided by 30; country-by-event and year-by-event fixed effects; reference year $-2$; 95\% confidence intervals with standard errors clustered by country. The shaded band marks when \Nino{} heat arrives.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Other measures of heat (\% change per standard deviation)}\label{tab:measures}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Heat measure & SD & All sea catch, no tuna & Coastal fish \& shellfish \\
+\midrule
+Heatwave days & 49 days & $-11.0$\sym{***} (4.0) & $-11.3$\sym{*} (6.3) \\
+Average heatwave length & 9 days & $-16.4$\sym{***} (5.1) & $-10.8$ (7.6) \\
+Cumulative intensity & 68 $^\circ$C-days & $-10.4$\sym{***} (2.0) & $-7.8$\sym{**} (3.9) \\
+Peak intensity & 0.8 $^\circ$C & $-7.7$\sym{***} (2.4) & $-8.9$\sym{**} (3.6) \\
+Number of heatwaves & 2.2 & $-4.4$ (2.7) & $-7.8$ (4.9) \\
+\bottomrule
+\end{tabular}
+\notes{Average heatwave length is heatwave days divided by the number of separate heatwaves; cumulative intensity sums, over heatwave days, the temperature above the 90th percentile threshold; peak intensity is the largest such exceedance in the year. Each measure has its own \Nino{} exposure and instrument (Equations~\ref{eq:sens}--\ref{eq:z}); all first-stage $F > 30$. Standard errors clustered by country.}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{FAO data quality}\label{tab:fao}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & All sea catch, no tuna & Coastal fish \& shellfish & Coastal fish \\
+\midrule
+Main & $-6.8$\sym{***} (2.5) & $-7.0$\sym{*} (3.8) & $-8.6$\sym{**} (4.1) \\
+Drop country-years $>$50\% imputed & $-7.0$\sym{**} (2.9) & $-7.5$\sym{*} (4.3) & $-10.3$\sym{**} (4.7) \\
+Drop country-years with any imputation & $-6.3$ (3.9) & $-2.3$ (4.2) & $-4.2$ (3.6) \\
+Official FAO values only & $0.4$ (5.2) & $-6.7$ (5.8) & $-10.3$\sym{*} (5.8) \\
+\bottomrule
+\end{tabular}
+\notes{FAO estimated or imputed some catch in about 40\% of country-years. ``Official values only'' rebuilds each series from values FAO marks as official, which leaves gaps where FAO filled in data. Standard errors clustered by country.}
+\end{table}
+
+% =============================================================================
+\clearpage
+\begin{thebibliography}{}
+
+\bibitem[Adler et~al., 2018]{adler2018}
+Adler, R.~F., Sapiano, M. R.~P., Huffman, G.~J., Wang, J.-J., Gu, G., Bolvin,
+  D., Chiu, L., Schneider, U., Becker, A., Nelkin, E., Xie, P., Ferraro, R.,
+  and Shin, D.-B. (2018).
+\newblock The {Global Precipitation Climatology Project (GPCP)} monthly
+  analysis (new version 2.3) and a review of 2017 global precipitation.
+\newblock {\em Atmosphere}, 9(4):138.
+
+\bibitem[Anderson and Rubin, 1949]{anderson1949}
+Anderson, T.~W. and Rubin, H. (1949).
+\newblock Estimation of the parameters of a single equation in a complete
+  system of stochastic equations.
+\newblock {\em Annals of Mathematical Statistics}, 20(1):46--63.
+
+\bibitem[Bartik, 1991]{bartik1991}
+Bartik, T.~J. (1991).
+\newblock {\em Who Benefits from State and Local Economic Development
+  Policies?}
+\newblock W.E. Upjohn Institute for Employment Research, Kalamazoo, MI.
+
+\bibitem[Behrenfeld et~al., 2006]{behrenfeld2006}
+Behrenfeld, M.~J., O'Malley, R.~T., Siegel, D.~A., McClain, C.~R., Sarmiento,
+  J.~L., Feldman, G.~C., Milligan, A.~J., Falkowski, P.~G., Letelier, R.~M.,
+  and Boss, E.~S. (2006).
+\newblock Climate-driven trends in contemporary ocean productivity.
+\newblock {\em Nature}, 444:752--755.
+
+\bibitem[Burgess and Donaldson, 2010]{burgess2010}
+Burgess, R. and Donaldson, D. (2010).
+\newblock Can openness mitigate the effects of weather shocks? evidence from
+  india's famine era.
+\newblock {\em American Economic Review: Papers \& Proceedings},
+  100(2):449--453.
+
+\bibitem[Burke and Emerick, 2016]{burke2016}
+Burke, M. and Emerick, K. (2016).
+\newblock Adaptation to climate change: Evidence from {US} agriculture.
+\newblock {\em American Economic Journal: Economic Policy}, 8(3):106--140.
+
+\bibitem[Cai et~al., 2014]{cai2014}
+Cai, W., Borlace, S., Lengaigne, M., van Rensch, P., Collins, M., Vecchi, G.,
+  Timmermann, A., Santoso, A., McPhaden, M.~J., Wu, L., England, M.~H., Wang,
+  G., Guilyardi, E., and Jin, F.-F. (2014).
+\newblock Increasing frequency of extreme {El Ni\~no} events due to greenhouse
+  warming.
+\newblock {\em Nature Climate Change}, 4:111--116.
+
+\bibitem[Cai et~al., 2018]{cai2018}
+Cai, W., Wang, G., Dewitte, B., Wu, L., Santoso, A., Takahashi, K., Yang, Y.,
+  Carr\'eric, A., and McPhaden, M.~J. (2018).
+\newblock Increased variability of eastern {Pacific El Ni\~no} under greenhouse
+  warming.
+\newblock {\em Nature}, 564:201--206.
+
+\bibitem[Cheung et~al., 2021]{cheung2021}
+Cheung, W. W.~L., Fr{\"o}licher, T.~L., Lam, V. W.~Y., Oyinlola, M.~A.,
+  Reygondeau, G., Sumaila, U.~R., Tai, T.~C., Teh, L. C.~L., and Wabnitz, C.
+  C.~C. (2021).
+\newblock Marine high temperature extremes amplify the impacts of climate
+  change on fish and fisheries.
+\newblock {\em Science Advances}, 7(40):eabh0895.
+
+\bibitem[Conley, 1999]{conley1999}
+Conley, T.~G. (1999).
+\newblock {GMM} estimation with cross sectional dependence.
+\newblock {\em Journal of Econometrics}, 92(1):1--45.
+
+\bibitem[Costinot et~al., 2016]{costinot2016}
+Costinot, A., Donaldson, D., and Smith, C. (2016).
+\newblock Evolving comparative advantage and the impact of climate change in
+  agricultural markets: Evidence from 1.7 million fields around the world.
+\newblock {\em Journal of Political Economy}, 124(1):205--248.
+
+\bibitem[Dell et~al., 2012]{dell2012}
+Dell, M., Jones, B.~F., and Olken, B.~A. (2012).
+\newblock Temperature shocks and economic growth: Evidence from the last half
+  century.
+\newblock {\em American Economic Journal: Macroeconomics}, 4(3):66--95.
+
+\bibitem[Dell et~al., 2014]{dell2014}
+Dell, M., Jones, B.~F., and Olken, B.~A. (2014).
+\newblock What do we learn from the weather? the new climate-economy
+  literature.
+\newblock {\em Journal of Economic Literature}, 52(3):740--798.
+
+\bibitem[Desch{\^e}nes and Greenstone, 2007]{deschenes2007}
+Desch{\^e}nes, O. and Greenstone, M. (2007).
+\newblock The economic impacts of climate change: Evidence from agricultural
+  output and random fluctuations in weather.
+\newblock {\em American Economic Review}, 97(1):354--385.
+
+\bibitem[Driscoll and Kraay, 1998]{driscoll1998}
+Driscoll, J.~C. and Kraay, A.~C. (1998).
+\newblock Consistent covariance matrix estimation with spatially dependent
+  panel data.
+\newblock {\em Review of Economics and Statistics}, 80(4):549--560.
+
+\bibitem[Edgar and Stuart-Smith, 2014]{edgar2014}
+Edgar, G.~J. and Stuart-Smith, R.~D. (2014).
+\newblock Systematic global assessment of reef fish communities by the {Reef
+  Life Survey} program.
+\newblock {\em Scientific Data}, 1:140007.
+
+\bibitem[{FAO}, 2025a]{fao_employment}
+{FAO} (2025a).
+\newblock Employment in fisheries and aquaculture.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[{FAO}, 2025b]{fao_fbs}
+{FAO} (2025b).
+\newblock {FAOSTAT}: Food balance sheets and consumer price indices.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[{FAO}, 2026]{fao_fishstat}
+{FAO} (2026).
+\newblock {FishStat}: Global capture production and global fish trade, release
+  2026.1.0.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[Free et~al., 2019]{free2019}
+Free, C.~M., Thorson, J.~T., Pinsky, M.~L., Oken, K.~L., Wiedenmann, J., and
+  Jensen, O.~P. (2019).
+\newblock Impacts of historical warming on marine fisheries production.
+\newblock {\em Science}, 363(6430):979--983.
+
+\bibitem[Fr{\"o}licher et~al., 2018]{frolicher2018}
+Fr{\"o}licher, T.~L., Fischer, E.~M., and Gruber, N. (2018).
+\newblock Marine heatwaves under global warming.
+\newblock {\em Nature}, 560:360--364.
+
+\bibitem[Golden et~al., 2016]{golden2016}
+Golden, C.~D., Allison, E.~H., Cheung, W. W.~L., Dey, M.~M., Halpern, B.~S.,
+  McCauley, D.~J., Smith, M., Vaitla, B., Zeller, D., and Myers, S.~S. (2016).
+\newblock Nutrition: Fall in fish catch threatens human health.
+\newblock {\em Nature}, 534:317--320.
+
+\bibitem[Hersbach et~al., 2020]{hersbach2020}
+Hersbach, H. et~al. (2020).
+\newblock The {ERA5} global reanalysis.
+\newblock {\em Quarterly Journal of the Royal Meteorological Society},
+  146(730):1999--2049.
+
+\bibitem[Hobday et~al., 2016]{hobday2016}
+Hobday, A.~J., Alexander, L.~V., Perkins, S.~E., Smale, D.~A., Straub, S.~C.,
+  Oliver, E. C.~J., Benthuysen, J.~A., Burrows, M.~T., Donat, M.~G., Feng, M.,
+  Holbrook, N.~J., Moore, P.~J., Scannell, H.~A., Sen~Gupta, A., and Wernberg,
+  T. (2016).
+\newblock A hierarchical approach to defining marine heatwaves.
+\newblock {\em Progress in Oceanography}, 141:227--238.
+
+\bibitem[Hsiang, 2010]{hsiang2010}
+Hsiang, S.~M. (2010).
+\newblock Temperatures and cyclones strongly associated with economic
+  production in the {Caribbean} and {Central America}.
+\newblock {\em Proceedings of the National Academy of Sciences},
+  107(35):15367--15372.
+
+\bibitem[Hsiang et~al., 2011]{hsiang2011}
+Hsiang, S.~M., Meng, K.~C., and Cane, M.~A. (2011).
+\newblock Civil conflicts are associated with the global climate.
+\newblock {\em Nature}, 476:438--441.
+
+\bibitem[Huang et~al., 2021]{huang2021}
+Huang, B., Liu, C., Banzon, V., Freeman, E., Graham, G., Hankins, B., Smith,
+  T., and Zhang, H.-M. (2021).
+\newblock Improvements of the daily optimum interpolation sea surface
+  temperature ({DOISST}) version 2.1.
+\newblock {\em Journal of Climate}, 34(8):2923--2939.
+
+\bibitem[Hughes et~al., 2018]{hughes2018}
+Hughes, T.~P. et~al. (2018).
+\newblock Spatial and temporal patterns of mass bleaching of corals in the
+  {Anthropocene}.
+\newblock {\em Science}, 359(6371):80--83.
+
+\bibitem[{IPCC}, 2021]{ipcc2021}
+{IPCC} (2021).
+\newblock {\em Climate Change 2021: The Physical Science Basis. Contribution of
+  Working Group I to the Sixth Assessment Report of the Intergovernmental Panel
+  on Climate Change}.
+\newblock Cambridge University Press, Cambridge.
+
+\bibitem[Kaufmann et~al., 2011]{kaufmann2011}
+Kaufmann, D., Kraay, A., and Mastruzzi, M. (2011).
+\newblock The worldwide governance indicators: Methodology and analytical
+  issues.
+\newblock {\em Hague Journal on the Rule of Law}, 3(2):220--246.
+
+\bibitem[Knapp et~al., 2010]{knapp2010}
+Knapp, K.~R., Kruk, M.~C., Levinson, D.~H., Diamond, H.~J., and Neumann, C.~J.
+  (2010).
+\newblock The international best track archive for climate stewardship
+  ({IBTrACS}).
+\newblock {\em Bulletin of the American Meteorological Society},
+  91(3):363--376.
+
+\bibitem[McPhaden et~al., 2006]{mcphaden2006}
+McPhaden, M.~J., Zebiak, S.~E., and Glantz, M.~H. (2006).
+\newblock {ENSO} as an integrating concept in earth science.
+\newblock {\em Science}, 314(5806):1740--1745.
+
+\bibitem[{National Oceanic and Atmospheric Administration}, 2019]{noaa_coral}
+{National Oceanic and Atmospheric Administration} (2019).
+\newblock Coral reef ecosystems.
+\newblock NOAA Education Resource Collection.
+
+\bibitem[{NOAA Physical Sciences Laboratory}, 2026]{noaa_psl}
+{NOAA Physical Sciences Laboratory} (2026).
+\newblock Ni\~no 3.4 {SST} index, monthly.
+\newblock NOAA Physical Sciences Laboratory, Boulder, Colorado.
+
+\bibitem[Oliver et~al., 2018]{oliver2018}
+Oliver, E. C.~J. et~al. (2018).
+\newblock Longer and more frequent marine heatwaves over the past century.
+\newblock {\em Nature Communications}, 9:1324.
+
+\bibitem[Pauly and Zeller, 2016]{pauly2016}
+Pauly, D. and Zeller, D. (2016).
+\newblock Catch reconstructions reveal that global marine fisheries catches are
+  higher than reported and declining.
+\newblock {\em Nature Communications}, 7:10244.
+
+\bibitem[Saji et~al., 1999]{saji1999}
+Saji, N.~H., Goswami, B.~N., Vinayachandran, P.~N., and Yamagata, T. (1999).
+\newblock A dipole mode in the tropical {Indian Ocean}.
+\newblock {\em Nature}, 401:360--363.
+
+\bibitem[Sathyendranath et~al., 2019]{sathyendranath2019}
+Sathyendranath, S. et~al. (2019).
+\newblock An ocean-colour time series for use in climate studies: The
+  experience of the {Ocean-Colour Climate Change Initiative (OC-CCI)}.
+\newblock {\em Sensors}, 19(19):4285.
+
+\bibitem[Smith et~al., 2021]{smith2021}
+Smith, K.~E., Burrows, M.~T., Hobday, A.~J., Sen~Gupta, A., Moore, P.~J.,
+  Thomsen, M., Wernberg, T., and Smale, D.~A. (2021).
+\newblock Socioeconomic impacts of marine heatwaves: Global issues and
+  opportunities.
+\newblock {\em Science}, 374(6566):eabj3593.
+
+\bibitem[Teh et~al., 2013]{teh2013}
+Teh, L. S.~L., Teh, L. C.~L., and Sumaila, U.~R. (2013).
+\newblock A global estimate of the number of coral reef fishers.
+\newblock {\em PLoS ONE}, 8(6):e65397.
+
+\bibitem[van Woesik and Kratochwil, 2022]{vanwoesik2022}
+van Woesik, R. and Kratochwil, C. (2022).
+\newblock A global coral-bleaching database, 1980--2020.
+\newblock {\em Scientific Data}, 9:20.
+
+\bibitem[{World Bank}, 2025]{worldbank_wdi}
+{World Bank} (2025).
+\newblock World development indicators.
+\newblock The World Bank, Washington, DC.
+
+\end{thebibliography}
+
+\end{document}
