@@ -1,0 +1,178 @@
+---
+title: "Robustness checks in the paper"
+output: html_document
+---
+
+```{r Setup}
+
+source("setup.R")
+fig_dir <- "../figures"
+OUT2 <- c("total_ex_tuna", "nearshore")
+rob <- list()
+add <- function(o, label, f, v = "fit_h") rob[[length(rob) + 1]] <<- data.table(outcome = o, check = label, estimate = est(f, v))
+
+```
+
+```{r Robustness of the El Nino estimate (Table 7)}
+
+for (o in OUT2) {
+  d <- panel(o)
+  add(o, "Main estimate", iv(d))
+
+  # Other effects of El Nino
+  add(o, "+ rain and cyclones", iv(d[!is.na(rl)], "rain_z + rl + hit64 + cl"))
+  add(o, "+ rough-sea days", iv(d[!is.na(rrl)], "r + rrl"))
+  add(o, "+ upwelling", iv(d[!is.na(u) & !is.na(ul)], "u + ul"))
+  d98 <- d[year >= 1999 & !is.na(chl) & !is.na(chll)]
+  add(o, "1999-2023, no plankton control", iv(d98))
+  add(o, "1999-2023, + plankton", iv(d98, "chl + chll"))
+
+  # Heat measure and a second instrument
+  add(o, "Heat vs. each place's own trend", iv(d[!is.na(hdl)], endo = "hd + hdl"), "fit_hd")
+  f <- iv(d[!is.na(Dl)], ins = "Z + Zl + D + Dl")
+  add(o, sprintf("+ Indian Ocean Dipole (Sargan p = %.2f)", fitstat(f, "sargan")[[1]]$p), f)
+
+  # Samples
+  main <- coef(iv(d))["fit_h"]
+  by_country <- sapply(unique(d$Country), function(cn) coef(iv(d[Country != cn]))["fit_h"])
+  by_year <- sapply(unique(d$year), function(yy) coef(iv(d[year != yy]))["fit_h"])
+  rob[[length(rob) + 1]] <- data.table(outcome = o, check = c("Drop any one country", "Drop any one year"),
+    estimate = c(sprintf("%.1f to %.1f", 100 * min(by_country), 100 * max(by_country)),
+                 sprintf("%.1f to %.1f", 100 * min(by_year), 100 * max(by_year))))
+  top5 <- names(sort(abs(by_country - main), decreasing = TRUE))[1:5]
+  top5 <- sub("\\.fit_h$", "", top5)
+  add(o, paste("Drop 5 most influential:", paste(top5, collapse = ", ")), iv(d[!Country %in% top5]))
+  add(o, "2001-2023 only", iv(d[year >= 2001]))
+  imp <- fread(file.path(fin, "fao_imputed_share_global.csv"))
+  add(o, "Drop country-years >50% imputed", iv(merge(d, imp, by = c("Country", "year"))[imputed_share < 0.5]))
+
+  # Where the estimate weakens
+  add(o, "Without the East Pacific", iv(d[region != "EPacific"]))
+  add(o, "Region-by-year fixed effects", iv(d, fe = "Country + region^year"))
+  clean <- d[order(Country, year), .(flat = sum(diff(y) == 0), jump = sum(abs(diff(y)) > log(2))), by = Country][flat <= 4 & jump <= 2, Country]
+  add(o, "Cleanest FAO series", iv(d[Country %in% clean]))
+  add(o, "Drop 3 strongest El Nino years", iv(d[!year %in% c(1983, 1998, 2016)]))
+
+  # Placebo: next year's predicted heat should not predict this year's catch
+  add(o, "Placebo: next year's predicted heat", feols(y ~ Z + Zl + Zf | Country + year, d[!is.na(Zf)], cluster = ~Country), "Zf")
+}
+print(rbindlist(rob), nrows = 100)
+
+```
+
+```{r Rough seas and plankton}
+
+# El Nino years are slightly calmer: rough-sea days per 30 days of predicted heat
+cat("Rough-sea days on predicted heat:", est(feols(r ~ Z | Country + year, w[year >= 1983], cluster = ~Country), "Z", 30), "days\n")
+
+# El Nino heat lowers plankton (log10 chlorophyll)
+f <- feols(chl ~ Z | Country + year, w[year >= 1998], cluster = ~Country)
+cat(sprintf("Plankton change per 30 days of predicted heat: %.1f%%\n", 100 * (10^coef(f)["Z"] - 1)))
+
+# Split: countries where El Nino lowers plankton vs. not
+slope <- w[year >= 1998 & !is.na(chl), .(s = if (.N >= 15) coef(lm(chl ~ nino_cal))[2] else NA_real_), by = Country]
+d <- merge(panel("total_ex_tuna"), slope, by = "Country")
+cat("Plankton falls:      ", est(iv(d[s < 0]), "fit_h"), "\n")
+cat("Plankton flat or up: ", est(iv(d[s >= 0]), "fit_h"), "\n")
+
+```
+
+```{r Inference (Table 8)}
+
+# Standard errors allowing correlation across countries within a year, and Anderson-Rubin confidence sets
+VC <- list(`Country clusters` = ~Country, `Two-way` = ~Country + year, `Driscoll-Kraay` = DK(2) ~ year)
+inf <- list()
+for (o in OUT2) {
+  d <- panel(o)
+  for (nm in names(VC)) {
+    vc <- VC[[nm]]
+    f2 <- iv(d, vc = vc)
+    f1 <- iv(d, endo = "h", ins = "Z", vc = vc)                     # one instrument
+    grid <- seq(-0.40, 0.20, by = 0.0025)                           # AR set: effects not rejected at 5%
+    ok <- sapply(grid, function(b) { d[, yb := y - b * h]; pvalue(feols(yb ~ Z | Country + year, d, vcov = vc))["Z"] > 0.05 })
+    inf[[length(inf) + 1]] <- data.table(outcome = o, se = nm, estimate = est(f2, "fit_h"), F = fstat(f2), F_one_instrument = fstat(f1),
+      AR_set = sprintf("[%.1f, %.1f]", 100 * min(grid[ok]), 100 * max(grid[ok])))
+  }
+}
+print(rbindlist(inf))
+
+f <- iv(panel("total_ex_tuna"), vc = vcov_conley(lat = "lat", lon = "lon", cutoff = 1000))
+cat(sprintf("Conley standard errors (1,000 km): p = %.3f\n", pvalue(f)["fit_h"]))
+
+```
+
+```{r Other heat measures (Appendix Table A1)}
+
+# Each measure gets its own El Nino exposure and instrument; effects per standard deviation
+w[, mhw_len := fifelse(mhw_events > 0, mhw_days / mhw_events, 0)]
+MEAS <- c(mhw_days = "Heatwave days", mhw_len = "Average heatwave length", mhw_cum_int = "Cumulative intensity",
+          mhw_max_int = "Peak intensity", mhw_events = "Number of heatwaves")
+meas <- list()
+for (m in names(MEAS)) {
+  sd_m <- sd(w[year >= 1983][[m]])
+  b <- w[year <= 2000, .(b1 = coef(lm(get(m) ~ nino_djf + nino_cal))[2], b2 = coef(lm(get(m) ~ nino_djf + nino_cal))[3]), by = Country]
+  wm <- merge(w[, .(Country, year, x = get(m) / sd_m, nino_djf, nino_cal)], b, by = "Country")[order(Country, year)]
+  wm[, Zm := (b1 * nino_djf + b2 * nino_cal) / sd_m][, `:=`(xl = shift(x), Zml = shift(Zm)), by = Country]
+  for (o in OUT2) {
+    d <- merge(panel(o)[, .(Country, year, y)], wm, by = c("Country", "year"))[!is.na(xl) & !is.na(Zml)]
+    f <- feols(y ~ 1 | Country + year | x + xl ~ Zm + Zml, d, cluster = ~Country)
+    meas[[length(meas) + 1]] <- data.table(measure = MEAS[m], sd = round(sd_m, 1), outcome = o, estimate = est(f, "fit_x"), F = fstat(f))
+  }
+}
+print(rbindlist(meas))
+
+```
+
+```{r FAO data quality (Appendix Table A2)}
+
+imp <- fread(file.path(fin, "fao_imputed_share_global.csv"))
+fao <- list()
+for (o in c("total_ex_tuna", "nearshore", "nearshore_finfish")) {
+  d <- merge(panel(o), imp, by = c("Country", "year"))
+  fao[[o]] <- data.table(outcome = o, main = est(iv(d), "fit_h"),
+    over_half_imputed_dropped = est(iv(d[imputed_share < 0.5]), "fit_h"),
+    any_imputed_dropped = est(iv(d[imputed_share == 0]), "fit_h"),
+    official_only = est(iv(panel(paste0(o, "_official"), keep = usable(o))), "fit_h"))
+}
+print(rbindlist(fao))
+
+```
+
+```{r Freshwater placebo}
+
+d <- panel("inland")
+cat("Inland catch, El Nino 2SLS:   ", est(iv(d), "fit_h"), "|", uniqueN(d$Country), "countries\n")
+cat("Inland catch, local sea heat: ", est(feols(y ~ h + hl | Country + year, d, cluster = ~Country), "h"), "\n")
+cat("Inland catch, rainfall (SD):  ", est(feols(y ~ h + hl + rain_z | Country + year, d, cluster = ~Country), "rain_z"), "\n")
+
+# Marine estimate with inland catch as a control, in countries with both
+m <- merge(panel("total_ex_tuna"), d[, .(Country, year, inland = y)], by = c("Country", "year"))
+cat("Marine, countries with both:  ", est(iv(m), "fit_h"), "| + inland catch:", est(iv(m, "inland"), "fit_h"), "\n")
+
+```
+
+```{r Event study (Appendix Figure A1)}
+
+# Stacked event study around the three strongest El Ninos, reduced form.
+# Exposure = predicted heatwave days in that event / 30; reference year = 2 years before.
+ev <- rbindlist(lapply(c(1983, 1998, 2016), function(E) {
+  d <- merge(panel("total_ex_tuna"), w[year == E, .(Country, expo = Z)], by = "Country")[year >= E - 4 & year <= E + 3]
+  d[, `:=`(k = year - E, event = E)]
+}))
+es <- feols(y ~ i(k, expo, ref = -2) | Country^event + year^event, ev, cluster = ~Country)
+print(coeftable(es))
+
+ct <- as.data.table(coeftable(es), keep.rownames = "term")[, k := as.integer(sub("k::(-?[0-9]+):expo", "\\1", term))]
+ct <- rbind(ct[, .(k, est = Estimate, se = `Std. Error`)], data.table(k = -2L, est = 0, se = 0))
+p <- ggplot(ct, aes(k, est * 100)) +
+  annotate("rect", xmin = -1.5, xmax = 0.5, ymin = -Inf, ymax = Inf, fill = "#257de0", alpha = 0.08) +
+  geom_hline(yintercept = 0, colour = "#666666", linewidth = 0.4) +
+  geom_errorbar(aes(ymin = (est - 1.96 * se) * 100, ymax = (est + 1.96 * se) * 100), width = 0, linewidth = 0.9, colour = "#257de0") +
+  geom_point(size = 3, colour = "#257de0") +
+  geom_line(colour = "#257de0", linewidth = 0.5, alpha = 0.5) +
+  scale_x_continuous(breaks = -4:3, labels = c("-4", "-3", "-2\n(ref)", "-1", "0\nEl Nino year", "+1", "+2", "+3")) +
+  labs(x = "Years relative to the El Nino year", y = "% change in catch") +
+  theme_minimal(base_size = 15) + theme(panel.grid.minor = element_blank())
+ggsave(file.path(fig_dir, "figA1_event_study.png"), p, width = 7.5, height = 4.6, dpi = 200, bg = "white")
+
+```

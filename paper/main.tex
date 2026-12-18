@@ -55,7 +55,7 @@ The paper contributes a quasi-experimental, multi-country estimate of how marine
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.85\linewidth]{slide_fig1_heatwave_days_over_time.png}
+  \includegraphics[width=0.85\linewidth]{fig1_heatwave_days.png}
   \caption{Marine heatwave days per year in tropical coastal waters, 1982--2023}
   \label{fig:trend}
   \notes{Average across 130 countries (line) and the middle half of countries (band). Heatwave days follow \citet{hobday2016} at 17,047 near-coast points, averaged by country. Peaks are \Nino{} years.}
@@ -88,7 +88,7 @@ The unit of analysis is a country-year, for 130 tropical coastal countries and t
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{fig0_sample_map.png}
+  \includegraphics[width=\linewidth]{fig2_sample_map.png}
   \caption{Countries and coastal points in the sample}
   \label{fig:map}
   \notes{Dots are the 17,047 near-coast ocean points where heat is measured; land is shaded for countries in the sample. Blue: the 114 countries and territories whose catch series is used for the main outcome. Purple: the 16 dropped because their catch series cannot be used. Gray: outside the sample. Dashed lines mark 30 degrees north and south.}
@@ -182,7 +182,7 @@ The coefficient $\beta_0$ on this year's heat is the main estimate reported thro
 This is a shift-share design: fixed exposure ($\hat b^{\mathrm{DJF}}_i$, $\hat b^{\mathrm{cal}}_i$) times a common shock ($N^{\mathrm{DJF}}_t$, $N^{\mathrm{cal}}_t$). Because year fixed effects absorb the shock itself, identification comes from differences in exposure within a year, comparing high- and low-exposure countries in strong and weak \Nino{} years. Estimating exposure on an early base period fixes it before most of the outcome years. \Nino{} is set by tropical Pacific ocean--atmosphere dynamics that no country's fishing influences, so the instrument is as good as random.
 
 \subsection{Identifying assumptions}
-\emph{Relevance.} Predicted heat strongly predicts actual heat. In the first stage of the main specification, one predicted heatwave day corresponds to 0.96 actual days (s.e.\ 0.09), with a first-stage $F$-statistic of 79. In 2001--2023, years not used to estimate exposure, the coefficient is 0.89 (s.e.\ 0.19).
+\emph{Relevance.} Predicted heat strongly predicts actual heat. In the first stage of the main specification, one predicted heatwave day corresponds to 0.96 actual days (s.e.\ 0.09), with a first-stage $F$-statistic of 79. In 2001--2023, years not used to estimate exposure, the coefficient is 0.89 (s.e.\ 0.18).
 
 \emph{Exclusion.} The instrument is valid only if \Nino{} affects catch through local marine heat and not through other channels. This cannot be tested directly, but the main alternatives can be examined. They fall into three groups.
 
@@ -216,7 +216,7 @@ The instrumented estimates are larger than the simple ones. The simple regressio
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\linewidth]{slide_fig2_iv_only.png}
+  \includegraphics[width=0.8\linewidth]{fig3_main_estimates.png}
   \caption{\Nino{}-driven heat and catch}
   \label{fig:main}
   \notes{2SLS estimates of the effect of 30 extra heatwave days this year on log catch, with 95\% confidence intervals. Labels give the estimate, standard error and significance. Specification as in Table~\ref{tab:main}, Panel B.}
@@ -284,7 +284,7 @@ Share of coral bleached & $2.3$\sym{***} (0.65) & $-0.5$ (0.71) & \\
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.8\linewidth]{slide_fig6_reef_fish.png}
+  \includegraphics[width=0.8\linewidth]{fig4_reef_fish.png}
   \caption{Reef fish counts after a heatwave}
   \label{fig:reef}
   \notes{Coefficients from Table~\ref{tab:reef} with 95\% confidence intervals.}
@@ -339,7 +339,7 @@ For all sea catch excluding tuna, the long-run change is smaller and not statist
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.75\linewidth]{slide_fig4_long_difference.png}
+  \includegraphics[width=0.75\linewidth]{fig5_long_run.png}
   \caption{Long-run change in coastal catch and heatwave days, 1995--2004 to 2014--2023}
   \label{fig:longrun}
   \notes{Each light dot is a country; dark dots average ten equal-sized groups; both axes relative to the ocean-region average. Slope $-0.37$ (s.e.\ 0.13), 99 countries.}
@@ -444,7 +444,7 @@ The policy implication is that marine heat is a local livelihood shock rather th
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\linewidth]{fig7_event_study.png}
+  \includegraphics[width=0.85\linewidth]{figA1_event_study.png}
   \caption{Catch around the three strongest \Nino{} events}
   \label{fig:event}
   \notes{Stacked event study around 1983, 1998 and 2016 (reduced form). For each event, years $-4$ to $+3$; exposure is predicted heatwave days for that event divided by 30; country-by-event and year-by-event fixed effects; reference year $-2$; 95\% confidence intervals with standard errors clustered by country. The shaded band marks when \Nino{} heat arrives.}
@@ -485,9 +485,273 @@ Official FAO values only & $0.4$ (5.2) & $-6.7$ (5.8) & $-10.3$\sym{*} (5.8) \\
 
 % =============================================================================
 \clearpage
-% Data sources listed in the bibliography without in-text citations
-\nocite{huang2021, adler2018, knapp2010, hersbach2020, sathyendranath2019, worldbank_wdi, kaufmann2011, fao_employment, edgar2014, vanwoesik2022}
-\bibliographystyle{apalike}
-\bibliography{references}
+\begin{thebibliography}{}
+
+\bibitem[Adler et~al., 2018]{adler2018}
+Adler, R.~F., Sapiano, M. R.~P., Huffman, G.~J., Wang, J.-J., Gu, G., Bolvin,
+  D., Chiu, L., Schneider, U., Becker, A., Nelkin, E., Xie, P., Ferraro, R.,
+  and Shin, D.-B. (2018).
+\newblock The {Global Precipitation Climatology Project (GPCP)} monthly
+  analysis (new version 2.3) and a review of 2017 global precipitation.
+\newblock {\em Atmosphere}, 9(4):138.
+
+\bibitem[Anderson and Rubin, 1949]{anderson1949}
+Anderson, T.~W. and Rubin, H. (1949).
+\newblock Estimation of the parameters of a single equation in a complete
+  system of stochastic equations.
+\newblock {\em Annals of Mathematical Statistics}, 20(1):46--63.
+
+\bibitem[Bartik, 1991]{bartik1991}
+Bartik, T.~J. (1991).
+\newblock {\em Who Benefits from State and Local Economic Development
+  Policies?}
+\newblock W.E. Upjohn Institute for Employment Research, Kalamazoo, MI.
+
+\bibitem[Behrenfeld et~al., 2006]{behrenfeld2006}
+Behrenfeld, M.~J., O'Malley, R.~T., Siegel, D.~A., McClain, C.~R., Sarmiento,
+  J.~L., Feldman, G.~C., Milligan, A.~J., Falkowski, P.~G., Letelier, R.~M.,
+  and Boss, E.~S. (2006).
+\newblock Climate-driven trends in contemporary ocean productivity.
+\newblock {\em Nature}, 444:752--755.
+
+\bibitem[Borusyak et~al., 2022]{borusyak2022}
+Borusyak, K., Hull, P., and Jaravel, X. (2022).
+\newblock Quasi-experimental shift-share research designs.
+\newblock {\em Review of Economic Studies}, 89(1):181--213.
+
+\bibitem[Burgess and Donaldson, 2010]{burgess2010}
+Burgess, R. and Donaldson, D. (2010).
+\newblock Can openness mitigate the effects of weather shocks? evidence from
+  india's famine era.
+\newblock {\em American Economic Review: Papers \& Proceedings},
+  100(2):449--453.
+
+\bibitem[Burke and Emerick, 2016]{burke2016}
+Burke, M. and Emerick, K. (2016).
+\newblock Adaptation to climate change: Evidence from {US} agriculture.
+\newblock {\em American Economic Journal: Economic Policy}, 8(3):106--140.
+
+\bibitem[Cai et~al., 2014]{cai2014}
+Cai, W., Borlace, S., Lengaigne, M., van Rensch, P., Collins, M., Vecchi, G.,
+  Timmermann, A., Santoso, A., McPhaden, M.~J., Wu, L., England, M.~H., Wang,
+  G., Guilyardi, E., and Jin, F.-F. (2014).
+\newblock Increasing frequency of extreme {El Ni\~no} events due to greenhouse
+  warming.
+\newblock {\em Nature Climate Change}, 4:111--116.
+
+\bibitem[Cai et~al., 2018]{cai2018}
+Cai, W., Wang, G., Dewitte, B., Wu, L., Santoso, A., Takahashi, K., Yang, Y.,
+  Carr\'eric, A., and McPhaden, M.~J. (2018).
+\newblock Increased variability of eastern {Pacific El Ni\~no} under greenhouse
+  warming.
+\newblock {\em Nature}, 564:201--206.
+
+\bibitem[Cheung et~al., 2021]{cheung2021}
+Cheung, W. W.~L., Fr{\"o}licher, T.~L., Lam, V. W.~Y., Oyinlola, M.~A.,
+  Reygondeau, G., Sumaila, U.~R., Tai, T.~C., Teh, L. C.~L., and Wabnitz, C.
+  C.~C. (2021).
+\newblock Marine high temperature extremes amplify the impacts of climate
+  change on fish and fisheries.
+\newblock {\em Science Advances}, 7(40):eabh0895.
+
+\bibitem[Conley, 1999]{conley1999}
+Conley, T.~G. (1999).
+\newblock {GMM} estimation with cross sectional dependence.
+\newblock {\em Journal of Econometrics}, 92(1):1--45.
+
+\bibitem[Costinot et~al., 2016]{costinot2016}
+Costinot, A., Donaldson, D., and Smith, C. (2016).
+\newblock Evolving comparative advantage and the impact of climate change in
+  agricultural markets: Evidence from 1.7 million fields around the world.
+\newblock {\em Journal of Political Economy}, 124(1):205--248.
+
+\bibitem[Dell et~al., 2012]{dell2012}
+Dell, M., Jones, B.~F., and Olken, B.~A. (2012).
+\newblock Temperature shocks and economic growth: Evidence from the last half
+  century.
+\newblock {\em American Economic Journal: Macroeconomics}, 4(3):66--95.
+
+\bibitem[Dell et~al., 2014]{dell2014}
+Dell, M., Jones, B.~F., and Olken, B.~A. (2014).
+\newblock What do we learn from the weather? the new climate-economy
+  literature.
+\newblock {\em Journal of Economic Literature}, 52(3):740--798.
+
+\bibitem[Desch{\^e}nes and Greenstone, 2007]{deschenes2007}
+Desch{\^e}nes, O. and Greenstone, M. (2007).
+\newblock The economic impacts of climate change: Evidence from agricultural
+  output and random fluctuations in weather.
+\newblock {\em American Economic Review}, 97(1):354--385.
+
+\bibitem[Driscoll and Kraay, 1998]{driscoll1998}
+Driscoll, J.~C. and Kraay, A.~C. (1998).
+\newblock Consistent covariance matrix estimation with spatially dependent
+  panel data.
+\newblock {\em Review of Economics and Statistics}, 80(4):549--560.
+
+\bibitem[Edgar and Stuart-Smith, 2014]{edgar2014}
+Edgar, G.~J. and Stuart-Smith, R.~D. (2014).
+\newblock Systematic global assessment of reef fish communities by the {Reef
+  Life Survey} program.
+\newblock {\em Scientific Data}, 1:140007.
+
+\bibitem[{FAO}, 2025a]{fao_employment}
+{FAO} (2025a).
+\newblock Employment in fisheries and aquaculture.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[{FAO}, 2025b]{fao_fbs}
+{FAO} (2025b).
+\newblock {FAOSTAT}: Food balance sheets and consumer price indices.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[{FAO}, 2026]{fao_fishstat}
+{FAO} (2026).
+\newblock {FishStat}: Global capture production and global fish trade, release
+  2026.1.0.
+\newblock Food and Agriculture Organization of the United Nations, Rome.
+
+\bibitem[Free et~al., 2019]{free2019}
+Free, C.~M., Thorson, J.~T., Pinsky, M.~L., Oken, K.~L., Wiedenmann, J., and
+  Jensen, O.~P. (2019).
+\newblock Impacts of historical warming on marine fisheries production.
+\newblock {\em Science}, 363(6430):979--983.
+
+\bibitem[Fr{\"o}licher et~al., 2018]{frolicher2018}
+Fr{\"o}licher, T.~L., Fischer, E.~M., and Gruber, N. (2018).
+\newblock Marine heatwaves under global warming.
+\newblock {\em Nature}, 560:360--364.
+
+\bibitem[Golden et~al., 2016]{golden2016}
+Golden, C.~D., Allison, E.~H., Cheung, W. W.~L., Dey, M.~M., Halpern, B.~S.,
+  McCauley, D.~J., Smith, M., Vaitla, B., Zeller, D., and Myers, S.~S. (2016).
+\newblock Nutrition: Fall in fish catch threatens human health.
+\newblock {\em Nature}, 534:317--320.
+
+\bibitem[Goldsmith-Pinkham et~al., 2020]{goldsmith2020}
+Goldsmith-Pinkham, P., Sorkin, I., and Swift, H. (2020).
+\newblock Bartik instruments: What, when, why, and how.
+\newblock {\em American Economic Review}, 110(8):2586--2624.
+
+\bibitem[Hersbach et~al., 2020]{hersbach2020}
+Hersbach, H. et~al. (2020).
+\newblock The {ERA5} global reanalysis.
+\newblock {\em Quarterly Journal of the Royal Meteorological Society},
+  146(730):1999--2049.
+
+\bibitem[Hobday et~al., 2016]{hobday2016}
+Hobday, A.~J., Alexander, L.~V., Perkins, S.~E., Smale, D.~A., Straub, S.~C.,
+  Oliver, E. C.~J., Benthuysen, J.~A., Burrows, M.~T., Donat, M.~G., Feng, M.,
+  Holbrook, N.~J., Moore, P.~J., Scannell, H.~A., Sen~Gupta, A., and Wernberg,
+  T. (2016).
+\newblock A hierarchical approach to defining marine heatwaves.
+\newblock {\em Progress in Oceanography}, 141:227--238.
+
+\bibitem[Hsiang, 2010]{hsiang2010}
+Hsiang, S.~M. (2010).
+\newblock Temperatures and cyclones strongly associated with economic
+  production in the {Caribbean} and {Central America}.
+\newblock {\em Proceedings of the National Academy of Sciences},
+  107(35):15367--15372.
+
+\bibitem[Hsiang et~al., 2011]{hsiang2011}
+Hsiang, S.~M., Meng, K.~C., and Cane, M.~A. (2011).
+\newblock Civil conflicts are associated with the global climate.
+\newblock {\em Nature}, 476:438--441.
+
+\bibitem[Huang et~al., 2021]{huang2021}
+Huang, B., Liu, C., Banzon, V., Freeman, E., Graham, G., Hankins, B., Smith,
+  T., and Zhang, H.-M. (2021).
+\newblock Improvements of the daily optimum interpolation sea surface
+  temperature ({DOISST}) version 2.1.
+\newblock {\em Journal of Climate}, 34(8):2923--2939.
+
+\bibitem[Hughes et~al., 2018]{hughes2018}
+Hughes, T.~P. et~al. (2018).
+\newblock Spatial and temporal patterns of mass bleaching of corals in the
+  {Anthropocene}.
+\newblock {\em Science}, 359(6371):80--83.
+
+\bibitem[{IPCC}, 2021]{ipcc2021}
+{IPCC} (2021).
+\newblock {\em Climate Change 2021: The Physical Science Basis. Contribution of
+  Working Group I to the Sixth Assessment Report of the Intergovernmental Panel
+  on Climate Change}.
+\newblock Cambridge University Press, Cambridge.
+
+\bibitem[Kaufmann et~al., 2011]{kaufmann2011}
+Kaufmann, D., Kraay, A., and Mastruzzi, M. (2011).
+\newblock The worldwide governance indicators: Methodology and analytical
+  issues.
+\newblock {\em Hague Journal on the Rule of Law}, 3(2):220--246.
+
+\bibitem[Knapp et~al., 2010]{knapp2010}
+Knapp, K.~R., Kruk, M.~C., Levinson, D.~H., Diamond, H.~J., and Neumann, C.~J.
+  (2010).
+\newblock The international best track archive for climate stewardship
+  ({IBTrACS}).
+\newblock {\em Bulletin of the American Meteorological Society},
+  91(3):363--376.
+
+\bibitem[McPhaden et~al., 2006]{mcphaden2006}
+McPhaden, M.~J., Zebiak, S.~E., and Glantz, M.~H. (2006).
+\newblock {ENSO} as an integrating concept in earth science.
+\newblock {\em Science}, 314(5806):1740--1745.
+
+\bibitem[{National Oceanic and Atmospheric Administration}, 2019]{noaa_coral}
+{National Oceanic and Atmospheric Administration} (2019).
+\newblock Coral reef ecosystems.
+\newblock NOAA Education Resource Collection.
+
+\bibitem[{NOAA Physical Sciences Laboratory}, 2026]{noaa_psl}
+{NOAA Physical Sciences Laboratory} (2026).
+\newblock Ni\~no 3.4 {SST} index, monthly.
+\newblock NOAA Physical Sciences Laboratory, Boulder, Colorado.
+
+\bibitem[Oliver et~al., 2018]{oliver2018}
+Oliver, E. C.~J. et~al. (2018).
+\newblock Longer and more frequent marine heatwaves over the past century.
+\newblock {\em Nature Communications}, 9:1324.
+
+\bibitem[Pauly and Zeller, 2016]{pauly2016}
+Pauly, D. and Zeller, D. (2016).
+\newblock Catch reconstructions reveal that global marine fisheries catches are
+  higher than reported and declining.
+\newblock {\em Nature Communications}, 7:10244.
+
+\bibitem[Saji et~al., 1999]{saji1999}
+Saji, N.~H., Goswami, B.~N., Vinayachandran, P.~N., and Yamagata, T. (1999).
+\newblock A dipole mode in the tropical {Indian Ocean}.
+\newblock {\em Nature}, 401:360--363.
+
+\bibitem[Sathyendranath et~al., 2019]{sathyendranath2019}
+Sathyendranath, S. et~al. (2019).
+\newblock An ocean-colour time series for use in climate studies: The
+  experience of the {Ocean-Colour Climate Change Initiative (OC-CCI)}.
+\newblock {\em Sensors}, 19(19):4285.
+
+\bibitem[Smith et~al., 2021]{smith2021}
+Smith, K.~E., Burrows, M.~T., Hobday, A.~J., Sen~Gupta, A., Moore, P.~J.,
+  Thomsen, M., Wernberg, T., and Smale, D.~A. (2021).
+\newblock Socioeconomic impacts of marine heatwaves: Global issues and
+  opportunities.
+\newblock {\em Science}, 374(6566):eabj3593.
+
+\bibitem[Teh et~al., 2013]{teh2013}
+Teh, L. S.~L., Teh, L. C.~L., and Sumaila, U.~R. (2013).
+\newblock A global estimate of the number of coral reef fishers.
+\newblock {\em PLoS ONE}, 8(6):e65397.
+
+\bibitem[van Woesik and Kratochwil, 2022]{vanwoesik2022}
+van Woesik, R. and Kratochwil, C. (2022).
+\newblock A global coral-bleaching database, 1980--2020.
+\newblock {\em Scientific Data}, 9:20.
+
+\bibitem[{World Bank}, 2025]{worldbank_wdi}
+{World Bank} (2025).
+\newblock World development indicators.
+\newblock The World Bank, Washington, DC.
+
+\end{thebibliography}
 
 \end{document}

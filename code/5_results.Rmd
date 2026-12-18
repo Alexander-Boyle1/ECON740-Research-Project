@@ -1,0 +1,318 @@
+---
+title: "Results: tables, figures and estimates in the paper"
+output: html_document
+---
+
+```{r Setup}
+
+source("setup.R")
+tab_dir <- "../paper/tables"
+fig_dir <- "../figures"
+dir.create(tab_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(fig_dir, showWarnings = FALSE)
+
+BLUE <- "#257de0"; GREEN <- "#00b894"; VIOLET <- "#c43fd6"; GREY <- "#666666"
+theme_fig <- theme_minimal(base_size = 15) +
+  theme(panel.grid.minor = element_blank(), legend.position = "top", legend.title = element_blank())
+save_fig <- function(p, f, w = 7.5, h = 4.6) ggsave(file.path(fig_dir, f), p, width = w, height = h, dpi = 200, bg = "white")
+
+```
+
+```{r Heatwaves over time (Figure 1)}
+
+d0 <- w[year >= 1983]
+cat(sprintf("Average heatwave days: %.1f in 1983-1992, %.1f in 2014-2023\n",
+            mean(d0[year <= 1992, mhw_days]), mean(d0[year >= 2014, mhw_days])))
+tr <- w[, .(slope = 10 * coef(lm(mhw_days ~ year))[2]), by = Country]
+cat(sprintf("Trend rises in %d of %d countries; range %.0f to %.0f days per decade\n",
+            sum(tr$slope > 0), nrow(tr), min(tr$slope), max(tr$slope)))
+
+a <- w[, .(m = mean(mhw_days), lo = quantile(mhw_days, .25), hi = quantile(mhw_days, .75)), by = year]
+p <- ggplot(a, aes(year, m)) +
+  geom_ribbon(aes(ymin = lo, ymax = hi), fill = BLUE, alpha = 0.15) +
+  geom_line(colour = BLUE, linewidth = 0.8) +
+  geom_point(data = a[year %in% c(1998, 2010, 2016, 2023)], colour = BLUE, size = 2.4) +
+  geom_text(data = a[year %in% c(1998, 2010, 2016, 2023)], aes(label = year), vjust = -1, colour = GREY, size = 4) +
+  labs(x = NULL, y = "Heatwave days per year") + theme_fig
+save_fig(p, "fig1_heatwave_days.png")
+
+```
+
+```{r Sample map (Figure 2)}
+
+pts <- rd("coords_tropical_nearcoast.csv")
+kept <- intersect(usable("total_ex_tuna"), unique(w$Country))
+pts[, status := ifelse(Country %in% kept, "In the sample", "Dropped (catch series unusable)")]
+cat(length(kept), "countries kept;", uniqueN(pts$Country) - length(kept), "dropped\n")
+
+# FAO names that differ from the map's names
+rename <- c("Brunei Darussalam" = "Brunei", "Cabo Verde" = "Cape Verde", "Congo" = "Republic of Congo",
+  "Iran (Islamic Republic of)" = "Iran", "Micronesia (Federated States of)" = "Micronesia",
+  "Taiwan Province of China" = "Taiwan", "United Republic of Tanzania" = "Tanzania",
+  "Venezuela (Bolivarian Republic of)" = "Venezuela", "Viet Nam" = "Vietnam", "Trinidad and Tobago" = "Trinidad",
+  "Antigua and Barbuda" = "Antigua", "Saint Kitts and Nevis" = "Saint Kitts",
+  "Saint Vincent and the Grenadines" = "Saint Vincent", "United States Virgin Islands" = "Virgin Islands",
+  "British Virgin Islands" = "Virgin Islands", "Saint Martin (French part)" = "Saint Martin",
+  "Sint Maarten (Dutch part)" = "Sint Maarten", "Bonaire, Sint Eustatius and Saba" = "Bonaire")
+cs <- unique(pts[, .(Country, status)])[, region := ifelse(Country %in% names(rename), rename[Country], Country)]
+cs[grepl("Ivoire", Country), region := "Ivory Coast"]
+cs[grepl("Cura", Country), region := "Curacao"]
+cs[grepl("Barth", Country), region := "Saint Barthelemy"]
+
+# Center the map on the Pacific: shift everything west of 26W to the right
+cut <- -26
+world <- map_data("world") %>%
+  left_join(cs[, .(region, status)], by = "region", relationship = "many-to-many") %>%
+  mutate(status = ifelse(is.na(status), "Outside the sample", status)) %>%
+  group_by(group) %>% filter(!(min(long) < cut & max(long) >= cut)) %>%
+  mutate(long = long + 360 * (max(long) < cut)) %>% ungroup()
+pts[longitude < cut, longitude := longitude + 360]
+
+fill <- c("In the sample" = "#a9cdf5", "Dropped (catch series unusable)" = "#e9b3f0", "Outside the sample" = "#e6e6e6")
+p <- ggplot() +
+  geom_polygon(data = world, aes(long, lat, group = group, fill = status), colour = "white", linewidth = 0.1) +
+  geom_point(data = pts[status != "In the sample"], aes(longitude, latitude), colour = VIOLET, size = 0.3) +
+  geom_point(data = pts[status == "In the sample"], aes(longitude, latitude), colour = BLUE, size = 0.05, alpha = 0.5) +
+  geom_hline(yintercept = c(-30, 30), linetype = "dashed", colour = GREY, linewidth = 0.3) +
+  scale_fill_manual(values = fill, breaks = names(fill)[1:2], name = NULL) +
+  coord_quickmap(xlim = c(cut, cut + 360), ylim = c(-48, 45), expand = FALSE) +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom", panel.grid = element_blank(), axis.text = element_blank())
+save_fig(p, "fig2_sample_map.png", w = 9, h = 3.6)
+
+```
+
+```{r Summary statistics (Table 1)}
+
+nino <- unique(d0[, .(year, nino_djf)])
+rows <- c(
+  sprintf("Heatwave days per year & %.1f & %.1f & %.0f & %.0f & %d \\\\", mean(d0$mhw_days), sd(d0$mhw_days), min(d0$mhw_days), max(d0$mhw_days), nrow(d0)),
+  sprintf("\\quad 1983--1992 average & %.1f & %.1f & & & \\\\", mean(d0[year <= 1992, mhw_days]), sd(d0[year <= 1992, mhw_days])),
+  sprintf("\\quad 2014--2023 average & %.1f & %.1f & & & \\\\", mean(d0[year >= 2014, mhw_days]), sd(d0[year >= 2014, mhw_days])),
+  sprintf("Ni\\~no 3.4, Dec--Feb ($^\\circ$C) & %.2f & %.2f & %.2f & %.2f & %d \\\\", mean(nino$nino_djf), sd(nino$nino_djf), min(nino$nino_djf), max(nino$nino_djf), nrow(nino)),
+  sprintf("Predicted heatwave days (instrument $\\times 30$) & %.1f & %.1f & %.0f & %.0f & %d \\\\", mean(d0$Z * 30), sd(d0$Z * 30), min(d0$Z * 30), max(d0$Z * 30), nrow(d0)))
+names_tex <- c(nearshore = "Coastal fish \\& shellfish", nearshore_finfish = "Coastal fish", nearshore_shellfish = "Coastal shellfish",
+               total_ex_tuna = "All sea catch, no tuna", total_marine = "All sea catch")
+for (o in names(OUTCOMES)) {
+  x <- panel(o)$catch / 1000
+  rows <- c(rows, sprintf("%s (1,000 t) & %.1f & %.1f & %.2f & %.0f & %d \\\\", names_tex[o], mean(x), sd(x), min(x), max(x), length(x)))
+}
+writeLines(rows, file.path(tab_dir, "t1_summary_body.tex"))
+
+```
+
+```{r Simple regression and country trends}
+
+# Coastal catch on heat: raw heat, heat against each point's own trend, and country-specific trends
+d <- panel("nearshore")[!is.na(hdl)][, t := year - 2000]
+cat("Heat last year, raw:              ", est(feols(y ~ h + hl | Country + region^year, d, cluster = ~Country), "hl"), "\n")
+cat("Heat last year, against own trend:", est(feols(y ~ hd + hdl | Country + region^year, d, cluster = ~Country), "hdl"), "\n")
+cat("Heat last year, country trends:   ", est(feols(y ~ h + hl | Country[t] + region^year, d, cluster = ~Country), "hl"), "\n")
+
+```
+
+```{r Main estimates (Table 2, Figure 3)}
+
+res <- list()
+for (o in names(OUTCOMES)) {
+  d <- panel(o)
+  res[[o]] <- list(d = d,
+    ols = feols(y ~ h + hl | Country + year, d, cluster = ~Country),
+    iv = iv(d),
+    ar = wald(feols(y ~ Z + Zl | Country + year, d, cluster = ~Country), keep = "^Z", print = FALSE)$p)
+}
+
+cell <- function(f, v) sprintf("$%.1f%s$", 100 * coeftable(f)[v, 1], c("^{***}", "^{**}", "^{*}", "")[findInterval(coeftable(f)[v, 4], c(-1, .01, .05, .1, 2))])
+secell <- function(f, v) sprintf("(%.1f)", 100 * coeftable(f)[v, 2])
+row <- function(lbl, f) paste(lbl, paste(sapply(names(OUTCOMES), f), collapse = " & "), "\\\\")
+body <- c(
+  "\\multicolumn{6}{@{}l}{\\textit{Panel A. Ordinary panel regression (OLS)}} \\\\",
+  row("Heatwave days, this year &", function(o) cell(res[[o]]$ols, "h")), row("&", function(o) secell(res[[o]]$ols, "h")),
+  row("Heatwave days, last year &", function(o) cell(res[[o]]$ols, "hl")), row("&", function(o) secell(res[[o]]$ols, "hl")),
+  "\\midrule", "\\multicolumn{6}{@{}l}{\\textit{Panel B. El Ni\\~no shift-share instrument (2SLS)}} \\\\",
+  row("Heatwave days, this year &", function(o) cell(res[[o]]$iv, "fit_h")), row("&", function(o) secell(res[[o]]$iv, "fit_h")),
+  row("Heatwave days, last year &", function(o) cell(res[[o]]$iv, "fit_hl")), row("&", function(o) secell(res[[o]]$iv, "fit_hl")),
+  row("First-stage $F$ &", function(o) sprintf("%.0f", fstat(res[[o]]$iv))),
+  row("Anderson--Rubin $p$ &", function(o) sprintf("%.3f", res[[o]]$ar)),
+  "\\midrule",
+  row("Countries &", function(o) as.character(uniqueN(res[[o]]$d$Country))),
+  row("Observations &", function(o) format(nobs(res[[o]]$iv), big.mark = ",")))
+writeLines(body, file.path(tab_dir, "t2_main_body.tex"))
+print(body)
+
+# First stage, in the main sample and in years not used to estimate exposure
+for (yrs in list(1983:2023, 2001:2023)) {
+  ct <- coeftable(feols(h ~ Z | Country + year, w[year %in% yrs], cluster = ~Country))["Z", ]
+  cat(sprintf("First stage, %d-%d: %.2f (%.2f)\n", min(yrs), max(yrs), ct[1], ct[2]))
+}
+cat("Predicted extra heatwave days in 2016:\n")
+print(w[year == 2016 & Country %in% c("Ecuador", "Peru", "Sri Lanka", "Maldives", "Fiji"), .(Country, days = round(30 * Z))])
+
+# Figure 3: 2SLS estimates with 95% confidence intervals
+fig <- rbindlist(lapply(names(OUTCOMES), function(o) {
+  ct <- coeftable(res[[o]]$iv)["fit_h", ]
+  data.table(label = OUTCOMES[o], est = ct[1], se = ct[2], p = ct[4])
+}))
+fig[, label := factor(label, levels = rev(OUTCOMES))]
+p <- ggplot(fig, aes(est * 100, label)) +
+  geom_vline(xintercept = 0, colour = GREY, linewidth = 0.5) +
+  geom_errorbarh(aes(xmin = (est - 1.96 * se) * 100, xmax = (est + 1.96 * se) * 100), colour = BLUE, height = 0, linewidth = 1.2) +
+  geom_point(colour = BLUE, size = 3.6) +
+  geom_text(aes(label = sprintf("%.1f%%  (SE %.1f)%s", est * 100, se * 100, stars(p))), nudge_y = 0.32, size = 4.6) +
+  labs(x = "% change in catch per 30 extra heatwave days", y = NULL) + theme_fig
+save_fig(p, "fig3_main_estimates.png")
+
+```
+
+```{r Food security and trade (Table 4)}
+
+fb <- fread(file.path(fin, "fish_supply_panel_global.csv"))
+diet <- fread(file.path(fin, "food_total_panel.csv"))
+prices <- fread(file.path(fin, "food_prices_panel.csv"))
+tr <- fread(file.path(fin, "trade_panel_global.csv"))[, E_price := E_usd1000_food / E_t_food]
+FOOD <- list(
+  list("aquatic_prod_kt", "Fish production", fb), list("aquatic_exp_kt", "Fish exports", fb),
+  list("aquatic_imp_kt", "Fish imports", fb), list("aquatic_kgcap", "Fish supply per person", fb),
+  list("fish_protein", "Fish protein per person", diet), list("total_protein", "Total protein per person", diet),
+  list("total_kcal", "Calories per person", diet), list("food_rel_price", "Food prices relative to all prices", prices),
+  list("E_t_food", "Export volume", tr), list("E_usd1000_food", "Export value (USD)", tr),
+  list("E_price", "Export price (USD per metric ton)", tr), list("I_usd1000_food", "Import value (USD)", tr))
+food <- rbindlist(lapply(FOOD, function(x) {
+  v <- x[[1]]; src <- x[[3]]
+  dd <- merge(w, src[, intersect(c("Country", "year", "fbs_method", v), names(src)), with = FALSE], by = c("Country", "year"))
+  dd <- dd[year >= 1983 & !is.na(hl) & !is.na(Zl) & is.finite(get(v)) & get(v) > 0][, y := log(get(v))]
+  fe <- if ("fbs_method" %in% names(dd)) "Country^fbs_method + year" else "Country + year"   # FAO changed method in 2010
+  f <- iv(dd, fe = fe)
+  data.table(outcome = x[[2]], this_year = est(f, "fit_h"), last_year = est(f, "fit_hl"), countries = uniqueN(dd$Country), F = fstat(f))
+}))
+print(food)
+
+```
+
+```{r Coral bleaching (Table 5)}
+
+bl <- rd("bleaching_site_year.csv")
+pt_heat <- rd("mhw_point_year_global.csv")[order(pt, year)][, `:=`(h = mhw_days / 30, hl = shift(mhw_days) / 30), by = pt]
+bl <- merge(bl, pt_heat[, .(pt, year, h, hl)], by = c("pt", "year")) %>% merge(rd("country_region_global.csv"), by = "Country")
+f <- feols(pct ~ h + hl | Country + region^year, bl, cluster = ~Country)
+cat(sprintf("Coral bleached (pp per 30 days): same year %s, last year %s | %d site-years, %d sites, %d countries\n",
+            est(f, "h", 1), est(f, "hl", 1), nobs(f), uniqueN(bl$site), uniqueN(bl$Country)))
+
+```
+
+```{r Reef fish (Table 5, Figure 4)}
+
+u <- rd("reef_fish_unit_year.csv")
+heat <- rbind(rd("mhw_point_year_global.csv")[, .(pt, year, mhw_days)], rd("mhw_reef_extra_cells.csv"))
+heat <- heat[order(pt, year)][, `:=`(h = mhw_days / 30, hl = shift(mhw_days) / 30, hl2 = shift(mhw_days, 2) / 30), by = pt]
+d <- merge(u, heat, by = c("pt", "year"))[!is.na(hl2)]
+cat(sprintf("%d site-years at %d sites, %d-%d\n", nrow(d), uniqueN(d$unit), min(d$year), max(d$year)))
+
+GROUPS <- c(fished = "Targeted species", herbivore = "Herbivores", nontarget = "Small non-target fish")
+reef <- rbindlist(lapply(names(GROUPS), function(g) {
+  f <- feols(as.formula(paste0("log1p(", g, ") ~ h + hl + hl2 | unit + area_fe^year")), d, cluster = ~pt)
+  ct <- coeftable(f)
+  data.table(group = GROUPS[g], timing = c("Same year", "1 year later", "2 years later"),
+             est = ct[c("h", "hl", "hl2"), 1], se = ct[c("h", "hl", "hl2"), 2], p = ct[c("h", "hl", "hl2"), 4])
+}))
+print(reef[, .(group, timing, result = sprintf("%.1f (%.1f)%s", 100 * est, 100 * se, stars(p)))])
+
+# The El Nino instrument at the site level is too weak to use
+nino <- rd("nino34_annual.csv")
+s <- merge(heat, nino, by = "year")[year <= 2000, .(b1 = coef(lm(mhw_days ~ nino_djf + nino_cal))[2],
+                                                     b2 = coef(lm(mhw_days ~ nino_djf + nino_cal))[3]), by = pt]
+dz <- merge(merge(d, nino, by = "year"), s, by = "pt")[, Z := (b1 * nino_djf + b2 * nino_cal) / 30]
+cat("Site-level first-stage F:", round(fitstat(feols(h ~ Z | unit + year, dz, cluster = ~pt), "wald")[[1]]$stat, 1), "\n")
+
+reef[, timing := factor(timing, levels = c("Same year", "1 year later", "2 years later"))]
+p <- ggplot(reef, aes(timing, est * 100, colour = group, group = group)) +
+  geom_hline(yintercept = 0, colour = GREY, linewidth = 0.4) +
+  geom_errorbar(aes(ymin = (est - 1.96 * se) * 100, ymax = (est + 1.96 * se) * 100), width = 0, linewidth = 0.7, position = position_dodge(width = 0.5)) +
+  geom_point(size = 2.6, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = c(BLUE, GREEN, VIOLET)) +
+  labs(x = NULL, y = "% change in fish density") + theme_fig
+save_fig(p, "fig4_reef_fish.png")
+
+```
+
+```{r Timing (Table 6)}
+
+# Panel A: extra heatwave days by month around strong El Ninos
+print(rd("elnino_heat_by_month.csv"))
+
+# Panel B: heat in windows before each dated survey
+s <- rd("reef_survey_heat_windows.csv")
+for (v in c("hw_0_12", "hw_12_24", "hw_24_36", "hw_next_12")) s[[v]] <- s[[v]] / 30
+s <- s[!is.na(hw_24_36)]
+cat(sprintf("%d dated surveys at %d sites\n", nrow(s), uniqueN(s$unit)))
+timing <- rbindlist(lapply(names(GROUPS), function(g) {
+  a <- feols(as.formula(paste0("log1p(", g, ") ~ hw_0_12 + hw_12_24 + hw_24_36 | unit + area_fe^year")), s, cluster = ~pt)
+  b <- feols(as.formula(paste0("log1p(", g, ") ~ hw_next_12 + hw_0_12 + hw_12_24 | unit + area_fe^year")), s, cluster = ~pt)
+  data.table(group = GROUPS[g], last_12 = est(a, "hw_0_12"), m12_24 = est(a, "hw_12_24"), m24_36 = est(a, "hw_24_36"), next_12 = est(b, "hw_next_12"))
+}))
+print(timing)
+
+```
+
+```{r Long run (Figure 5)}
+
+# Change in average catch and heatwave days, 1995-2004 to 2014-2023, within ocean regions
+long_diff <- function(dd, v) {
+  dd[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year <= 2004, "e", "l")][
+    , .(x = mean(get(v)), m = mean(mhw_days), n = .N), by = .(Country, region, lat, lon, p)][n >= 7] %>%
+    pivot_wider(names_from = p, values_from = c(x, m, n)) %>%
+    filter(!is.na(x_e), !is.na(x_l)) %>%
+    mutate(dy = x_l - x_e, dm = (m_l - m_e) / 30) %>% as.data.table()
+}
+ld <- long_diff(panel("nearshore"), "y")
+f <- feols(dy ~ dm | region, ld, vcov = "hetero")
+cat(sprintf("Coastal catch: %s log points x 100, %d countries\n", est(f, "dm"), nrow(ld)))
+
+# Controls for changes in income, population, governance and tourism
+wb <- rd("wb_panel.csv")
+pop <- merge(rd("wb_population.csv"), unique(wb[, .(iso3, Country)]), by = "iso3")[, .(Country, year, pop)]
+cv <- wb[, .(Country, year, gdppc, tour_arrivals)] %>%
+  merge(pop, by = c("Country", "year"), all = TRUE) %>% merge(rd("gov_eff.csv"), by = c("Country", "year"), all = TRUE) %>%
+  mutate(lgdp = log(gdppc), lpop = log(pop), ltour = log1p(tour_arrivals / pop * 100)) %>% as.data.table()
+cv <- cv[year %in% c(1995:2004, 2014:2023)][, p := fifelse(year <= 2004, "e", "l")][
+  , lapply(.SD, mean, na.rm = TRUE), by = .(Country, p), .SDcols = c("lgdp", "lpop", "ltour", "gov_eff")]
+cv <- dcast(cv, Country ~ p, value.var = c("lgdp", "lpop", "ltour", "gov_eff"))
+cv[, `:=`(d_gdp = lgdp_l - lgdp_e, d_pop = lpop_l - lpop_e, d_tour = ltour_l - ltour_e, d_gov = gov_eff_l - gov_eff_e)]
+core <- merge(ld, cv, by = "Country")[is.finite(d_gdp) & is.finite(d_pop) & is.finite(d_gov) & is.finite(d_tour)]
+for (ctrl in c("", "+ d_gdp", "+ d_pop", "+ d_gov", "+ d_tour", "+ d_gdp + d_pop + d_gov + d_tour",
+                "+ d_gdp + d_pop + d_gov + d_tour + lgdp_e + lpop_e + gov_eff_e + ltour_e"))
+  cat(sprintf("Controls %-34s %s, %d countries\n", ifelse(ctrl == "", "none", ctrl),
+              est(feols(as.formula(paste("dy ~ dm", ctrl, "| region")), core, vcov = "hetero"), "dm"), nrow(core)))
+
+# Placebo: does the earlier change in catch (1985-1994 to 1995-2004) predict later warming?
+pre <- panel("nearshore")[year %in% 1985:1994, .(x_a = mean(y), n_a = .N), by = Country][n_a >= 7]
+pre <- merge(ld, pre, by = "Country")[, pre := x_e - x_a]
+cat("Earlier catch change on later warming:", est(feols(pre ~ dm | region, pre, vcov = "hetero"), "dm"), "\n")
+
+# Was the coastal loss offset by other species or by more catch per fisher?
+keep <- intersect(usable("total_ex_tuna"), usable("nearshore"))
+cc <- merge(lc("total_ex_tuna")[, .(Country, year, tot = catch)], lc("nearshore")[, .(Country, year, coast = catch)],
+            by = c("Country", "year"))[Country %in% keep][, other := tot - coast]
+fishers <- rd("fishers_panel.csv")[marine > 0, .(Country, year, fishers = marine)]
+cc <- merge(cc, fishers, by = c("Country", "year"), all.x = TRUE)[, cpf := coast / fishers]
+cc <- merge(cc, w[, .(Country, year, mhw_days, region, lat, lon)], by = c("Country", "year"))
+fi <- merge(fishers, w[, .(Country, year, mhw_days, region, lat, lon)], by = c("Country", "year"))
+for (x in list(list("Non-coastal catch, no tuna", cc[other > 0], "other"), list("All sea catch, no tuna", cc, "tot"),
+               list("Marine fishers", fi, "fishers"), list("Coastal catch per fisher", cc[cpf > 0], "cpf"))) {
+  l <- long_diff(x[[2]], x[[3]])[, dy := log(x_l) - log(x_e)]
+  cat(sprintf("%-28s %s, %d countries\n", x[[1]], est(feols(dy ~ dm | region, l, vcov = "hetero"), "dm"), nrow(l)))
+}
+
+# Figure 5: binned scatter, both axes relative to the ocean-region average
+ld[, `:=`(rx = 30 * (dm - mean(dm)), ry = dy - mean(dy)), by = region]
+ld[, bin := cut(rx, quantile(rx, seq(0, 1, length.out = 11)), include.lowest = TRUE)]
+b <- ld[, .(x = mean(rx), y = mean(ry)), by = bin]
+p <- ggplot(ld, aes(rx, ry * 100)) +
+  geom_hline(yintercept = 0, colour = GREY, linewidth = 0.4) +
+  geom_point(colour = BLUE, alpha = 0.25, size = 1.8) +
+  geom_smooth(method = "lm", se = FALSE, colour = GREEN, linewidth = 0.9, formula = y ~ x) +
+  geom_point(data = b, aes(x, y * 100), colour = BLUE, size = 3) +
+  labs(x = "Change in heatwave days per year (relative to region average)", y = "Change in catch (log points x 100)") + theme_fig
+save_fig(p, "fig5_long_run.png")
+
+```
