@@ -116,12 +116,14 @@
 
 % =============================================================================
 \begin{frame}{Why it matters}
-  \vspace{0.6em}
-  \centering
-  \card{soft}{accent}{3.6cm}{{\large\bfseries Coral reefs}\\[0.5em]\small Heat \textbf{bleaches} coral. Reefs shelter young fish.}\hfill
-  \card{softgreen}{reef}{3.6cm}{{\large\bfseries Fish}\\[0.5em]\small Heat can kill fish, push them away and cut their food.}\hfill
-  \card{softvice}{vice}{3.6cm}{{\large\bfseries People}\\[0.5em]\small Hundreds of millions in the tropics rely on fish for \textbf{food and income}.}
   \vspace{1.4em}
+  \centering
+  \begin{tikzpicture}
+    \node[box=accent, text width=3.9cm, minimum height=3.3cm, inner sep=8pt, font=\small] at (0,0)   {{\large\bfseries Coral reefs}\\[0.6em]Heat \textbf{bleaches} coral.\\Reefs shelter\\young fish.};
+    \node[box=reef, text width=3.9cm, minimum height=3.3cm, inner sep=8pt, font=\small]   at (4.8,0) {{\large\bfseries Fish}\\[0.6em]Heat can kill fish, push them away and cut their food.};
+    \node[box=vice, text width=3.9cm, minimum height=3.3cm, inner sep=8pt, font=\small]   at (9.6,0) {{\large\bfseries People}\\[0.6em]Hundreds of millions\\rely on fish for\\\textbf{food and income}.};
+  \end{tikzpicture}
+  \vspace{0.2em}
   \takeaway{\small Most evidence comes from \textbf{computer models} or \textbf{single events}, not from what fishers actually catch}
 \end{frame}
 
