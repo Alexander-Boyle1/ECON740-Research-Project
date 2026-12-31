@@ -46,7 +46,7 @@ About 12 minutes. Same flow as the original deck, in plainer words and fewer sli
 
 **12. Robustness.** "The result holds when I measure heat against each place's own trend, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
 
-**13. Limitations.** "Heat and nutrient loss arrive together off South America; catch isn't the same as fish; many records are estimates; and national data can't show which households lose income."
+**13. Limitations.** "Four things to keep in mind. Off South America, heat and nutrient loss arrive together, so I can't fully separate them. A smaller catch could mean fewer fish, or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Many countries' catch numbers are estimates. And I look at national totals, which can hide losses in jobs, income and food for fishing communities, even when the country as a whole is fine."
 
 **14. Conclusion.** Read the bullets and the box.
 
