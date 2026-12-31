@@ -1,24 +1,25 @@
 # Speaker notes: simplified version of the original deck (slides_simple.pdf)
 
-About 12 minutes. Same flow as the original deck, in plainer words and fewer slides.
+About 13 minutes. Same flow as the original deck, in plainer words and fewer slides.
 
 | # | Slide | Time |
 |---|---|---|
 | 1 | Title | 0:20 |
 | 2 | The ocean is getting hotter, fast | 1:00 |
-| 3 | Research questions | 0:30 |
-| 4 | What we already know | 1:00 |
-| 5 | Data | 0:50 |
-| 6 | The problem | 0:50 |
-| 7 | The solution: El Niño | 1:10 |
-| 8 | Is it really the heat? | 1:00 |
-| 9 | Result 1: catch | 0:50 |
-| 10 | Result 2: food | 0:50 |
-| 11 | Result 3: reefs | 0:50 |
-| 12 | Robustness | 1:00 |
-| 13 | Limitations | 0:30 |
-| 14 | Conclusion | 0:30 |
-| 15 | Thank you | |
+| 3 | Why heatwaves can hurt fish | 1:00 |
+| 4 | Research questions | 0:30 |
+| 5 | What we already know | 1:00 |
+| 6 | Data | 0:50 |
+| 7 | The problem | 0:50 |
+| 8 | The solution: El Niño | 1:10 |
+| 9 | Is it really the heat? | 1:00 |
+| 10 | Result 1: catch | 0:50 |
+| 11 | Result 2: food | 0:50 |
+| 12 | Result 3: reefs | 0:50 |
+| 13 | Robustness | 1:00 |
+| 14 | Limitations | 0:30 |
+| 15 | Conclusion | 0:30 |
+| 16 | Thank you | |
 
 ## What to say
 
@@ -26,29 +27,31 @@ About 12 minutes. Same flow as the original deck, in plainer words and fewer sli
 
 **2. The ocean is getting hotter.** "A marine heatwave is a stretch of at least five days when the sea is unusually hot for that place and time of year. Across 130 tropical countries, heatwave days went from about 9 a year in the 1980s to about 90 in the last decade. The spikes are El Niño years."
 
-**3. Research questions.** "Do heatwaves cause fishers to catch less? Does that leave countries with less food? And are there actually fewer fish on reefs?"
+**3. Why heatwaves can hurt fish.** "Why would heat matter for fish? Four ways. Coral bleaching: hot water makes coral expel the algae that feed it, and many reefs die, and reefs are where young fish shelter. Stress: past their comfort zone, fish grow and breed less, and more of them die. Less food: warm surface water acts like a lid on the nutrients below, so plankton, the base of the food chain, declines. And fish that can swim off head for cooler or deeper water, out of reach. So far the evidence comes from computer models and from single heatwaves, not from real catch across many countries."
 
-**4. What we already know.** "Economists measure the effects of weather by comparing hotter and cooler years; hot years slow growth in poor countries, and El Niño years raise the risk of conflict. Scientists find warming has already cut sustainable catch by about 4 percent, and models predict heatwaves will cut more. Fish matter for nutrition: falling catch could leave hundreds of millions short of key nutrients. What's missing is evidence from real catch across many countries. That's what I add, along with food outcomes and divers' fish counts."
+**4. Research questions.** "Do heatwaves cause fishers to catch less? Does that leave countries with less food? And are there actually fewer fish on reefs?"
 
-**5. Data.** "Satellite sea temperature from NOAA at 17,000 coastal points, El Niño strength, UN catch and food data, weather and ocean conditions, plankton from satellites, and coral bleaching and divers' fish counts. I count heat in months, so results are per extra month of heatwave days."
+**5. What we already know.** "Economists measure the effects of weather by comparing hotter and cooler years; hot years slow growth in poor countries, and El Niño years raise the risk of conflict. Scientists find warming has already cut sustainable catch by about 4 percent. Fish matter for nutrition: falling catch could leave hundreds of millions short of key nutrients. What's missing is evidence from real catch across many countries. That's what I add, along with food outcomes and divers' fish counts."
 
-**6. The problem.** "The simple approach compares each country's hotter and cooler years. But heatwaves rose almost everywhere, and fishing pressure and coastal building may have grown too. So I can't tell which one caused a drop in catch. In fact, once I account for each place's own warming trend, the simple result disappears."
+**6. Data.** "Satellite sea temperature from NOAA at 17,000 coastal points, El Niño strength, UN catch and food data, weather and ocean conditions, plankton from satellites, and coral bleaching and divers' fish counts. I count heat in months, so results are per extra month of heatwave days."
 
-**7. The solution.** "So I let El Niño decide which years are hot. It's set by Pacific winds and currents, not by anyone's fishing, and it heats some coasts much more than others. Using 1982–2000, I measure how much each coast heats up in El Niño years; in 2016 that meant about 77 extra days for Ecuador and almost none for Fiji. Then I compare catch in heavily and lightly heated countries in the same year."
+**7. The problem.** "The simple approach compares each country's hotter and cooler years. But heatwaves rose almost everywhere, and fishing pressure and coastal building may have grown too. So I can't tell which one caused a drop in catch. In fact, once I account for each place's own warming trend, the simple result disappears."
 
-**8. Is it really the heat?** "First, El Niño predicts the heat almost one-for-one: one predicted heatwave day means 0.96 actual days. Second, El Niño also changes rain, storms, waves and nutrients. Accounting for each, the estimate barely moves. But El Niño heat also cuts plankton, so the fairest reading is warmer water with less food in it."
+**8. The solution.** "So I let El Niño decide which years are hot. It's set by Pacific winds and currents, not by anyone's fishing, and it heats some coasts much more than others. Using 1982–2000, I measure how much each coast heats up in El Niño years; in 2016 that meant about 77 extra days for Ecuador and almost none for Fiji. Then I compare catch in heavily and lightly heated countries in the same year."
 
-**9. Result 1.** "One extra month of heatwave days cuts the catch by about 7 percent, almost 9 percent for coastal fish. Tuna is left out because it's caught far offshore."
+**9. Is it really the heat?** "First, El Niño predicts the heat almost one-for-one: one predicted heatwave day means 0.96 actual days. Second, El Niño also changes rain, storms, waves and nutrients. Accounting for each, the estimate barely moves. But El Niño heat also cuts plankton, so the fairest reading is warmer water with less food in it."
 
-**10. Result 2.** "Fish caught at home falls by about 5.5 percent, and exports fall in one data source. But fish eaten per person, protein, calories and food prices don't change. Countries seem to keep fish at home, so the cost falls on fishing communities."
+**10. Result 1.** "One extra month of heatwave days cuts the catch by about 7 percent, almost 9 percent for coastal fish. Tuna is left out because it's caught far offshore."
 
-**11. Result 3.** "Heat bleaches coral the same year. A year later, the fish people catch are about 7 percent scarcer and plant-eating fish about 9 percent. Small fish nobody catches don't change, so this isn't divers counting differently. Within two to three years, counts are back to normal."
+**11. Result 2.** "Fish caught at home falls by about 5.5 percent, and exports fall in one data source. But fish eaten per person, protein, calories and food prices don't change. Countries seem to keep fish at home, so the cost falls on fishing communities."
 
-**12. Robustness.** "The result holds when I measure heat against each place's own trend, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
+**12. Result 3.** "Heat bleaches coral the same year. A year later, the fish people catch are about 7 percent scarcer and plant-eating fish about 9 percent. Small fish nobody catches don't change, so this isn't divers counting differently. Within two to three years, counts are back to normal."
 
-**13. Limitations.** "Four things to keep in mind. Off South America, heat and nutrient loss arrive together, so I can't fully separate them. A smaller catch could mean fewer fish, or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Many countries' catch numbers are estimates. And I look at national totals, which can hide losses in jobs, income and food for fishing communities, even when the country as a whole is fine."
+**13. Robustness.** "The result holds when I measure heat against each place's own trend, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
 
-**14. Conclusion.** Read the bullets and the box.
+**14. Limitations.** "Four things to keep in mind. Off South America, heat and nutrient loss arrive together, so I can't fully separate them. A smaller catch could mean fewer fish, or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Many countries' catch numbers are estimates. And I look at national totals, which can hide losses in jobs, income and food for fishing communities, even when the country as a whole is fine."
+
+**15. Conclusion.** Read the bullets and the box.
 
 ## If someone asks
 

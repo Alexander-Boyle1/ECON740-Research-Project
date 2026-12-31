@@ -87,6 +87,21 @@
 \end{frame}
 
 % =============================================================================
+\newcommand{\src}[1]{\\[0.3em]{\color{muted}\scriptsize #1}}
+\begin{frame}{Why heatwaves can hurt fish}
+  \vspace{-0.3em}
+  \centering
+  \begin{tikzpicture}
+    \node[box=accent, text width=6.4cm, minimum height=2.05cm, inner sep=6pt, font=\footnotesize] at (0,0) {{\small\bfseries Coral bleaching}\\[0.2em]Coral expels the algae that feed it, and many reefs die. Reefs shelter young fish.\src{Hughes et al.\ (2018)}};
+    \node[box=reef, text width=6.4cm, minimum height=2.05cm, inner sep=6pt, font=\footnotesize] at (7.2,0) {{\small\bfseries Stress on fish}\\[0.2em]Too-warm fish grow and breed less, and more of them die.\src{Smith et al.\ (2021)}};
+    \node[box=vice, text width=6.4cm, minimum height=2.05cm, inner sep=6pt, font=\footnotesize] at (0,-2.45) {{\small\bfseries Less food}\\[0.2em]Warm surface water acts like a lid on the nutrients below, so plankton declines.\src{Behrenfeld et al.\ (2006)}};
+    \node[box=accent, text width=6.4cm, minimum height=2.05cm, inner sep=6pt, font=\footnotesize] at (7.2,-2.45) {{\small\bfseries Fish move away}\\[0.2em]Fish swim off to cooler or deeper water, out of reach.\src{Cheung et al.\ (2021)}};
+  \end{tikzpicture}
+  \vspace{0.1em}
+  \takeaway{\small So far: models and single events, \textbf{not real catch across countries}}
+\end{frame}
+
+% =============================================================================
 \begin{frame}{Research questions}
   \vspace{1em}
   \begin{enumerate}\setlength{\itemsep}{1.4em}
@@ -99,14 +114,13 @@
 % =============================================================================
 \newcommand{\paper}[2]{\item \textbf{#1}\\[0.05em]{\footnotesize #2}}
 \begin{frame}{What we already know}
-  \begin{itemize}\setlength{\itemsep}{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
     \paper{Dell, Jones \& Olken (2012)}{Comparing hotter and cooler years: hot years slow \textbf{economic growth} in poor countries}
     \paper{Hsiang, Meng \& Cane (2011)}{\Nino{} years raise the risk of \textbf{civil conflict} in the countries it affects}
     \paper{Free et al.\ (2019)}{Ocean warming has already shrunk sustainable fish catch by about 4\%}
-    \paper{Cheung et al.\ (2021)}{Computer models predict heatwaves will cut fish and catch, most in the tropics}
     \paper{Golden et al.\ (2016)}{Falling catch could leave $\sim$845 million people short of key nutrients}
   \end{itemize}
-  \vspace{-0.4em}
+  \vspace{0.4em}
   \takeaway{\small \textbf{This study:} real catch and food in 130 countries, plus divers' fish counts}
 \end{frame}
 
