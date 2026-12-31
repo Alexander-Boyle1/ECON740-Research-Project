@@ -1,0 +1,408 @@
+% ECON 740 presentation, simplified wording for a mixed audience (same structure as slides.tex)
+% Build:  cd presentation && latexmk -pdf slides_simple.tex      (figures are read from ../figures)
+% What to say on each slide is in SPEAKER_NOTES_simple.md.
+\documentclass[aspectratio=169,12pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{../figures/}}
+
+% ---- look: ocean blue, tropical green, Miami purple ---------------------------
+\definecolor{ink}{HTML}{191919}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{accent}{HTML}{257DE0}   % ocean blue
+\definecolor{reef}{HTML}{00B894}     % tropical green (fills, lines)
+\definecolor{reeftext}{HTML}{00826A} % darker green for text
+\definecolor{vice}{HTML}{C43FD6}     % Miami purple
+\definecolor{soft}{HTML}{E7F1FB}
+\definecolor{softgreen}{HTML}{E3F6F1}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{subtitle}{fg=muted}
+\setbeamercolor{author}{fg=ink}
+\setbeamercolor{institute}{fg=muted}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{alerted text}{fg=reeftext}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{frametitle}{\vspace{0.5em}\insertframetitle\par{\color{reef}\rule{2.2em}{2.5pt}}\vspace{0.2em}}
+\setbeamertemplate{footline}{\hfill{\color{muted}\scriptsize\insertframenumber}\hspace{1.4em}\vspace{0.9em}}
+\setbeamertemplate{title page}{%
+  \vfill
+  {\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+  \vspace{0.4em}{\color{reef}\rule{3em}{3pt}}\par\vspace{0.6em}
+  {\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+  \vspace{2.2em}
+  {\large\insertauthor\par}\vspace{0.2em}
+  {\usebeamercolor[fg]{institute}\insertinstitute\par}
+  \vfill}
+\setlength{\leftmargini}{1.1em}
+\newcommand{\muted}[1]{{\color{muted}#1}}
+\newcommand{\Nino}{El Ni\~no}
+\newcommand{\takeaway}[1]{\begin{center}\colorbox{softgreen}{\parbox{0.86\textwidth}{\centering\vspace{0.4em}#1\vspace{0.4em}}}\end{center}}
+\newcommand{\bignum}[1]{{\fontsize{44}{50}\selectfont\bfseries\color{accent}#1}}
+\newcommand{\grp}[1]{\multicolumn{3}{@{}l}{\color{reeftext}\bfseries #1}\\}
+\newcommand{\se}[1]{{\color{muted}\,(#1)}}
+\newcommand{\stars}{\muted{\scriptsize Standard errors in parentheses, clustered by country. $^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$.}}
+\newcommand{\yes}{{\color{reeftext}$\checkmark$}}
+\tikzset{box/.style={draw=#1, fill=#1!8, very thick, rounded corners=6pt, align=center, inner sep=8pt}}
+
+\title{Marine Heatwaves, Tropical Fisheries\\and Food Security:\\Evidence from \Nino{}}
+\subtitle{130 coastal countries, 1983--2023}
+\author{Alexander Boyle}
+\institute{San Diego State University}
+\date{}
+
+\begin{document}
+
+% =============================================================================
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% =============================================================================
+\begin{frame}{The ocean is getting hotter, fast}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \includegraphics[width=\linewidth]{slide_fig1_heatwave_days_over_time.png}
+      \centering\muted{\footnotesize Heatwave days per year, average of 130 tropical countries}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \begin{itemize}\setlength{\itemsep}{1em}
+        \item \textbf{Marine heatwave:} water unusually hot for that place and time of year, 5+ days in a row
+        \item 1980s: \textbf{$\sim$9 days} a year
+        \item Last decade: \textbf{$\sim$90 days}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Research questions}
+  \vspace{1em}
+  \begin{enumerate}\setlength{\itemsep}{1.4em}
+    \item Do marine heatwaves \textbf{cause} fishers to catch less fish?
+    \item Does that leave countries with \textbf{less food}?
+    \item Are there actually \textbf{fewer fish} on reefs?
+  \end{enumerate}
+\end{frame}
+
+% =============================================================================
+\newcommand{\paper}[2]{\item \textbf{#1}\\[0.05em]{\footnotesize #2}}
+\begin{frame}{What we already know: climate and the economy}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \paper{Deschênes \& Greenstone (2007)}{Compared hotter and cooler years in US counties to measure how weather affects \textbf{farm profits}}
+    \paper{Dell, Jones \& Olken (2012)}{Hot years slow \textbf{economic growth} in poor countries}
+    \paper{Hsiang, Meng \& Cane (2011)}{\Nino{} years raise the risk of \textbf{civil conflict} in the countries it affects}
+  \end{itemize}
+  \vspace{0.6em}
+  \takeaway{\small Same idea here: use year-to-year swings in heat, but in the \textbf{ocean}}
+\end{frame}
+
+\begin{frame}{What we already know: oceans, fish and food}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \paper{Free et al.\ (2019)}{Ocean warming has already shrunk how much fish can be caught sustainably, by about 4\%}
+    \paper{Cheung et al.\ (2021)}{Computer models predict heatwaves will cut fish and catch, most in the tropics}
+    \paper{Smith et al.\ (2021)}{Heatwaves have caused big fishery losses, studied one event at a time}
+    \paper{Golden et al.\ (2016)}{Falling catch could leave $\sim$845 million people short of key nutrients}
+    \paper{Burgess \& Donaldson (2010)}{In colonial India, railroads let food move in, so bad harvests caused fewer famines}
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{What this study adds}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{1.2em}
+    \item \textbf{Real catch, many countries:} an estimate across 130 countries based on what fishers actually caught, not models or one event
+    \item \textbf{Food:} follows the loss from the boat to diets and food prices
+    \item \textbf{Divers' counts:} checks whether there are fewer fish in the water, using counts that do not depend on fishing
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Data}
+  \vspace{-0.4em}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\textwidth}{@{}Xll@{}}
+    \toprule
+    \textbf{What} & \textbf{Source} & \textbf{Coverage} \\
+    \midrule
+    \grp{Heat}
+    Daily sea temperature from satellites & NOAA & 17{,}047 coastal points \\
+    \Nino{} strength & NOAA & 1982--2023 \\[0.3em]
+    \grp{Fish and food}
+    Fish caught, by type of fish & UN FAO & 130 countries \\
+    Fish eaten, protein, calories per person & UN FAO & $\sim$100 countries \\
+    Food prices & UN FAO & $\sim$100 countries \\[0.3em]
+    \grp{Other ocean conditions and reefs}
+    Rain, storms, waves, nutrients & NOAA; ERA5 & 1982--2023 \\
+    Plankton & European Space Agency & 1998--2023 \\
+    Coral bleaching, divers' fish counts & NOAA; Reef Life Survey & 10{,}000 / 2{,}100 sites \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Key terms}
+  \renewcommand{\arraystretch}{1.6}
+  \small
+  \begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
+    \toprule
+    \textbf{Heatwave day} & A day in a run of \textbf{5+ days} when the sea is hotter than 90\% of past days for that place and time of year \\
+    \textbf{Heat} & Heatwave days per year in a country's coastal waters, counted in \textbf{months} (30 days) \\
+    \textbf{Catch} & Fish brought in. \textbf{Coastal} = reef and shore fish and shellfish; \textbf{all sea fish} also adds open-water fish, shrimp and squid (no tuna) \\
+    \textbf{\Nino{}} & A natural warming of the tropical Pacific every 2--7 years \\
+    \textbf{Food security} & Fish eaten, protein and calories per person; food prices \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{The problem: lots of things change at once}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{1.1em}
+    \item Simple approach: compare each country's catch in its \textbf{hotter vs.\ cooler years}
+    \item But heatwaves have risen in almost \textbf{every country}
+    \item Fishing pressure and coastal building may have \textbf{grown at the same time}
+    \item So when catch falls, we can't tell whether \textbf{heat} or \textbf{these other changes} caused it
+  \end{itemize}
+  \vspace{0.4em}
+  \takeaway{\small When I account for each place's own warming trend, the simple result \textbf{disappears}}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{The solution: \Nino{} as a natural experiment}
+  \vspace{0.2em}
+  \begin{center}
+  \resizebox{0.92\textwidth}{!}{%
+  \begin{tikzpicture}[
+      bx/.style={draw=accent, very thick, rounded corners=4pt, fill=soft, minimum width=3.4cm, minimum height=1.3cm, align=center},
+      bad/.style={bx, draw=vice, fill=vice!8},
+      arr/.style={-{Stealth[length=3mm]}, very thick}]
+    \node[bx] (z) at (0,0) {\Nino{}};
+    \node[bx] (h) at (5.6,0) {Coastal\\heat};
+    \node[bx] (c) at (11.2,0) {Fish\\catch};
+    \node[bad] (u) at (8.4,2.7) {Fishing pressure,\\coastal building};
+    \draw[arr, accent] (z) -- node[above=3pt, font=\small, accent, align=center]{\textbf{heats some}\\\textbf{coasts}} (h);
+    \draw[arr, accent] (h) -- node[above=3pt, font=\small]{effect?} (c);
+    \draw[arr, vice, dashed] (u) -- (h);
+    \draw[arr, vice, dashed] (u) -- (c);
+    \draw[arr, reef, dotted] (z.south) to[out=-25, in=-155] node[below=3pt, font=\small, reeftext]{\textbf{no other route} to catch} (c.south);
+  \end{tikzpicture}}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}\muted{\Nino{} is set by Pacific winds and currents, not by anyone's fishing}\end{center}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{How it works}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \begin{enumerate}\setlength{\itemsep}{1em}
+        \item Measure how much each coast heats up in \Nino{} years, using \textbf{1982--2000} only
+        \item Each year, \textbf{predict} each country's heat from that year's \Nino{}
+        \item Compare catch in \textbf{heavily vs.\ lightly heated} countries in the \textbf{same year}
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \centering
+      {\small\bfseries Predicted extra heatwave days, 2016 \Nino{}}\\[0.5em]
+      \begin{tikzpicture}[x=0.042cm, y=0.45cm]
+        \foreach \n/\v/\y in {Ecuador/77/4, Peru/68/3, Sri Lanka/24/2, Brazil/10/1, Fiji/0/0} {
+          \node[anchor=east, font=\small] at (-2,\y) {\n};
+          \fill[accent, rounded corners=1.5pt] (0,\y-0.3) rectangle (\v+0.6,\y+0.3);
+          \node[anchor=west, font=\small] at (\v+2,\y) {\v};
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \takeaway{\small Nature decides who gets the heat, so the comparison is \textbf{fair}}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Check 1: does \Nino{} really predict the heat?}
+  \vspace{0.6em}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \small 1 predicted heatwave day\\[0.2em]
+      $\downarrow$\\[0.2em]
+      \bignum{0.96}\\[0.3em]
+      \small actual heatwave days
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \begin{itemize}\setlength{\itemsep}{1em}
+        \item The prediction is \textbf{almost one-for-one}
+        \item It still works in \textbf{2001--2023}, years not used to build it (0.89)
+        \item A statistically \textbf{very strong} predictor
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Check 2: is it only the heat?}
+  \begin{columns}[c]
+    \begin{column}{0.54\textwidth}
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lr@{}}
+        \multicolumn{2}{@{}l}{\muted{\small Effect on all sea fish catch, accounting for:}} \\
+        \toprule
+        Nothing extra & $-6.8\%$ \\
+        Rain and storms & $-7.1\%$ \\
+        Rough seas & $-7.1\%$ \\
+        Nutrients brought up by wind & $-6.9\%$ \\
+        Plankton \muted{\scriptsize (1999--2023)} & $-11.0\%$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \textbf{The estimate barely moves}\\[1.2em]
+      \small Next year's \Nino{} heat does \textbf{not} predict this year's catch
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \takeaway{\small \alert{\textbf{But:}} \Nino{} heat also cuts plankton, so think of it as \textbf{warmer water with less food}}
+  \centering\muted{\scriptsize Plankton data start in 1998; the same years without the plankton control give $-10.6\%$.}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Result 1: heat cuts the catch}
+  \begin{columns}[c]
+    \begin{column}{0.40\textwidth}
+      \centering
+      \small One extra month of heatwave days\\[0.3em]
+      \bignum{$-$7\%}\\[0.3em]
+      \small fish caught that year
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      \centering
+      {\small\bfseries Change in catch per extra month of heatwave days}\\[0.6em]
+      \begin{tikzpicture}[x=0.3cm, y=0.8cm]
+        \foreach \n/\v/\y in {Coastal fish/8.6/2, Coastal fish and shellfish/7.0/1, All sea fish (no tuna)/6.8/0} {
+          \node[anchor=east, font=\small] at (-0.3,\y) {\n};
+          \fill[accent, rounded corners=1.5pt] (0,\y-0.28) rectangle (\v,\y+0.28);
+          \node[anchor=west, font=\small\bfseries] at (\v+0.3,\y) {$-$\v\%};
+        }
+      \end{tikzpicture}\\[0.6em]
+      \muted{\scriptsize Tuna is left out: it is caught far offshore, often by foreign fleets}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Result 2: food on the table holds steady}
+  \vspace{0.4em}
+  \centering
+  \begin{tikzpicture}
+    \node[box=vice, text width=5.4cm, minimum height=3.2cm] at (0,0) {{\large\bfseries Falls}\\[0.6em]\small Fish caught at home: \textbf{$-$5.5\%}\\[0.3em] Fish exports: \textbf{$-$6.2\%}\\\muted{\scriptsize (one data source only)}};
+    \node[box=reef, text width=5.4cm, minimum height=3.2cm] at (6.6,0) {{\large\bfseries No real change}\\[0.6em]\small Fish eaten per person\\Protein per person\\Calories per person\\Food prices};
+  \end{tikzpicture}
+  \vspace{0.8em}
+  \takeaway{\small Countries seem to keep fish at home, possibly by \textbf{exporting less}; the cost falls on \textbf{fishing communities}}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Result 3: fewer fish on the reefs}
+  \centering\muted{\small Divers count fish directly, so the counts do \textbf{not} depend on how much people fish.}\\[0.3em]
+  \raggedright
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \includegraphics[width=\linewidth]{slide_fig6_reef_fish.png}
+      \centering\muted{\footnotesize Divers' fish counts, $\sim$2{,}100 reef sites}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \small
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item Heat \textbf{bleaches coral} the same year
+        \item A year later: fish people catch \textbf{$-$7\%}, plant-eating fish \textbf{$-$9\%}
+        \item Small fish nobody catches: \textbf{no change}
+        \item Back to normal within \textbf{2--3 years}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Robustness (1): the result holds when I\ldots}
+  \vspace{0.4em}
+  \renewcommand{\arraystretch}{1.5}
+  \begin{tabular}{@{}cll@{}}
+    \yes & measure heat against each place's own warming trend & $-7.8\%$ \\
+    \yes & also use a second ocean cycle (in the Indian Ocean) & $-7.4\%$ \\
+    \yes & leave out any one country & $-5.1$ to $-7.7\%$ \\
+    \yes & leave out any one year & $-5.8$ to $-8.2\%$ \\
+    \yes & leave out the 5 countries that matter most & $-5.1\%$ \\
+    \yes & drop catch numbers that are mostly estimates & $-7.0\%$ \\
+  \end{tabular}
+  \vspace{0.6em}
+  \takeaway{\small Main estimate: $-6.8\%$ for all sea fish}
+\end{frame}
+
+\begin{frame}{Robustness (2): where it weakens}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \renewcommand{\arraystretch}{1.4}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Main estimate & $-6.8\%$ \\
+        Leave out Ecuador, Peru and nearby & $-2.5\%$ \\
+        Compare only within ocean regions & $-4.3\%$ \\
+        Only the cleanest catch records & $-4.2\%$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item Still \textbf{negative}, but smaller and less certain
+        \item Strongest where \Nino{} hits \textbf{hardest}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Limitations}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{1.2em}
+    \item \textbf{Heat vs.\ nutrients:} off South America they arrive together
+    \item \textbf{Catch is not fish:} no global record of how hard people fish
+    \item \textbf{Imperfect records:} many catch numbers are estimates
+    \item \textbf{Who loses income:} national data cannot show which households are hurt
+  \end{itemize}
+\end{frame}
+
+% =============================================================================
+\begin{frame}{Conclusion}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item One extra month of heatwave days cuts the catch by \textbf{about 7\%}
+    \item There are \textbf{fewer fish} on reefs a year later; they recover in 2--3 years
+    \item National food supply \textbf{holds steady}
+    \item The cost lands on \textbf{fishing communities}
+  \end{itemize}
+  \vspace{0.4em}
+  \takeaway{\textbf{A local livelihood shock, not (yet) a national food crisis}}
+\end{frame}
+
+\begin{frame}[plain]
+  \centering\vfill
+  {\Huge\bfseries Thank you}\\[0.8em]
+  {\color{reef}\rule{3em}{3pt}}\\[0.8em]
+  \muted{Questions?}
+  \vfill
+\end{frame}
+
+\end{document}
