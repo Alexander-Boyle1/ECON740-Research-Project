@@ -37,11 +37,11 @@ About 13 minutes. Same flow as the original deck, in plainer words and fewer sli
 
 **7. The problem.** "The simple approach compares each country's hotter and cooler years. But heatwaves rose almost everywhere, and fishing pressure and coastal building may have grown too. So I can't tell which one caused a drop in catch. In fact, once I account for each place's own warming trend, the simple result disappears."
 
-**8. The solution.** "So I let El Niño decide which years are hot. It's set by Pacific winds and currents, not by anyone's fishing, and it heats some coasts much more than others. Using 1982–2000, I measure how much each coast heats up in El Niño years; in 2016 that meant about 77 extra days for Ecuador and almost none for Fiji. Then I compare catch in heavily and lightly heated countries in the same year."
+**8. The solution.** "So I let El Niño decide which years are hot. It's set by Pacific winds and currents, not by anyone's fishing, and it heats some coasts much more than others. Using 1982–2000, I measure how much each coast heats up in El Niño years; in 2016 that meant about 77 extra days for Ecuador and almost none for Fiji. Then I compare catch in heavily and lightly heated countries in the same year. The equation at the bottom sums it up: predicted heat is each country's exposure, measured before 2001, times how strong El Niño is that year."
 
 **9. Is it really the heat?** "First, El Niño predicts the heat almost one-for-one: one predicted heatwave day means 0.96 actual days. Second, El Niño also changes rain, storms, waves and nutrients. Accounting for each, the estimate barely moves. But El Niño heat also cuts plankton, so the fairest reading is warmer water with less food in it."
 
-**10. Result 1.** "One extra month of heatwave days cuts the catch by about 7 percent, almost 9 percent for coastal fish. Tuna is left out because it's caught far offshore."
+**10. Result 1.** "One extra month of heatwave days cuts the catch by about 7 percent, almost 9 percent for coastal fish. In the equation, beta is about minus 0.07: each extra month of El Niño-driven heat lowers the log of catch by 0.07, roughly 7 percent, after comparing each country with itself (the country term) and with other countries in the same year (the year term). Tuna is left out because it's caught far offshore."
 
 **11. Result 2.** "Fish caught at home falls by about 5.5 percent, and exports fall in one data source. But fish eaten per person, protein, calories and food prices don't change. Countries seem to keep fish at home, so the cost falls on fishing communities."
 
