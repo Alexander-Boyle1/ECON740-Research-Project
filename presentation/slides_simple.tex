@@ -98,35 +98,18 @@
 
 % =============================================================================
 \newcommand{\paper}[2]{\item \textbf{#1}\\[0.05em]{\footnotesize #2}}
-\begin{frame}{What we already know: climate and the economy}
-  \begin{itemize}\setlength{\itemsep}{0.5em}
-    \paper{Deschênes \& Greenstone (2007)}{Compared hotter and cooler years in US counties to measure how weather affects \textbf{farm profits}}
-    \paper{Dell, Jones \& Olken (2012)}{Hot years slow \textbf{economic growth} in poor countries}
+\begin{frame}{What we already know}
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \paper{Dell, Jones \& Olken (2012)}{Comparing hotter and cooler years: hot years slow \textbf{economic growth} in poor countries}
     \paper{Hsiang, Meng \& Cane (2011)}{\Nino{} years raise the risk of \textbf{civil conflict} in the countries it affects}
-  \end{itemize}
-  \vspace{0.6em}
-  \takeaway{\small Same idea here: use year-to-year swings in heat, but in the \textbf{ocean}}
-\end{frame}
-
-\begin{frame}{What we already know: oceans, fish and food}
-  \begin{itemize}\setlength{\itemsep}{0.35em}
-    \paper{Free et al.\ (2019)}{Ocean warming has already shrunk how much fish can be caught sustainably, by about 4\%}
+    \paper{Free et al.\ (2019)}{Ocean warming has already shrunk sustainable fish catch by about 4\%}
     \paper{Cheung et al.\ (2021)}{Computer models predict heatwaves will cut fish and catch, most in the tropics}
-    \paper{Smith et al.\ (2021)}{Heatwaves have caused big fishery losses, studied one event at a time}
     \paper{Golden et al.\ (2016)}{Falling catch could leave $\sim$845 million people short of key nutrients}
-    \paper{Burgess \& Donaldson (2010)}{In colonial India, railroads let food move in, so bad harvests caused fewer famines}
   \end{itemize}
+  \vspace{-0.4em}
+  \takeaway{\small \textbf{This study:} real catch and food in 130 countries, plus divers' fish counts}
 \end{frame}
 
-% =============================================================================
-\begin{frame}{What this study adds}
-  \vspace{0.4em}
-  \begin{itemize}\setlength{\itemsep}{1.2em}
-    \item \textbf{Real catch, many countries:} an estimate across 130 countries based on what fishers actually caught, not models or one event
-    \item \textbf{Food:} follows the loss from the boat to diets and food prices
-    \item \textbf{Divers' counts:} checks whether there are fewer fish in the water, using counts that do not depend on fishing
-  \end{itemize}
-\end{frame}
 
 % =============================================================================
 \begin{frame}{Data}
@@ -152,20 +135,6 @@
   \end{tabularx}
 \end{frame}
 
-% =============================================================================
-\begin{frame}{Key terms}
-  \renewcommand{\arraystretch}{1.6}
-  \small
-  \begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
-    \toprule
-    \textbf{Heatwave day} & A day in a run of \textbf{5+ days} when the sea is hotter than 90\% of past days for that place and time of year \\
-    \textbf{Heat} & Heatwave days per year in a country's coastal waters, counted in \textbf{months} (30 days) \\
-    \textbf{Catch} & Fish brought in. \textbf{Coastal} = reef and shore fish and shellfish; \textbf{all sea fish} also adds open-water fish, shrimp and squid (no tuna) \\
-    \textbf{\Nino{}} & A natural warming of the tropical Pacific every 2--7 years \\
-    \textbf{Food security} & Fish eaten, protein and calories per person; food prices \\
-    \bottomrule
-  \end{tabularx}
-\end{frame}
 
 % =============================================================================
 \begin{frame}{The problem: lots of things change at once}
@@ -180,39 +149,16 @@
   \takeaway{\small When I account for each place's own warming trend, the simple result \textbf{disappears}}
 \end{frame}
 
-% =============================================================================
-\begin{frame}{The solution: \Nino{} as a natural experiment}
-  \vspace{0.2em}
-  \begin{center}
-  \resizebox{0.92\textwidth}{!}{%
-  \begin{tikzpicture}[
-      bx/.style={draw=accent, very thick, rounded corners=4pt, fill=soft, minimum width=3.4cm, minimum height=1.3cm, align=center},
-      bad/.style={bx, draw=vice, fill=vice!8},
-      arr/.style={-{Stealth[length=3mm]}, very thick}]
-    \node[bx] (z) at (0,0) {\Nino{}};
-    \node[bx] (h) at (5.6,0) {Coastal\\heat};
-    \node[bx] (c) at (11.2,0) {Fish\\catch};
-    \node[bad] (u) at (8.4,2.7) {Fishing pressure,\\coastal building};
-    \draw[arr, accent] (z) -- node[above=3pt, font=\small, accent, align=center]{\textbf{heats some}\\\textbf{coasts}} (h);
-    \draw[arr, accent] (h) -- node[above=3pt, font=\small]{effect?} (c);
-    \draw[arr, vice, dashed] (u) -- (h);
-    \draw[arr, vice, dashed] (u) -- (c);
-    \draw[arr, reef, dotted] (z.south) to[out=-25, in=-155] node[below=3pt, font=\small, reeftext]{\textbf{no other route} to catch} (c.south);
-  \end{tikzpicture}}
-  \end{center}
-  \vspace{0.2em}
-  \begin{center}\muted{\Nino{} is set by Pacific winds and currents, not by anyone's fishing}\end{center}
-\end{frame}
 
 % =============================================================================
-\begin{frame}{How it works}
+\begin{frame}{The solution: \Nino{} as a natural experiment}
   \begin{columns}[c]
     \begin{column}{0.58\textwidth}
-      \begin{enumerate}\setlength{\itemsep}{1em}
-        \item Measure how much each coast heats up in \Nino{} years, using \textbf{1982--2000} only
-        \item Each year, \textbf{predict} each country's heat from that year's \Nino{}
+      \begin{itemize}\setlength{\itemsep}{1em}
+        \item \Nino{} is set by Pacific winds and currents, \textbf{not by anyone's fishing}
+        \item Measure how much each coast heats up in \Nino{} years (1982--2000)
         \item Compare catch in \textbf{heavily vs.\ lightly heated} countries in the \textbf{same year}
-      \end{enumerate}
+      \end{itemize}
     \end{column}
     \begin{column}{0.40\textwidth}
       \centering
@@ -231,30 +177,17 @@
 \end{frame}
 
 % =============================================================================
-\begin{frame}{Check 1: does \Nino{} really predict the heat?}
-  \vspace{0.6em}
+\begin{frame}{Is it really the heat?}
   \begin{columns}[c]
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.36\textwidth}
       \centering
       \small 1 predicted heatwave day\\[0.2em]
       $\downarrow$\\[0.2em]
       \bignum{0.96}\\[0.3em]
-      \small actual heatwave days
+      \small actual heatwave days\\[0.6em]
+      \muted{\footnotesize \Nino{} predicts the heat almost one-for-one}
     \end{column}
-    \begin{column}{0.58\textwidth}
-      \begin{itemize}\setlength{\itemsep}{1em}
-        \item The prediction is \textbf{almost one-for-one}
-        \item It still works in \textbf{2001--2023}, years not used to build it (0.89)
-        \item A statistically \textbf{very strong} predictor
-      \end{itemize}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =============================================================================
-\begin{frame}{Check 2: is it only the heat?}
-  \begin{columns}[c]
-    \begin{column}{0.54\textwidth}
+    \begin{column}{0.60\textwidth}
       \renewcommand{\arraystretch}{1.2}
       \begin{tabular}{@{}lr@{}}
         \multicolumn{2}{@{}l}{\muted{\small Effect on all sea fish catch, accounting for:}} \\
@@ -267,16 +200,11 @@
         \bottomrule
       \end{tabular}
     \end{column}
-    \begin{column}{0.42\textwidth}
-      \centering
-      \textbf{The estimate barely moves}\\[1.2em]
-      \small Next year's \Nino{} heat does \textbf{not} predict this year's catch
-    \end{column}
   \end{columns}
-  \vspace{0.3em}
-  \takeaway{\small \alert{\textbf{But:}} \Nino{} heat also cuts plankton, so think of it as \textbf{warmer water with less food}}
-  \centering\muted{\scriptsize Plankton data start in 1998; the same years without the plankton control give $-10.6\%$.}
+  \vspace{0.4em}
+  \takeaway{\small The estimate barely moves. \alert{\textbf{But:}} \Nino{} heat also cuts plankton, so read it as \textbf{warmer water with less food}}
 \end{frame}
+
 
 % =============================================================================
 \begin{frame}{Result 1: heat cuts the catch}
@@ -336,42 +264,32 @@
 \end{frame}
 
 % =============================================================================
-\begin{frame}{Robustness (1): the result holds when I\ldots}
-  \vspace{0.4em}
-  \renewcommand{\arraystretch}{1.5}
-  \begin{tabular}{@{}cll@{}}
-    \yes & measure heat against each place's own warming trend & $-7.8\%$ \\
-    \yes & also use a second ocean cycle (in the Indian Ocean) & $-7.4\%$ \\
-    \yes & leave out any one country & $-5.1$ to $-7.7\%$ \\
-    \yes & leave out any one year & $-5.8$ to $-8.2\%$ \\
-    \yes & leave out the 5 countries that matter most & $-5.1\%$ \\
-    \yes & drop catch numbers that are mostly estimates & $-7.0\%$ \\
-  \end{tabular}
-  \vspace{0.6em}
-  \takeaway{\small Main estimate: $-6.8\%$ for all sea fish}
-\end{frame}
-
-\begin{frame}{Robustness (2): where it weakens}
-  \begin{columns}[c]
-    \begin{column}{0.56\textwidth}
-      \renewcommand{\arraystretch}{1.4}
-      \begin{tabular}{@{}lr@{}}
-        \toprule
-        Main estimate & $-6.8\%$ \\
-        Leave out Ecuador, Peru and nearby & $-2.5\%$ \\
-        Compare only within ocean regions & $-4.3\%$ \\
-        Only the cleanest catch records & $-4.2\%$ \\
-        \bottomrule
-      \end{tabular}
+\begin{frame}{Robustness}
+  \begin{columns}[t]
+    \begin{column}{0.52\textwidth}
+      \textbf{Holds when I\ldots}\\[0.4em]
+      \small\renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}cl@{}}
+        \yes & use each place's own warming trend \\
+        \yes & add a second ocean cycle \\
+        \yes & leave out any one country or year \\
+        \yes & drop catch numbers that are estimates \\
+      \end{tabular}\\[0.4em]
+      \muted{\footnotesize Estimates stay between $-5\%$ and $-8\%$}
     \end{column}
-    \begin{column}{0.40\textwidth}
-      \begin{itemize}\setlength{\itemsep}{0.9em}
-        \item Still \textbf{negative}, but smaller and less certain
-        \item Strongest where \Nino{} hits \textbf{hardest}
-      \end{itemize}
+    \begin{column}{0.44\textwidth}
+      \textbf{Weaker when I\ldots}\\[0.4em]
+      \small\renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}lr@{}}
+        leave out the East Pacific & $-2.5\%$ \\
+        compare within ocean regions & $-4.3\%$ \\
+        use the cleanest records & $-4.2\%$ \\
+      \end{tabular}\\[0.4em]
+      \muted{\footnotesize Still negative; strongest where \Nino{} hits hardest}
     \end{column}
   \end{columns}
 \end{frame}
+
 
 % =============================================================================
 \begin{frame}{Limitations}
