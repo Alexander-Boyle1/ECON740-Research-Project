@@ -249,14 +249,33 @@
 
 % =============================================================================
 \begin{frame}{Result 2: Food Security}
-  \vspace{0.4em}
-  \centering
-  \begin{tikzpicture}
-    \node[box=vice, text width=5.4cm, minimum height=3.6cm] at (0,0) {{\large\bfseries Falls}\\[0.3em]{\fontsize{30}{34}\selectfont\bfseries\color{vice}$-$5.5\%}\\[0.1em]\small fish produced\\[0.5em]\muted{\footnotesize Fish sold abroad: $-$6.2\% (one data source)}};
-    \node[box=reef, text width=5.4cm, minimum height=3.6cm] at (6.6,0) {{\large\bfseries No change}\\[0.6em]\small\renewcommand{\arraystretch}{1.2}\begin{tabular}{@{}lr@{}}Fish eaten per person & $-0.6\%$\\Protein per person & $+0.3\%$\\Calories per person & $+0.3\%$\\Food prices & $-0.8\%$\end{tabular}};
-  \end{tikzpicture}
+  \begin{columns}[c]
+    \begin{column}{0.62\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        \textbf{\% per 30 heatwave days} & \textbf{Effect} \\
+        \midrule
+        Fish imports & $-0.43${}\se{1.21}$$ \\
+        Fish supply per person & $+0.06${}\se{0.48}$$ \\
+        Fish protein per person & $-0.17${}\se{0.50}$$ \\
+        Total protein per person & $-0.14${}\se{0.14}$$ \\
+        Calories per person & $-0.05${}\se{0.09}$$ \\
+        Food prices (relative) & $-0.34${}\se{0.19}$^{*}$ \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.34\textwidth}
+      \begin{itemize}\setlength{\itemsep}{1em}
+        \item All effects \textbf{under 1\%}
+        \item Trade fills the gap
+        \item Cost falls on \textbf{fishing communities}
+      \end{itemize}
+    \end{column}
+  \end{columns}
   \vspace{0.8em}
-  \takeaway{\small People eat just as much fish, possibly because countries \textbf{export less}}
+  \centering\stars\ \muted{\scriptsize Heat last year. Sources: FAO Food Balance Sheets (imports, supply, protein, calories); FAOSTAT consumer price indices.}
 \end{frame}
 
 % =============================================================================
