@@ -43,7 +43,9 @@ About 13 minutes. Same flow as the original deck, in plainer words and fewer sli
 
 **10. Result 1.** "One extra month of heatwave days cuts the catch by about 7 percent, almost 9 percent for coastal fish. In the equation, beta is about minus 0.07: each extra month of El Niño-driven heat lowers the log of catch by 0.07, roughly 7 percent, after comparing each country with itself (the country term) and with other countries in the same year (the year term). Tuna is left out because it's caught far offshore."
 
-**11. Result 2.** "Does less catch mean less food? In the year of the heat, fish production falls by about 5.5 percent and fish exports by about 6 percent. Imports dip too, by about 5.5 percent, though that estimate is less certain. But what people actually eat barely moves: fish supply per person, fish protein, total protein and calories all change by less than 1 percent, and none is statistically different from zero. Food prices, if anything, dip slightly. One caution: the export drop shows up in the food balance sheets but not in FAO's separate trade statistics, so treat it as suggestive. The bottom line is that national food supply holds steady, and the cost falls on fishing communities."
+**11. Result 2.** "Does less catch mean less food? Countries produce about 5.5 percent less fish and export about 6 percent less. But what people eat doesn't change: fish eaten per person, calories and food prices all move by less than 1 percent, which is no real effect. So countries seem to keep fish at home by exporting less."
+
+If asked: "The export drop shows up in FAO's food balance sheets but not in its separate trade statistics, so I treat it as suggestive."
 
 **12. Result 3.** "Heat bleaches coral the same year. A year later, the fish people catch are about 7 percent scarcer and plant-eating fish about 9 percent. Small fish nobody catches don't change, so this isn't divers counting differently. Within two to three years, counts are back to normal."
 
