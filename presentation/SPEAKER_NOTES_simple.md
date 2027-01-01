@@ -49,7 +49,7 @@ If asked: "The export drop shows up in FAO's food balance sheets but not in its 
 
 **12. Result 3.** "Heat bleaches coral the same year. A year later, the fish people catch are about 7 percent scarcer and plant-eating fish about 9 percent. Small fish nobody catches don't change, so this isn't divers counting differently. Within two to three years, counts are back to normal."
 
-**13. Robustness.** "The result holds when I measure heat against each place's own trend, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
+**13. Robustness.** "The result holds when I leave out the three strongest El Niño years, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
 
 **14. Limitations.** "Four things to keep in mind. Off South America, heat and nutrient loss arrive together, so I can't fully separate them. A smaller catch could mean fewer fish, or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Many countries' catch numbers are estimates. And I look at national totals, which can hide losses in jobs, income and food for fishing communities, even when the country as a whole is fine."
 
