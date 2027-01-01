@@ -51,7 +51,7 @@ If asked: "The export drop shows up in FAO's food balance sheets but not in its 
 
 **13. Robustness.** "The result holds when I leave out the three strongest El Niño years, add a second ocean cycle, leave out any country or year, or drop catch numbers that are estimates; it stays between minus 5 and minus 8 percent. It's weaker without the East Pacific, when I compare only within ocean regions, or with only the cleanest records. It stays negative, but it's strongest where El Niño hits hardest."
 
-**14. Limitations.** "Four things to keep in mind. Off South America, heat and nutrient loss arrive together, so I can't fully separate them. A smaller catch could mean fewer fish, or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Many countries' catch numbers are estimates. And I look at national totals, which can hide losses in jobs, income and food for fishing communities, even when the country as a whole is fine."
+**14. Limitations.** "Four things to keep in mind. First, near South America El Niño brings heat and a loss of nutrients at the same time, so I can't fully separate the two. Second, a smaller catch could mean fewer fish or fishers going out less, and there's no global record of fishing effort; the divers' counts help here. Third, many countries estimate their catch rather than measure it. And fourth, I look at national averages, which can hide real losses in jobs, income and food for fishing families."
 
 **15. Conclusion.** Read the bullets and the box.
 
